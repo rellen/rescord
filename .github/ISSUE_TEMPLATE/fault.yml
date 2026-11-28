@@ -1,0 +1,70 @@
+name: A fault
+description: Rescord does something that it should not do, or does not do what it should.
+title: "Fault: "
+labels: [fault]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Take out every name, email address and record of a real person or
+        animal** before you send this. Show the fault on the sample refuge
+        (`bin/seed`) or on records that you made up.
+
+        Look in the [list of known faults](https://github.com/rellen/rescord/blob/main/docs/known-faults.md)
+        first: it may have a way round. A security hole goes to the
+        [private form](https://github.com/rellen/rescord/security/advisories/new),
+        never here.
+  - type: checkboxes
+    id: no-real-data
+    attributes:
+      label: No real data
+      options:
+        - label: I took out every name, email address and record of a real person or animal.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The footer of a page shows it when you are signed in, and `bin/rescord version` prints it on the server.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install
+      options:
+        - Docker Compose
+        - NixOS
+        - Tarball
+        - Development
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: On the sample refuge or on records that you made up.
+      placeholder: |
+        1. Sign in as an administrator of Wattle Creek.
+        2. Open ...
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: The lines of the log of the server near the fault. Take out each email address and name.
+      render: text

@@ -434,6 +434,13 @@ release (ADR 0047).
 
 ### Added
 
+- `SECURITY.md` says how to report a security hole in private, with
+  "Report a vulnerability" on the Security tab of the repository, what to
+  send and never to send, what happens to a report, and what is out of
+  scope, such as a server that somebody else runs (issue 52). One
+  maintainer reads the reports, with no promise of a time for a reply.
+  The forms of a new issue ask for the version and the install, and for a
+  tick that the report holds no data of a real person or animal.
 - Faults (ADR 0125, issue 42). Each warning and error that the code
   reports, and each process that crashes, is a fault that goes to each
   reporter that a root user turns on at `/root/faults`. A fault holds the
