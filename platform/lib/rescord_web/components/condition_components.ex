@@ -141,13 +141,19 @@ defmodule RescordWeb.ConditionComponents do
       <.condition_list
         :if={@ongoing != []}
         id="conditions-now"
+        aria-label="Conditions now"
         episodes={@ongoing}
         organisation={@organisation}
         today={@today}
       />
       <details :if={@earlier != []} id="conditions-earlier">
         <summary>{JournalWords.count(length(@earlier), "earlier condition")}</summary>
-        <.condition_list episodes={@earlier} organisation={@organisation} today={@today} />
+        <.condition_list
+          episodes={@earlier}
+          organisation={@organisation}
+          today={@today}
+          aria-label="Earlier conditions"
+        />
       </details>
       <p>
         <.link
@@ -178,9 +184,9 @@ defmodule RescordWeb.ConditionComponents do
 
   def condition_card(assigns) do
     ~H"""
-    <article data-condition id="condition">
+    <article data-condition id="condition" aria-labelledby="condition-heading">
       <header>
-        <h2>{@episode.condition.label}</h2>
+        <h2 id="condition-heading">{@episode.condition.label}</h2>
         <.condition_state episode={@episode} />
       </header>
       <.list>

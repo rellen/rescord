@@ -13,6 +13,8 @@ defmodule Rescord.Notifications.Changes.Deliver do
   is gone, sends nothing.
   """
 
+  require Rescord.Log
+
   use Ash.Resource.Change
 
   alias Rescord.{Accounts, Notifications}
@@ -35,7 +37,10 @@ defmodule Rescord.Notifications.Changes.Deliver do
             do: {channel.key(), channel.deliver(message, notification.user_id, settings)}
 
       took = for {key, :ok} <- results, do: key
-      again? = Enum.any?(results, &match?({_key, {:retry, _reason}}, &1)) and tries < @tries
+      retry? = Enum.any?(results, &match?({_key, {:retry, _reason}}, &1))
+      again? = retry? and tries < @tries
+
+      if retry? and not again?, do: give_up(results, tries)
 
       changeset
       |> Ash.Changeset.force_change_attribute(:delivered, notification.delivered ++ took)
@@ -46,6 +51,24 @@ defmodule Rescord.Notifications.Changes.Deliver do
           else: Ash.Changeset.force_change_attribute(changeset, :delivered_at, DateTime.utc_now())
       end)
     end)
+  end
+
+  # The last try of a channel that still fails: the notification stays on
+  # the page, and does not reach the device. A secret that does not open
+  # needs the operator (the check `vault`); a service that is busy or away
+  # does not.
+  defp give_up(results, tries) do
+    for {key, {:retry, reason}} <- results do
+      level = if reason == :sealed, do: :error, else: :warning
+
+      Rescord.Log.failure(
+        level,
+        "A notification did not reach #{key} after #{tries} tries",
+        reason
+      )
+    end
+
+    :ok
   end
 
   # The channels of the person for this kind, that the server has, and that

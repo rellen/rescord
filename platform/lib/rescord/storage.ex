@@ -20,6 +20,8 @@ defmodule Rescord.Storage do
   while Rescord runs (ADR 0059).
   """
 
+  require Rescord.Log
+
   @typedoc "The key of a file in the store, for example `<organisation id>/attachments/<id>`."
   @type key :: String.t()
 
@@ -56,6 +58,29 @@ defmodule Rescord.Storage do
   @doc "Gets a file from the store of the configuration."
   @spec get(key) :: {:ok, binary} | {:error, :not_found | term}
   def get(key), do: store().get(key)
+
+  @doc """
+  Gets a file that a record names, for a page or a copy. The record says
+  the file is there, so a file that is not, or a store that fails, is a
+  fault: it writes a warning with the kind of the fault, and never the
+  key, and returns the error as `get/1` does.
+  """
+  @spec get_named(key) :: {:ok, binary} | {:error, :not_found | term}
+  def get_named(key) do
+    case get(key) do
+      {:ok, bytes} ->
+        {:ok, bytes}
+
+      {:error, reason} = error ->
+        Rescord.Log.failure(
+          :warning,
+          "A file that a record names did not come from the store",
+          reason
+        )
+
+        error
+    end
+  end
 
   @doc "Deletes a file from the store of the configuration."
   @spec delete(key) :: :ok | {:error, term}

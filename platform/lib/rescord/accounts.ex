@@ -20,6 +20,7 @@ defmodule Rescord.Accounts do
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
   require Logger
+  require Rescord.Log
 
   require Ash.Query
 
@@ -916,7 +917,7 @@ defmodule Rescord.Accounts do
   rescue
     error -> log_fault(error)
   catch
-    kind, _reason -> Logger.warning("A request for a sign-in link stopped: #{kind}")
+    kind, _reason -> Rescord.Log.failure(:warning, "A request for a sign-in link stopped", kind)
   end
 
   defp send_sign_in_link(_address), do: :ok
@@ -928,7 +929,7 @@ defmodule Rescord.Accounts do
   end
 
   defp log_fault(error) do
-    Logger.warning("A request for a sign-in link failed: #{Rescord.Log.reason(error)}")
+    Rescord.Log.failure(:warning, "A request for a sign-in link failed", error)
   end
 
   @doc """
@@ -946,7 +947,14 @@ defmodule Rescord.Accounts do
       _other -> :error
     end
   rescue
-    _error -> :error
+    # A bad or used link answers above. An exception is a fault of the server,
+    # such as the database, and the person sees the same answer.
+    error ->
+      Rescord.Log.failure(:warning, "A sign-in with a link failed", error,
+        stacktrace: __STACKTRACE__
+      )
+
+      :error
   end
 
   def sign_in_with_link(_token), do: :error

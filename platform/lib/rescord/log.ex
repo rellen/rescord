@@ -21,7 +21,9 @@ defmodule Rescord.Log do
   fails.
   """
 
-  alias Rescord.Log.{Jobs, Translator}
+  require Logger
+
+  alias Rescord.Log.{Fault, Jobs, Translator}
 
   @context [:user, :organisation, :job, :worker, :queue, :attempt]
 
@@ -57,6 +59,56 @@ defmodule Rescord.Log do
   defp plain?(value) when is_binary(value) or is_integer(value), do: true
   defp plain?(value), do: is_atom(value) and not is_nil(value)
 
+  @doc """
+  Reports a failure: the one way for the code of Rescord to write a warning
+  or an error (ADR 0125, issue 42).
+
+  It writes the line `words: reason`, with the safe reason of `reason/1`,
+  and the stack trace with no arguments when `stacktrace:` gives one. The
+  line carries a `Rescord.Log.Fault` in the metadata `rescord_fault`, which
+  the text of the log does not show and which each reporter of faults
+  gets. The place in the code and the kind of `error` group the faults, so
+  `words` may hold an id or a count, and never a name, an address or what a
+  person typed.
+
+      require Rescord.Log
+      Rescord.Log.failure(:warning, "The email of an invitation failed", error)
+
+  `error` is what failed: an exception, an error of Ash, an atom such as
+  `:refused`, or a tagged tuple such as `{:status, 503}`. The option
+  `site:` names the place when the caller speaks for other code, as the
+  handler of the jobs speaks for a worker. `Rescord.LogRulesTest`
+  refuses a call of `Logger.warning/1` or `Logger.error/1` outside this
+  module.
+  """
+  defmacro failure(level, words, error, opts \\ []) do
+    site =
+      case __CALLER__.function do
+        {name, arity} -> "#{inspect(__CALLER__.module)}.#{name}/#{arity}"
+        nil -> inspect(__CALLER__.module)
+      end
+
+    quote do
+      Rescord.Log.__failure__(
+        unquote(level),
+        unquote(words),
+        unquote(error),
+        unquote(site),
+        unquote(opts)
+      )
+    end
+  end
+
+  @doc false
+  @spec __failure__(:warning | :error, String.t(), term, String.t(), keyword) :: :ok
+  def __failure__(level, words, error, site, opts) when level in [:warning, :error] do
+    stack = Keyword.get(opts, :stacktrace, [])
+    fault = Fault.new(level, words, error, Keyword.get(opts, :site, site), stack)
+    trace = if stack == [], do: "", else: "\n" <> stacktrace(stack)
+
+    Logger.log(level, "#{words}: #{fault.reason}#{trace}", rescord_fault: fault)
+  end
+
   @doc "Adds the translator of the crash reports and the lines of the jobs."
   @spec attach() :: :ok
   def attach do
@@ -89,6 +141,10 @@ defmodule Rescord.Log do
 
     "#{class(error)}: #{shown}#{more}"
   end
+
+  # The status of an HTTP answer says what a service did, and holds nothing of
+  # a person.
+  def reason({:status, status}) when is_integer(status), do: "{:status, #{status}}"
 
   def reason(failure), do: shape(failure)
 

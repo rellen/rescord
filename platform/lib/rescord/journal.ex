@@ -917,7 +917,7 @@ defmodule Rescord.Journal do
   defp file_of(id, field, opts) do
     with {:ok, %{} = attachment} <- attachment(id, opts),
          key when is_binary(key) <- Map.fetch!(attachment, field),
-         {:ok, bytes} <- Rescord.Storage.get(key) do
+         {:ok, bytes} <- Rescord.Storage.get_named(key) do
       {:ok, attachment, bytes}
     else
       {:error, error} -> {:error, error}

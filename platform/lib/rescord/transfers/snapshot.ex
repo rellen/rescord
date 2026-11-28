@@ -360,7 +360,7 @@ defmodule Rescord.Transfers.Snapshot do
   # thumbnail is read here; the job of the transfer reads it again by its
   # key (ADR 0100).
   defp thumbnail(key) when is_binary(key) do
-    with {:ok, bytes} <- Storage.get(key),
+    with {:ok, bytes} <- Storage.get_named(key),
          "image/" <> _ = type <- Journal.file_type(bytes) do
       {Ecto.UUID.generate(), type, byte_size(bytes), key}
     else

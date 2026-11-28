@@ -353,7 +353,7 @@ defmodule Rescord.Photos do
     with {:ok, %{} = photo} <- photo(id, [load: [:attachment]] ++ opts),
          true <- is_nil(photo.attachment_id) or not is_nil(photo.attachment),
          key when is_binary(key) <- key_of(photo, which),
-         {:ok, bytes} <- Storage.get(key) do
+         {:ok, bytes} <- Storage.get_named(key) do
       {:ok, photo, bytes}
     else
       {:error, error} -> {:error, error}

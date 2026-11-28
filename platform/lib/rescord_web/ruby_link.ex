@@ -1,7 +1,7 @@
 defmodule RescordWeb.RubyLink do
   @moduledoc """
   Whether the person of a page can ask Ruby (ADR 0069), for the links to
-  Ruby: in the site bar, in the menu, on the first page of the
+  Ruby: in the site bar, on the first page of the
   organisation and on the page of a record. A hook of the live session of
   an organisation: it assigns `ruby?` from `Rescord.Ruby.available?/2`,
   once for each page.

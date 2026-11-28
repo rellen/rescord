@@ -56,7 +56,7 @@ defmodule Rescord.Privacy do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.{Accounts, Correlation, Expenses, Redaction, Repo, Storage}
   alias Rescord.Privacy.{InstanceSettings, Request, Settings}
@@ -726,9 +726,7 @@ defmodule Rescord.Privacy do
         :ok
 
       {:error, reason} ->
-        Logger.warning(
-          "The marker of an erasure was not written: #{Storage.reason_words(reason)}"
-        )
+        Rescord.Log.failure(:warning, "The marker of an erasure was not written", reason)
     end
   end
 

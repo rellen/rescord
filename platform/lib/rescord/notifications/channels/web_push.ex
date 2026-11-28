@@ -17,7 +17,7 @@ defmodule Rescord.Notifications.Channels.WebPush do
   @behaviour Rescord.Notifications.Channel
 
   require Ash.Query
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Notifications.{Channel, Message, PushSubscription, Secrets, Settings, WebPush}
 
@@ -99,7 +99,7 @@ defmodule Rescord.Notifications.Channels.WebPush do
        do: {:retry, :push_service}
 
   defp answer({:ok, %Req.Response{status: status}}, _subscription) do
-    Logger.warning("A push service refused a message with the status #{status}")
+    Rescord.Log.failure(:warning, "A push service refused a message", {:status, status})
     :ok
   end
 

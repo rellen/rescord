@@ -42,6 +42,7 @@ defmodule Rescord.Usage do
 
   require Ash.Query
   require Logger
+  require Rescord.Log
 
   alias Rescord.Usage.{Count, Counter, Document, Features, Sender, Settings}
 
@@ -146,6 +147,14 @@ defmodule Rescord.Usage do
       counts = Counter.take_all()
       failed = Enum.reject(counts, &write/1)
       Counter.put_back(failed)
+
+      if failed != [] do
+        Rescord.Log.failure(
+          :warning,
+          "Usage counts were not written, and wait for the next minute: #{length(failed)}",
+          :not_written
+        )
+      end
     end
 
     :ok
@@ -292,7 +301,7 @@ defmodule Rescord.Usage do
       {result, status} =
         outcome(Sender.post(settings, Document.test(settings.format, settings.installation_id)))
 
-      Logger.info("A test of the usage counts", result: result)
+      Logger.info("A test of the usage counts: #{result}")
 
       Ash.update(
         settings,
@@ -321,6 +330,9 @@ defmodule Rescord.Usage do
     case Ash.read_one(Settings, authorize?: false) do
       {:ok, %Settings{mode: :send, endpoint: endpoint} = settings} when is_binary(endpoint) ->
         send_days(settings, today)
+
+      {:error, error} ->
+        Rescord.Log.failure(:warning, "The settings of the usage counts could not be read", error)
 
       _other ->
         :ok
@@ -367,7 +379,7 @@ defmodule Rescord.Usage do
   defp send_each(settings, [day | rest], counts, yesterday) do
     body = Document.day(settings.format, settings.installation_id, day, counts[day])
     {result, status} = outcome(Sender.post(settings, body))
-    Logger.info("A send of the usage counts", result: result)
+    log_send(result, status)
 
     attempt = %{last_attempt_at: DateTime.utc_now(), last_result: result, last_status: status}
 
@@ -375,11 +387,17 @@ defmodule Rescord.Usage do
       :ok ->
         case note(settings, Map.put(attempt, :last_sent_day, day)) do
           {:ok, settings} -> send_each(settings, rest, counts, yesterday)
-          {:error, _error} -> :ok
+          {:error, error} -> noted_not(error)
         end
 
       _failed ->
-        note(settings, Map.put(attempt, :last_sent_day, before(day, settings.last_sent_day)))
+        with {:error, error} <-
+               note(
+                 settings,
+                 Map.put(attempt, :last_sent_day, before(day, settings.last_sent_day))
+               ),
+             do: noted_not(error)
+
         :ok
     end
   end
@@ -397,6 +415,26 @@ defmodule Rescord.Usage do
     Ash.update(settings, attributes, action: :note_send, authorize?: false)
   end
 
+  # A send that works is a line for a normal day. One that fails is a
+  # warning, and a token that the vault cannot open needs the operator.
+  defp log_send(:ok, _status), do: Logger.info("A send of the usage counts: ok")
+
+  defp log_send(:sealed, _status),
+    do: Rescord.Log.failure(:error, "A send of the usage counts failed", :sealed)
+
+  defp log_send(:status, status),
+    do: Rescord.Log.failure(:warning, "A send of the usage counts failed", {:status, status})
+
+  defp log_send(result, _status),
+    do: Rescord.Log.failure(:warning, "A send of the usage counts failed", result)
+
+  # The day was sent, and the note of it was not written: the next send
+  # sends the day again.
+  defp noted_not(error) do
+    Rescord.Log.failure(:warning, "A send of the usage counts was not noted", error)
+    :ok
+  end
+
   defp outcome({:ok, status}), do: {:ok, status}
   defp outcome({:status, status}), do: {:status, status}
   defp outcome(:unreachable), do: {:unreachable, nil}
@@ -410,8 +448,13 @@ defmodule Rescord.Usage do
     Count
     |> Ash.Query.filter(day < ^cutoff)
     |> Ash.bulk_destroy(:forget, %{}, authorize?: false, strategy: [:atomic])
+    |> case do
+      %Ash.BulkResult{status: :success} ->
+        :ok
 
-    :ok
+      %Ash.BulkResult{errors: errors} ->
+        Rescord.Log.failure(:warning, "Old usage counts were not deleted", errors)
+    end
   end
 
   @doc """

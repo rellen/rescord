@@ -663,7 +663,8 @@ hand (ADR 0073). Read it before you write a migration. In short:
     `_text`. It holds no name and no email address of a member.
   - **The page draws what matters from data of the server**: a card, a
     link, a step. Never from the words of the model. `RubyMarkdown` drops
-    each image and each link that is no record of this conversation.
+    each image and each link that is no record of this conversation, and
+    no page of the help (`page:<topic>`) that a tool of it returned.
   - **Never send the event `{:tool_result, ...}` of the loop to a page**:
     it holds raw records. Send the outline that code made.
   - **No setting of Ruby is a variable of the environment or a line of
@@ -746,6 +747,14 @@ hand (ADR 0073). Read it before you write a migration. In short:
     `Exception`. Write `Rescord.Log.reason(error)` for a failure, and
     `Rescord.Log.shape(value)` for any other value.
     `Rescord.LogRulesTest` fails for the opposite.
+  - **A warning or an error is a fault** (ADR 0125, issue 42): write it
+    with `Rescord.Log.failure(level, words, error)` after
+    `require Rescord.Log`, never with `Logger.warning/1` or
+    `Logger.error/1`. The words say what failed and may hold an id or a
+    count; the error is the exception, the atom or the tagged tuple that
+    failed. Each reporter of faults gets it. A failure that a page turns
+    into words for the person still gets its line when the cause is the
+    server, not the person.
   - `error` is for work that Rescord lost, or a thing that needs the
     operator. `warning` is for a thing that failed while Rescord goes on
     or tries again. `info` is for what an operator wants on a normal day.
@@ -889,7 +898,10 @@ hand (ADR 0073). Read it before you write a migration. In short:
   page.
 - **One way for each pattern of a page** (issue 35). A person who learnt one
   page knows the next one (WCAG 3.2.3 and 3.2.4), so each of these has one
-  shape:
+  shape. `RescordWeb.ConsistencyTest` reads each page of
+  `RescordWeb.PagesFixtures` and fails on a `data-confirm`, a danger button
+  outside a confirm step, a breadcrumb of its own, a page below the menu
+  with no breadcrumb, and a submit button outside the footer of its form:
   - **The way back** is the breadcrumb of the header, never a button or a
     paragraph: `<:crumb navigate={...}>Residents</:crumb>` in `<.header>`,
     one for each page above this one, the section first. A page of the
@@ -914,6 +926,25 @@ hand (ADR 0073). Read it before you write a migration. In short:
     no `phx-disable-with` is needed against a second send. A confirm step
     ends with its danger button, and a form of one field in a row of a
     table needs no footer.
+  - **One verb for one act**, on the summary, the button and the flash:
+    - "New X" opens the form of a record that a person adds, and "Add the
+      X" sends it ("The X is added."). "Record the X" is for an event: an
+      arrival, a measurement, a payment, stock. "Plan" is for a time ahead,
+      and "Write" for words (an entry, a comment).
+    - "Make" is only for what Rescord makes: a feed, a report, a sheet, a
+      key, an id, a link.
+    - "Change the X" opens the form of a record, and "Save the X" sends it.
+      A journal entry and an expense are corrected, not changed: their
+      history says what was before.
+    - "Remove" takes a thing off a list or out of a record. "Delete" is
+      for what leaves no trace of itself: a token, the counts, the words
+      of a comment. "End", "Close",
+      "Withdraw", "Revoke", "Retire" and "Stop" keep one meaning each.
+    - "Take off" is for a file, also one that is not sent yet, and "Take
+      out" for leaving a group or a family.
+    - The icon follows the act: `no-symbol` ends (end, close, retire,
+      revoke, stop), and `arrow-uturn-left` goes back to how it was
+      (restore, open again, withdraw).
   - **A count on a page** is `Locale.count(n, "photo", "photos")` or
     `Locale.number(n)` of `RescordWeb.Locale`, never a bare `length/1`, so
     1,200 reads as the language of the organisation writes it.
@@ -999,6 +1030,13 @@ hand (ADR 0073). Read it before you write a migration. In short:
     `Chart.span/4` on a scale of days.
     A row can have `marks`, a tick or a ring, and the line `now`
     (ADR 0122): shapes, never the colour of a state.
+  - A forecast on a line chart is `ahead`, drawn dashed, and an instant
+    such as an expiry is a `moment` (ADR 0123). The days that stock lasts
+    are `Rescord.Inventory.days_left/2`, at the use of the last 30 days.
+  - How long residents stay is `Rescord.Residents.stay_curve/1` and
+    `stay_day_when/2` (Kaplan and Meier, ADR 0124), with exact fractions:
+    a stay that goes on counts up to today, never as ended. A group of
+    fewer than 10 stays gets no line.
   - A line that holds its value to the next day is `line_chart/1` with
     `step`, a value to compare with is a `rules` line, and two counts of
     one column are `updown_bars/1`: the first above the middle line, the

@@ -284,7 +284,7 @@ defmodule Rescord.Transfers do
          true <- files_open?(transfer),
          %{} = file <- Rescord.Transfers.Files.named(transfer.snapshot, file_id),
          {:ok, bytes} <-
-           Rescord.Storage.get(Rescord.Transfers.Files.key(to_id, transfer.id, file["id"])) do
+           Rescord.Storage.get_named(Rescord.Transfers.Files.key(to_id, transfer.id, file["id"])) do
       {:ok, file, bytes}
     else
       _no_file -> {:error, :not_found}

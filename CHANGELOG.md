@@ -476,6 +476,20 @@ release (ADR 0047).
   that a task asked for and that was skipped or is overdue, and a line at
   now. Each course links to its prescription in the journal. Each member
   can open it.
+- The seventh insight, "Stock and days left" (issue 36, ADR 0123): a bar
+  for each item that was used or discarded in the last 30 days, from today
+  to the day when its stock that has not expired runs out at that rate,
+  the soonest first. The page of an item has a new section "Stock over
+  time": the level at the end of each day of the last 90 days, the
+  forecast to the day when it runs out, the reorder level, and the expiry
+  of each lot with stock.
+- The eighth insight, "Lengths of stay" (issue 36, ADR 0124): for each way
+  of arrival with 10 residents or more, a step line of the share of its
+  residents still in care on each day after they arrived, which counts a
+  resident still in care up to today (the method of Kaplan and Meier), with
+  a line at a half. Tables give the day by which a quarter, a half and
+  three quarters of each way of arrival had left, and how the stays ended.
+  Each member can open it.
 - Sanity checks (issue 38, ADR 0114): a job runs checks of the data and of
   the server each hour, in transactions that cannot write, and keeps what
   each found: a level, a count and some ids, never a value of a row. A
@@ -772,6 +786,9 @@ release (ADR 0047).
   settings of Ruby count what the members said this month, and show the
   words only of the answers that a member sent. A "Yes" takes a report
   back, and a removed conversation takes its reports with it.
+- Ruby answers "how do I…?" and "who can…?" from short help texts that
+  ship with Rescord, one for each area of the pages (`platform/priv/help`),
+  and links the page.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.
@@ -937,6 +954,21 @@ release (ADR 0047).
 
 ### Changed
 
+- `docs/self-hosting.md` has a section "What leaves the server": each
+  connection that a server of Rescord opens, when, what goes through it,
+  and where it is set or turned on, and what does not leave by itself.
+- Each entry of a journal now has its kind as a heading, and a screen
+  reader names the entry by its kind and the time when it happened. A
+  person with a screen reader can go from entry to entry by the
+  headings. Before, the kind was only bold text. The card of a condition
+  is named by its condition too, and the two lists on the page of a
+  resident are named "Conditions now" and "Earlier conditions" (issue 33).
+- Each warning and error that Rescord writes goes through one function,
+  `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
+  safe reason of ADR 0077 (issue 42, F1). A job that returns an error now
+  writes the shape of its reason, not `Oban.PerformError`, and a line of
+  Ruby reads `Ruby: a reply failed: :reason`. An operator who searches the
+  log for the old words of these lines needs the new ones.
 - The administrator role keeps both the power to define the roles and the
   power to change the members, and the last member who can change the
   members keeps a role with that power through each change of role: an
@@ -981,7 +1013,9 @@ release (ADR 0047).
   the page. The form for a new record is right below the header, also on
   the members page. Each form ends with its button in the same place, and
   the form of a provider of the assistant has a Cancel when it changes
-  one too.
+  one too. A verb means one thing on each page: an album, a group and an
+  organisation are added, a file that is not sent yet is taken off, and a
+  comment is written and saved, with a message each time.
 - The removal of a member takes them out of each task that is due and
   each routine. A task that was for them alone is for anybody. Their
   calendar feeds are revoked, and an invitation of theirs that waits is
@@ -1192,6 +1226,20 @@ release (ADR 0047).
 
 ### Fixed
 
+- Failures that wrote nothing to the log now write a line (issue 42, F0):
+  a secret of the notifications that does not open, a notification that
+  gives up after its last try, a file that a record names and that the
+  store does not give, a file that does not reach the store, a fault of
+  libvips after it opened a photo, a calendar feed that the database did
+  not read, a sign-in by link that failed on the server, and each failure
+  of the usage counts. A failed send of the usage counts was a line at
+  `info` that did not say it failed: it is now a warning.
+- A file of a transfer that the store of the sender lost, and the last
+  failed try of a copy of the files, are now errors in the log, not
+  warnings: the transfer fails, and its work is lost (issue 42, F0).
+- A reply of Ruby that does not start because its member lost the power,
+  or Ruby was turned off, is no longer an error in the log: it is a line
+  at `info` (issue 42, F0).
 - `bin/backup` no longer leaves a partial dump in the directory of the
   backups when pg_dump fails or the backup stops, and deletes one that a
   crash left a day ago or more (issue 38, F5).

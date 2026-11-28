@@ -15,7 +15,7 @@ defmodule Rescord.Notifications.Channels.Ntfy do
   @behaviour Rescord.Notifications.Channel
 
   require Ash.Query
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Notifications.{Channel, Message, NtfyTopic, Secrets, Settings}
 
@@ -86,7 +86,7 @@ defmodule Rescord.Notifications.Channels.Ntfy do
     do: {:retry, :ntfy}
 
   defp answer({:ok, %Req.Response{status: status}}) do
-    Logger.warning("The server of ntfy refused a message with the status #{status}")
+    Rescord.Log.failure(:warning, "The server of ntfy refused a message", {:status, status})
     :ok
   end
 

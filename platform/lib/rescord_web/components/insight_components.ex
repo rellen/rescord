@@ -44,6 +44,14 @@ defmodule RescordWeb.InsightComponents do
         </small>
       </li>
       <li>
+        <.link navigate={~p"/o/#{@organisation.short_name}/insights/lengths"}>
+          Lengths of stay
+        </.link>
+        <small>
+          How long do residents stay, by how they came, and how do stays end?
+        </small>
+      </li>
+      <li>
         <.link navigate={~p"/o/#{@organisation.short_name}/insights/conditions"}>
           Conditions by week
         </.link>
@@ -59,6 +67,15 @@ defmodule RescordWeb.InsightComponents do
         <small>
           Who is on what now, and were the doses given? The courses of three weeks around today,
           with each dose given and each dose missed.
+        </small>
+      </li>
+      <li>
+        <.link navigate={~p"/o/#{@organisation.short_name}/insights/stock"}>
+          Stock and days left
+        </.link>
+        <small>
+          When will we run out of each item? The days left of each item at the use of the last
+          30 days.
         </small>
       </li>
       <li>

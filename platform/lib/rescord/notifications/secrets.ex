@@ -11,6 +11,8 @@ defmodule Rescord.Notifications.Secrets do
   opened is `:sealed`, never a raise.
   """
 
+  require Rescord.Log
+
   @doc """
   Loads the secret `field` of `record`, opened, with no policy: for a
   job that sends a message. Returns `{:ok, record}` or `:sealed`.
@@ -29,10 +31,21 @@ defmodule Rescord.Notifications.Secrets do
   defp load(record, field, options) do
     case Ash.load(record, field, [context: %{rescord_vault: :open}] ++ options) do
       {:ok, record} -> {:ok, record}
-      {:error, _error} -> :sealed
+      {:error, error} -> sealed(field, error, [])
     end
   rescue
     # A value that cannot be opened raises out of `Ash.load/3`.
-    _error -> :sealed
+    error -> sealed(field, error, __STACKTRACE__)
+  end
+
+  # The log names the field and the kind of the fault, never the value: a
+  # key that changed, or a database that did not answer, look the same to
+  # the caller.
+  defp sealed(field, error, stacktrace) do
+    Rescord.Log.failure(:warning, "A secret #{field} of the notifications did not open", error,
+      stacktrace: stacktrace
+    )
+
+    :sealed
   end
 end

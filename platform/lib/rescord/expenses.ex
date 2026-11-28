@@ -378,7 +378,7 @@ defmodule Rescord.Expenses do
   defp file_of(id, field, opts) do
     with {:ok, %{} = receipt} <- receipt(id, opts),
          key when is_binary(key) <- Map.fetch!(receipt, field),
-         {:ok, bytes} <- Rescord.Storage.get(key) do
+         {:ok, bytes} <- Rescord.Storage.get_named(key) do
       {:ok, receipt, bytes}
     else
       {:error, error} -> {:error, error}

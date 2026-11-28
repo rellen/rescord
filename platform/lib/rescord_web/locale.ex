@@ -30,7 +30,7 @@ defmodule RescordWeb.Locale do
   fail for a form.
   """
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Accounts
 
@@ -286,9 +286,7 @@ defmodule RescordWeb.Locale do
   end
 
   defp plain(text, reason) do
-    Logger.warning(
-      "no form of the locale #{current()} for #{text}: #{Rescord.Log.reason(reason)}"
-    )
+    Rescord.Log.failure(:warning, "No form of the locale #{current()} for #{text}", reason)
 
     text
   end

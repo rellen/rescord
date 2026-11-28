@@ -457,6 +457,13 @@ defmodule Rescord.Ruby do
   def refs(messages) when is_list(messages),
     do: messages |> Enum.flat_map(&Steps.refs(&1.steps)) |> MapSet.new()
 
+  @doc """
+  The path after `/o/<organisation>/` of the page of a topic of the help
+  (`Rescord.Ruby.Help`), for the reference `page:<topic>`, or `nil`.
+  """
+  @spec help_page(term) :: String.t() | nil
+  defdelegate help_page(topic), to: Rescord.Ruby.Help, as: :page
+
   @doc "The number of organisations that have Ruby on with this provider, for the page of a root user."
   @spec organisations_with(Provider.t()) :: non_neg_integer
   def organisations_with(%Provider{id: id}) do

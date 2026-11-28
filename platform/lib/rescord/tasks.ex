@@ -13,7 +13,7 @@ defmodule Rescord.Tasks do
     extensions: [AshBoundary, AshPaperTrail.Domain, AshAi]
 
   require Ash.Query
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Tasks.Changes.SyncTasks
   alias Rescord.Tasks.{Routine, Task, TaskSubject}
@@ -479,7 +479,7 @@ defmodule Rescord.Tasks do
           true
 
         {:error, error} ->
-          Logger.error("The routine #{routine.id} got no tasks: #{Rescord.Log.reason(error)}")
+          Rescord.Log.failure(:error, "The routine #{routine.id} got no tasks", error)
           false
       end
     end)

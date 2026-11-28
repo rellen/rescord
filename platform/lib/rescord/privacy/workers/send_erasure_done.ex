@@ -13,7 +13,7 @@ defmodule Rescord.Privacy.Workers.SendErasureDone do
 
   use Oban.Worker, queue: :default, max_attempts: 10
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Privacy
 
@@ -26,7 +26,7 @@ defmodule Rescord.Privacy.Workers.SendErasureDone do
         note_told(args)
 
       {:error, reason} ->
-        Logger.warning("The email of an erasure failed: #{Rescord.Log.reason(reason)}")
+        Rescord.Log.failure(:warning, "The email of an erasure failed", reason)
         {:error, :not_sent}
     end
   end

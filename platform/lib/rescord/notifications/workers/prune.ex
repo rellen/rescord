@@ -7,7 +7,7 @@ defmodule Rescord.Notifications.Workers.Prune do
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
-  require Logger
+  require Rescord.Log
 
   @impl Oban.Worker
   def perform(_job) do
@@ -18,9 +18,11 @@ defmodule Rescord.Notifications.Workers.Prune do
         Rescord.Notifications.prune(organisation, now)
       rescue
         error ->
-          Logger.error(
-            "The old notifications of the organisation #{organisation.id} stay: " <>
-              Rescord.Log.reason(error)
+          Rescord.Log.failure(
+            :error,
+            "The old notifications of the organisation #{organisation.id} stay",
+            error,
+            stacktrace: __STACKTRACE__
           )
       end
     end

@@ -64,6 +64,7 @@ defmodule Rescord.Ruby.Changes.Respond do
   use Ash.Resource.Change
 
   require Logger
+  require Rescord.Log
 
   alias AshAi.Transcript
   alias Rescord.Accounts.User
@@ -164,6 +165,14 @@ defmodule Rescord.Ruby.Changes.Respond do
           reraise fault, frames
       end
     else
+      {:error, :no_access} ->
+        # Not a fault: the member lost the power, or Ruby was turned off,
+        # while the job waited. The reply keeps the reason `:unknown`.
+        Logger.info("Ruby: a reply did not start, as its member can no longer ask Ruby")
+        Replies.close(reply, %{state: :failed, reason: :unknown}, tenant)
+        Events.reply(reply, :failed)
+        tell(:failed, :unknown, 0, Cost.sum([]), 0)
+
       {:error, reason} ->
         log(:failed, reason)
         Replies.close(reply, %{state: :failed, reason: reason}, tenant)
@@ -185,10 +194,10 @@ defmodule Rescord.Ruby.Changes.Respond do
   # ask Ruby here: a role can lose the power, and an administrator can
   # turn Ruby off, while the job waits.
   defp asker(%Message{owner_id: id}, %User{id: id} = user, tenant) do
-    if Rescord.Ruby.available?(user, tenant), do: :ok, else: {:error, :unknown}
+    if Rescord.Ruby.available?(user, tenant), do: :ok, else: {:error, :no_access}
   end
 
-  defp asker(_message, _actor, _tenant), do: {:error, :unknown}
+  defp asker(_message, _actor, _tenant), do: {:error, :no_access}
 
   defp run(acc, user, profile) do
     options = Toolbox.options(user, acc.tenant, profile)
@@ -457,8 +466,8 @@ defmodule Rescord.Ruby.Changes.Respond do
   defp count_unfinished(usage, _last, _acc), do: usage
 
   defp log(:failed, reason) when reason in @errors,
-    do: Logger.error("Ruby: a reply failed (#{reason})")
+    do: Rescord.Log.failure(:error, "Ruby: a reply failed", reason)
 
-  defp log(:failed, reason), do: Logger.warning("Ruby: a reply failed (#{reason})")
+  defp log(:failed, reason), do: Rescord.Log.failure(:warning, "Ruby: a reply failed", reason)
   defp log(_state, _reason), do: :ok
 end

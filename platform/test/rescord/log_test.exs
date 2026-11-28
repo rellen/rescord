@@ -12,6 +12,7 @@ defmodule Rescord.LogTest do
   alias Rescord.Log.Translator
 
   doctest Rescord.Log
+  doctest Rescord.Log.Fault
 
   defmodule Stops do
     @moduledoc false
@@ -208,5 +209,63 @@ defmodule Rescord.LogTest do
       assert text =~ "Args: [binary]"
       refute text =~ "typed"
     end
+  end
+
+  describe "failure/4" do
+    require Rescord.Log
+
+    defp failing(error), do: Rescord.Log.failure(:warning, "A thing failed", error)
+
+    test "writes the words and the safe reason, and carries a fault" do
+      ref = make_ref()
+      parent = self()
+
+      :logger.add_handler(:log_test_faults, __MODULE__.Catch, %{config: %{to: parent, ref: ref}})
+      on_exit(fn -> :logger.remove_handler(:log_test_faults) end)
+
+      log = capture_log(fn -> failing({:record, %{name: "Fern"}, "a note"}) end)
+
+      assert log =~ "[warning] A thing failed: {:record, map(1), binary}"
+      refute log =~ "Fern"
+
+      assert_receive {^ref, %Rescord.Log.Fault{} = fault}
+      assert fault.level == :warning
+      assert fault.site == "Rescord.LogTest.failing/1"
+      assert fault.kind == ":record"
+      assert fault.reason == "{:record, map(1), binary}"
+      assert fault.words == "A thing failed"
+      refute inspect(fault) =~ "Fern"
+    end
+
+    test "groups faults by the place and the kind, not by the words" do
+      one = Rescord.Log.Fault.new(:error, "Job 1 failed", :busy, "A.b/1")
+      two = Rescord.Log.Fault.new(:error, "Job 2 failed", :busy, "A.b/1")
+      other = Rescord.Log.Fault.new(:error, "Job 1 failed", :gone, "A.b/1")
+
+      assert one.fingerprint == two.fingerprint
+      refute one.fingerprint == other.fingerprint
+    end
+
+    test "keeps no argument of a frame" do
+      [frame] =
+        Rescord.Log.Fault.frames([
+          {Rescord.Tasks, :generate, ["Fern"], [file: ~c"lib/rescord/tasks.ex", line: 3]}
+        ])
+
+      assert frame == %{
+               module: "Rescord.Tasks",
+               function: "generate/1",
+               file: "lib/rescord/tasks.ex",
+               line: 3
+             }
+    end
+  end
+
+  defmodule Catch do
+    @moduledoc false
+    def log(%{meta: %{rescord_fault: fault}}, %{config: %{to: to, ref: ref}}),
+      do: send(to, {ref, fault})
+
+    def log(_event, _config), do: :ok
   end
 end

@@ -407,7 +407,8 @@ defmodule RescordWeb.RubyWords do
       {"Looks for items of the inventory", "Looked for items of the inventory", {"item", "items"}},
     "care_overview" =>
       {"Looks at the care of the residents", "Looked at the care of the residents",
-       {"resident", "residents"}}
+       {"resident", "residents"}},
+    "rescord_help" => {"Reads the help of Rescord", "Read the help of Rescord", {"page", "pages"}}
   }
 
   @doc "The names of the tools that have words for their steps."

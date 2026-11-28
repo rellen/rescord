@@ -296,6 +296,22 @@ defmodule RescordWeb.RubyChatPagesTest do
       assert has_element?(again, "#{ruby} [data-prose] a[href=\"#{page}\"]", "Biscuit")
       assert has_element?(again, "#{ruby} footer a[href=\"#{page}\"]")
     end
+
+    test "a link to a page of the help, and no card for it", context do
+      ScriptedModel.script([
+        {:tool, "rescord_help", %{"topic" => "stock"}},
+        {:text, "Press \"I counted the stock\" on [Stock of the items](page:stock)."}
+      ])
+
+      {view, _path} = ask(context, "What is running low?")
+      work!()
+
+      page = ~p"/o/#{context.organisation.short_name}/inventory"
+      ruby = "ol[data-chat] article[data-from=ruby]"
+
+      assert has_element?(view, "#{ruby} [data-prose] a[href=\"#{page}\"]", "Stock of the items")
+      refute has_element?(view, "#{ruby} footer")
+    end
   end
 
   describe "a conversation about a record" do

@@ -39,7 +39,8 @@ defmodule Rescord.Ruby.Catalogue do
     %{name: :overdue_tasks, kind: :read, source: {:extra, Digests.OverdueTasks}},
     %{name: :stock_levels, kind: :read, source: {:extra, Digests.StockLevels}},
     %{name: :find_items, kind: :read, source: :action},
-    %{name: :care_overview, kind: :read, source: {:extra, Digests.CareOverview}}
+    %{name: :care_overview, kind: :read, source: {:extra, Digests.CareOverview}},
+    %{name: :rescord_help, kind: :read, source: {:extra, Digests.RescordHelp}}
   ]
 
   @doc "Each tool of Ruby."

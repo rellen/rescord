@@ -25,7 +25,7 @@ defmodule Rescord.Images.Limit do
 
   use GenServer
 
-  require Logger
+  require Rescord.Log
 
   @default_slots 2
   @default_wait :timer.seconds(30)
@@ -130,9 +130,11 @@ defmodule Rescord.Images.Limit do
 
         :telemetry.execute([:rescord, :photos, :refused], %{count: 1}, %{})
 
-        Logger.warning(
+        Rescord.Log.failure(
+          :warning,
           "A photo waited #{state.wait} ms for one of the #{state.slots} slots of libvips, " <>
-            "and did not go through. RESCORD_PHOTO_SLOTS sets the number of the slots."
+            "and did not go through. RESCORD_PHOTO_SLOTS sets the number of the slots",
+          :busy
         )
 
         GenServer.reply(from, :busy)

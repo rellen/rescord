@@ -36,7 +36,7 @@ defmodule Rescord.Transfers.Actions.CopyFiles do
 
   use Ash.Resource.Actions.Implementation
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Transfers.{Files, Transfer}
 
@@ -132,7 +132,13 @@ defmodule Rescord.Transfers.Actions.CopyFiles do
   defp finish({:stopped, _copied}, _transfer, _last_try?, _opts), do: :ok
 
   defp finish({:missing, copied}, transfer, _last_try?, opts) do
-    Logger.warning("A file of a transfer is not in the store of the refuge that sent it")
+    # A file that the records of the sender name is gone: the transfer fails,
+    # and the operator of the sender must look at its store.
+    Rescord.Log.failure(
+      :error,
+      "A file of a transfer is not in the store of the refuge that sent it",
+      :file_missing
+    )
 
     case progress(transfer, copied, opts) do
       :stopped -> :ok
@@ -144,7 +150,9 @@ defmodule Rescord.Transfers.Actions.CopyFiles do
     do: fault(error, transfer, copied, last_try?, opts)
 
   defp fault(error, transfer, copied, last_try?, opts) do
-    Logger.warning("The copy of the files of a transfer failed: #{Rescord.Log.reason(error)}")
+    # The last try gives the transfer up, so its work is lost: an error.
+    level = if last_try?, do: :error, else: :warning
+    Rescord.Log.failure(level, "The copy of the files of a transfer failed", error)
 
     case progress(transfer, copied, opts) do
       :stopped -> :ok

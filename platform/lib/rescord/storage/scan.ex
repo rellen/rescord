@@ -26,7 +26,7 @@ defmodule Rescord.Storage.Scan do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Storage.Errors.RefusedFile
   alias Rescord.Storage.Scan.{Clamd, Settings}
@@ -120,11 +120,21 @@ defmodule Rescord.Storage.Scan do
         :ok
 
       {:found, name} ->
-        Logger.warning("The virus scan found #{name} in a PDF, and Rescord refused the file.")
+        Rescord.Log.failure(
+          :warning,
+          "The virus scan found #{name} in a PDF, and Rescord refused the file",
+          :infected
+        )
+
         {:error, RefusedFile.exception(reason: :infected)}
 
       {:fault, words} ->
-        Logger.warning("clamd #{words}, so Rescord refused a PDF that it could not scan.")
+        Rescord.Log.failure(
+          :warning,
+          "clamd #{words}, so Rescord refused a PDF that it could not scan",
+          :unscanned
+        )
+
         {:error, RefusedFile.exception(reason: :unscanned)}
     end
   end

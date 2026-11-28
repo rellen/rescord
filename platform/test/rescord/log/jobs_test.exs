@@ -53,10 +53,10 @@ defmodule Rescord.Log.JobsTest do
     refute log =~ "fern"
   end
 
-  test "a job that returns an error writes the shape of the error" do
+  test "a job that returns an error writes the shape of its reason" do
     {_job, log} = run(%{"how" => "error"})
 
-    assert log =~ "and runs again later: Oban.PerformError(reason: {:error, binary})"
+    assert log =~ "and runs again later: binary"
     refute log =~ "fern"
   end
 
@@ -65,7 +65,7 @@ defmodule Rescord.Log.JobsTest do
     log = capture_log(fn -> Oban.drain_queue(queue: :default) end)
 
     assert log =~ "[error] The job #{job.id} of Rescord.Log.JobsTest.Worker failed on try 1 of 1"
-    assert log =~ "the last one: Oban.PerformError"
+    assert log =~ "the last one: binary"
   end
 
   test "a job that its worker cancels writes a warning" do

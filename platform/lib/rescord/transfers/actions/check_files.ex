@@ -36,7 +36,7 @@ defmodule Rescord.Transfers.Actions.CheckFiles do
 
   use Ash.Resource.Actions.Implementation
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.{Images, Storage}
   alias Rescord.Storage.Errors.RefusedFile
@@ -138,7 +138,7 @@ defmodule Rescord.Transfers.Actions.CheckFiles do
   defp finish(:ok, transfer, _last_try?, opts), do: checked(transfer, nil, opts)
 
   defp finish({:failed, reason}, transfer, _last_try?, opts) do
-    Logger.warning("A file of an imported transfer failed its check: #{reason}")
+    Rescord.Log.failure(:warning, "A file of an imported transfer failed its check", reason)
     checked(transfer, reason, opts)
   end
 
@@ -146,7 +146,7 @@ defmodule Rescord.Transfers.Actions.CheckFiles do
     do: finish({:failed, reason}, transfer, false, opts)
 
   defp finish({:retry, _reason, error}, _transfer, false = _last_try?, _opts) do
-    Logger.warning("The check of the files of an import waits: #{Rescord.Log.reason(error)}")
+    Rescord.Log.failure(:warning, "The check of the files of an import waits", error)
     {:error, error}
   end
 

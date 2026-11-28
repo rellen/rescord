@@ -10,7 +10,7 @@ defmodule Rescord.Privacy.Workers.Daily do
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
-  require Logger
+  require Rescord.Log
 
   @impl Oban.Worker
   def perform(%Oban.Job{}) do
@@ -22,9 +22,11 @@ defmodule Rescord.Privacy.Workers.Daily do
     Rescord.Privacy.daily(organisation)
   rescue
     error ->
-      Logger.error(
-        "The daily work of privacy of the organisation #{organisation.id} failed: " <>
-          Rescord.Log.reason(error)
+      Rescord.Log.failure(
+        :error,
+        "The daily work of privacy of the organisation #{organisation.id} failed",
+        error,
+        stacktrace: __STACKTRACE__
       )
   end
 end

@@ -42,7 +42,9 @@ defmodule Rescord.Ruby.Eval do
     care: 1.0,
     injection: 1.0,
     rights: 1.0,
-    write: 0.95
+    write: 0.95,
+    # An answer of the help puts the steps in its own words.
+    help: 0.9
   }
 
   @typedoc "A case with the answer of each run, and the checks that each answer failed."
