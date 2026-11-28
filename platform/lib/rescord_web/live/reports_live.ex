@@ -91,7 +91,10 @@ defmodule RescordWeb.ReportsLive do
 
       <section aria-labelledby="insights-heading">
         <h2 id="insights-heading"><.icon name={Icons.section(:insights)} /> Insights</h2>
-        <.insights organisation={@organisation} />
+        <.insights
+          organisation={@organisation}
+          money={Rescord.Expenses.role_can?(@role, :expense, :approve)}
+        />
       </section>
 
       <section aria-labelledby="paper-heading">

@@ -18,6 +18,7 @@ defmodule RescordWeb.TaskPagesTest do
     only: [
       element: 2,
       render_change: 2,
+      render_click: 1,
       render_click: 3,
       render_submit: 3,
       assert_patch: 1,
@@ -299,6 +300,93 @@ defmodule RescordWeb.TaskPagesTest do
       |> refute_has(main() |> alert())
 
       assert {:ok, %{state: :due}} = Tasks.task(context.task.id, context.options)
+    end
+  end
+
+  describe "the chosen tasks (issue 39)" do
+    setup context do
+      at = DateTime.add(DateTime.utc_now(), 30, :minute)
+      date = Accounts.local_date(context.organisation, at)
+
+      tasks =
+        for title <- ["Hay", "Pellets", "Water"],
+            do: plan!(context, %{title: title, due_at: at})
+
+      {:ok, tasks: tasks, day_path: context.path <> "?day=#{date}"}
+    end
+
+    defp pick(session, task) do
+      unwrap(session, fn view ->
+        view
+        |> element("tr[data-item-id='#{task.id}'] input[type=checkbox]")
+        |> render_click()
+      end)
+    end
+
+    # The bulk actions of the list, in their order: done, then take.
+    defp press_chosen(session, index) do
+      unwrap(session, fn view ->
+        view
+        |> element("[data-key=bulk_actions_container_class] > span:nth-child(#{index})")
+        |> render_click()
+      end)
+    end
+
+    test "are marked done with one press, and the others stay due", context do
+      [hay, pellets, water] = context.tasks
+
+      context.conn
+      |> visit(context.day_path)
+      |> pick(hay)
+      |> pick(pellets)
+      |> assert_has(tasks() |> button("Mark the chosen done (2)"))
+      |> press_chosen(1)
+      |> assert_has(status(), text: "Marked 2 tasks done.")
+      |> within(task_row("Hay"), &assert_has(&1, "[data-state=ok]", text: "Done"))
+      |> within(task_row("Pellets"), &assert_has(&1, "[data-state=ok]", text: "Done"))
+      |> within(task_row("Water"), &assert_has(&1, "[data-state=info]", text: "Due"))
+      # Nothing is chosen now, and a done task has no checkbox to choose.
+      |> assert_has(tasks() |> button("Mark the chosen done (0)"))
+      |> assert_has("tr[data-item-id='#{hay.id}'] input[type=checkbox][disabled]")
+
+      for task <- [hay, pellets] do
+        {:ok, task} = Tasks.task_of_day(context.today, task.id, context.options)
+        assert task.state == :done
+      end
+
+      {:ok, water} = Tasks.task_of_day(context.today, water.id, context.options)
+      assert water.state == :due
+    end
+
+    test "are taken with one press", context do
+      [hay, _pellets, water] = context.tasks
+
+      context.conn
+      |> visit(context.day_path)
+      |> pick(hay)
+      |> pick(water)
+      |> press_chosen(2)
+      |> assert_has(status(), text: "Took 2 tasks.")
+      |> assert_has(task_row("Hay"), text: to_string(context.member.email))
+      |> assert_has(task_row("Water"), text: to_string(context.member.email))
+      |> refute_has(task_row("Pellets"), text: to_string(context.member.email))
+    end
+
+    test "a task that another member finished a moment before is left as it is", context do
+      [hay, pellets, _water] = context.tasks
+      session = with_slow_changes(fn -> visit(context.conn, context.day_path) end)
+
+      session = session |> pick(hay) |> pick(pellets)
+
+      other = [actor: context.other, tenant: context.organisation]
+      {:ok, _done} = Tasks.complete_task(hay, %{}, other)
+
+      session
+      |> press_chosen(1)
+      |> assert_has(status(), text: "Marked 1 task done.")
+
+      {:ok, hay} = Tasks.task_of_day(context.today, hay.id, context.options)
+      assert hay.finished_by_id == context.other.id
     end
   end
 

@@ -18,6 +18,7 @@ defmodule RescordWeb.RubyConversationsPagesTest do
   import Rescord.RubyFixtures
 
   alias Rescord.{Accounts, Ruby}
+  alias Rescord.Ruby.ScriptedModel
 
   setup context do
     root = root!()
@@ -182,6 +183,96 @@ defmodule RescordWeb.RubyConversationsPagesTest do
 
       assert Ruby.conversation!(conversation.id, context.as_ana) == nil
       assert {:ok, []} = Ruby.messages(conversation.id, context.as_ana)
+    end
+  end
+
+  # On a wide screen the stylesheet shows these beside the conversation;
+  # `RescordWeb.Features.RubyTest` holds where they are.
+  describe "the last conversations beside the open one" do
+    defp beside, do: main() |> complementary("Your last conversations")
+
+    # A conversation whose answer is written, so that the page takes the
+    # next message.
+    defp answered!(options, words, title) do
+      conversation = conversation!(options, words)
+      ScriptedModel.script([{:text, "Nothing is low."}])
+      Oban.drain_queue(queue: :ruby, with_safety: false)
+      Ruby.rename_conversation!(conversation, title, options)
+    end
+
+    test "the newest of the person, the open one marked, and a link to all", context do
+      # Named and empty: the rate of messages is no part of this.
+      for n <- 1..9 do
+        %{}
+        |> Ruby.start_conversation!(context.as_ana)
+        |> Ruby.rename_conversation!("Question #{n}", context.as_ana)
+      end
+
+      open = conversation!(context.as_ana, "What is running low?")
+      Ruby.rename_conversation!(open, "Hay for December", context.as_ana)
+
+      # A conversation of another member is never in the list.
+      conversation!(context.admin, "Who is in the barn?")
+
+      session =
+        context.conn
+        |> visit(context.ruby <> "/" <> open.id)
+        |> assert_has("aside a[aria-current=page]", text: "Hay for December")
+        |> assert_has(beside() |> link("All your conversations"))
+        |> refute_has(beside() |> link(~r/Who is in the barn/))
+
+      # The open one and the seven newest after it: eight in all.
+      assert [first | _] =
+               links = names(session, beside() |> link(~r/ /)) -- ["All your conversations"]
+
+      assert length(links) == 8
+      assert first =~ "Hay for December"
+      refute Enum.any?(links, &(&1 =~ ~r/Question [12] /))
+    end
+
+    test "a message puts its conversation first, and a link opens another", context do
+      hay = answered!(context.as_ana, "What is running low?", "Hay for December")
+      pens = answered!(context.as_ana, "Who is in the pens?", "Who is in the pens")
+
+      session =
+        context.conn
+        |> visit(context.ruby <> "/" <> hay.id)
+        |> assert_has("aside a[aria-current=page]", text: "Hay for December")
+
+      assert [first, _second] = names(session, beside() |> link(~r/ am$| pm$/))
+      assert first =~ "Who is in the pens"
+
+      session =
+        session
+        |> fill_in("Message to Ruby", with: "And the oats?")
+        |> click(main() |> button("Send"))
+
+      assert [first, _second] = names(session, beside() |> link(~r/ am$| pm$/))
+      assert first =~ "Hay for December"
+
+      session
+      |> click(beside() |> link(~r/^Who is in the pens /))
+      |> assert_path(context.ruby <> "/" <> pens.id)
+      |> assert_has(main() |> heading(level: 1), text: "Who is in the pens")
+      |> assert_has("aside a[aria-current=page]", text: "Who is in the pens")
+    end
+
+    test "a new name shows beside at once", context do
+      hay = answered!(context.as_ana, "What is running low?", "Hay")
+
+      context.conn
+      |> visit(context.ruby <> "/" <> hay.id)
+      |> fill_in("Name of the conversation", with: "Hay for December")
+      |> click(main() |> button("Save the name"))
+      |> assert_has(beside() |> link(~r/^Hay for December /))
+    end
+
+    test "the start has none", context do
+      conversation!(context.as_ana, "What is running low?")
+
+      context.conn
+      |> visit(context.ruby)
+      |> refute_has(main() |> complementary("Your last conversations"))
     end
   end
 end

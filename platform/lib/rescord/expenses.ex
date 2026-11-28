@@ -191,6 +191,95 @@ defmodule Rescord.Expenses do
   end
 
   @typedoc """
+  The spending of one currency (ADR 0126): the sum, the count, and each
+  category with its sum, its count, the sum of each resident, and the sum
+  for no resident (`nil` when there is none). The greatest sum first.
+  """
+  @type spending :: %{
+          currency: atom,
+          total: Money.t(),
+          count: pos_integer,
+          categories: [
+            %{
+              id: String.t(),
+              label: String.t() | nil,
+              total: Money.t(),
+              count: pos_integer,
+              residents: [%{id: String.t(), name: String.t() | nil, total: Money.t()}],
+              no_resident: Money.t() | nil
+            }
+          ]
+        }
+
+  @doc """
+  Where the money went (ADR 0126): the expenses that are approved or paid
+  back, with a date of payment from `first` to `last`, by category and by
+  resident, one `t:spending/0` for each currency, in the order of the codes.
+  It reads as the actor of `opts`, so a person who does not manage the
+  expenses gets only their own: a page asks `role_can?/3` first.
+  """
+  @spec spending(Date.t(), Date.t(), keyword) :: {:ok, [spending]} | {:error, term}
+  def spending(%Date{} = first, %Date{} = last, opts \\ []) do
+    Expense
+    |> Ash.Query.filter(
+      state in [:approved, :reimbursed] and incurred_on >= ^first and incurred_on <= ^last
+    )
+    |> Ash.Query.select([:amount, :category_id, :resident_id])
+    |> Ash.Query.load(category: [:label], resident: [:name])
+    |> Ash.read(opts)
+    |> case do
+      {:ok, expenses} ->
+        {:ok,
+         expenses
+         |> Enum.group_by(& &1.amount.currency)
+         |> Enum.sort_by(fn {currency, _expenses} -> to_string(currency) end)
+         |> Enum.map(fn {currency, of_currency} ->
+           %{
+             currency: currency,
+             total: total(of_currency),
+             count: length(of_currency),
+             categories:
+               of_currency
+               |> Enum.group_by(& &1.category_id)
+               |> Enum.map(fn {id, of_category} -> category_spending(id, of_category) end)
+               |> greatest_first()
+           }
+         end)}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  defp category_spending(id, expenses) do
+    {for_residents, for_none} = Enum.split_with(expenses, & &1.resident_id)
+
+    %{
+      id: id,
+      label: Enum.find_value(expenses, &(&1.category && to_string(&1.category.label))),
+      total: total(expenses),
+      count: length(expenses),
+      residents:
+        for_residents
+        |> Enum.group_by(& &1.resident_id)
+        |> Enum.map(fn {resident_id, of_resident} ->
+          %{
+            id: resident_id,
+            name: Enum.find_value(of_resident, &(&1.resident && &1.resident.name)),
+            total: total(of_resident)
+          }
+        end)
+        |> greatest_first(),
+      no_resident: total(for_none)
+    }
+  end
+
+  # The sum of expenses of one currency, or `nil` for none.
+  defp total(expenses), do: expenses |> sum() |> Map.fetch!(:amounts) |> List.first()
+
+  defp greatest_first(parts), do: Enum.sort_by(parts, & &1.total.amount, {:desc, Decimal})
+
+  @typedoc """
   What limits the expenses of `report/2`. Each key is optional:
 
     * `status` - `:submitted`, `:approved`, `:to_pay_back`, `:reimbursed`

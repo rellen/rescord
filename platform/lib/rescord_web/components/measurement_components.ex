@@ -278,6 +278,87 @@ defmodule RescordWeb.MeasurementComponents do
   end
 
   @doc """
+  The form that records one kind of measurement for each member of a group
+  that is in care (issue 39): one kind, one unit and one time for all, and a
+  row for each member with its value and a note. The newest value of each
+  member is its hint, so a typing mistake shows. Enter in any field sends
+  the form.
+
+  `record` is a map with the `form` of the shared fields, the `units` of the
+  kind, `unit_needed?`, the `values` and the `notes` by the id of each
+  resident, and `row_errors`: the problems of a refused row at its fields.
+  """
+  attr :record, :map, required: true
+  attr :kinds, :list, required: true
+  attr :weighed, :list, required: true, doc: "the residents of the rows"
+  attr :open?, :boolean, default: false
+  attr :again?, :boolean, default: false, doc: "the first value has the focus"
+  attr :newest, :any, required: true, doc: "a function: the newest value of a resident in words"
+
+  attr :value_label, :string,
+    default: "Value",
+    doc: "the kind and the unit, such as \"Weight, in g\""
+
+  def group_record_form(assigns) do
+    ~H"""
+    <details id="record" open={@open?}>
+      <summary><.icon name="plus" /> Record for the group</summary>
+      <.form
+        for={@record.form}
+        id="group-measurement"
+        phx-change="choose"
+        phx-submit="record"
+      >
+        <.input
+          field={@record.form[:measure_kind_id]}
+          type="select"
+          label="What was measured"
+          options={@kinds}
+          required
+        />
+        <.input
+          field={@record.form[:unit_id]}
+          type="select"
+          label="Unit, for each resident"
+          prompt={if @record.unit_needed?, do: nil, else: "No unit"}
+          options={@record.units}
+          required={@record.unit_needed?}
+        />
+        <.input
+          field={@record.form[:at]}
+          type="datetime-local"
+          label="When it was measured, if not now"
+        />
+        <fieldset :for={{resident, index} <- Enum.with_index(@weighed)} data-row>
+          <legend>{resident.name || "A resident with no name"}</legend>
+          <.input
+            id={"value-#{resident.id}"}
+            name={"group_measurement[values][#{resident.id}]"}
+            value={@record.values[resident.id]}
+            type="decimal"
+            label={@value_label}
+            hint={@newest.(resident)}
+            data-start={index == 0}
+            errors={get_in(@record.row_errors, [resident.id, :value]) || []}
+            autofocus={@again? and index == 0}
+          />
+          <.input
+            id={"note-#{resident.id}"}
+            name={"group_measurement[notes][#{resident.id}]"}
+            value={@record.notes[resident.id]}
+            type="text"
+            label="Note"
+            maxlength="2000"
+            errors={get_in(@record.row_errors, [resident.id, :note]) || []}
+          />
+        </fieldset>
+        <footer><.button type="submit">Record the measurements</.button></footer>
+      </.form>
+    </details>
+    """
+  end
+
+  @doc """
   The newest measurement of each kind for the page of a resident: the
   value, its date, and a sparkline of the kind.
   """

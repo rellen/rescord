@@ -22,6 +22,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
       to the heading of the list when the row leaves it, and goes to the
       heading of a new live page;
     * the menu of a phone closes when the Tab key leaves it.
+    * a person weighs a group and marks chosen tasks done with the keyboard
+      (issue 39).
 
   axe-core finds only a part of the problems of a page. A new kind of
   control still needs a person who uses it with the keyboard.
@@ -278,6 +280,88 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> press("#measurement input[name='measurement[value]']", "Enter")
     |> assert_has("#measurement input[name='measurement[value]'][aria-invalid=true]:focus")
     |> assert_has("#measurement_value-error", text: "Value is invalid")
+  end
+
+  # Weighing the members of a group (issue 39): the form opens on the first
+  # value, Tab twice goes past the note to the next value, and Enter saves.
+  # The keys are counted, as the assessment of ADR 0111 counted them.
+  @tag browser_context_opts: [viewport: @wide]
+  test "a person weighs a group with the keyboard, in few keys",
+       %{conn: session, pages: pages} = context do
+    path = Enum.find(pages, &(&1 =~ ~r{/groups/[^/]+/measurements$}))
+
+    session =
+      session
+      |> sign_in_as_administrator(context, "focus.group")
+      |> visit(path)
+      |> assert_connected()
+      |> evaluate(~s|document.querySelector("#record > summary").focus()|)
+      |> press("#record > summary", "Enter")
+      |> assert_has("#group-measurement input[data-start]:focus")
+
+    # The two companions of the long hutch.
+    rows = 2
+
+    session =
+      evaluate(
+        session,
+        ~s|document.querySelectorAll("#group-measurement fieldset").length|,
+        fn count ->
+          assert count == rows
+        end
+      )
+
+    keys =
+      List.flatten([
+        Enum.intersperse(List.duplicate(~w(9 0 0), rows), ~w(Tab Tab)),
+        "Enter"
+      ])
+
+    session =
+      Enum.reduce(keys, session, fn key, session -> press(session, ":focus", key) end)
+
+    # The Enter on the summary, and the keys of the rows.
+    assert 1 + length(keys) < 30
+
+    session
+    |> assert_has("[role=status]", text: "Recorded 2 measurements.")
+    |> assert_has("#record[open] #group-measurement input[data-start]:focus")
+  end
+
+  # Marking chosen tasks done (issue 39): each checkbox says which task it
+  # chooses, and after the press the focus goes to the heading of the list.
+  @tag browser_context_opts: [viewport: @wide]
+  test "a person chooses tasks with the keyboard and marks them done with one press",
+       %{conn: session, home: home, organisation: organisation, root: root} = context do
+    {:ok, due_at} =
+      Rescord.Accounts.local_instant(
+        organisation,
+        "#{Date.to_iso8601(Rescord.Accounts.today(organisation))}T23:30"
+      )
+
+    for title <- ["Brush Clover", "Brush Sir Reginald"] do
+      Rescord.Tasks.plan_task!(%{title: title, due_at: due_at}, actor: root, tenant: organisation)
+    end
+
+    session
+    |> sign_in_as_administrator(context, "focus.chosen")
+    |> visit("#{home}/tasks")
+    |> assert_connected()
+    |> assert_has("thead input[type=checkbox][aria-label='Choose all on this page']")
+    |> evaluate(~s|document.querySelector("input[aria-label='Choose Brush Clover']").focus()|)
+    |> press("input[aria-label='Choose Brush Clover']", "Space")
+    |> evaluate(
+      ~s|document.querySelector("input[aria-label='Choose Brush Sir Reginald']").focus()|
+    )
+    |> press(":focus", "Space")
+    |> assert_has("button:not([disabled])", text: "Mark the chosen done (2)")
+    |> evaluate("""
+    Array.from(document.querySelectorAll("button"))
+      .find((button) => button.innerText.trim() === "Mark the chosen done (2)").focus()
+    """)
+    |> press(":focus", "Enter")
+    |> assert_has("[role=status]", text: "Marked 2 tasks done.")
+    |> assert_has("#day-heading:focus")
   end
 
   @tag browser_context_opts: [viewport: @phone]

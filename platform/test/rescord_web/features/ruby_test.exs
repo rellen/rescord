@@ -15,6 +15,7 @@ defmodule RescordWeb.Features.RubyTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
   import Rescord.RubyFixtures
@@ -39,11 +40,22 @@ defmodule RescordWeb.Features.RubyTest do
     flush_emails()
 
     {:ok,
+     as: admin,
      ruby: "/o/#{organisation.short_name}/ruby",
      biscuit: "/o/#{organisation.short_name}/residents/#{biscuit.id}"}
   end
 
   defp work!, do: Oban.drain_queue(queue: :ruby, with_safety: false)
+
+  # A conversation of the member with a question and its answer, and a name.
+  defp conversation!(context, name) do
+    conversation = Rescord.Ruby.start_conversation!(%{}, context.as)
+    Rescord.Ruby.say!(conversation.id, "What is running low?", context.as)
+    ScriptedModel.script([{:text, "Nothing is low."}])
+    work!()
+    {:ok, conversation} = Rescord.Ruby.rename_conversation(conversation, name, context.as)
+    conversation
+  end
 
   @tag browser_context_opts: @small
   test "a member asks a thing on a phone, and reads the answer", %{conn: session, ruby: ruby} do
@@ -125,5 +137,47 @@ defmodule RescordWeb.Features.RubyTest do
         assert bar["ruby"]["right"] <= bar["bell"]["left"], "the link to Ruby is after the bell"
       end
     )
+  end
+
+  @tag browser_context_opts: [viewport: %{width: 1280, height: 800}]
+  test "on a wide screen the last conversations are beside the open one",
+       %{conn: session} = context do
+    hay = conversation!(context, "Hay for December")
+    pens = conversation!(context, "Who is in the pens")
+
+    session
+    |> sign_in_with_link(@address)
+    |> visit(context.ruby <> "/" <> pens.id)
+    |> assert_connected()
+    |> assert_has("aside a[aria-current=page]", text: "Who is in the pens")
+    |> evaluate(
+      """
+      (() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return {beside: box("main > aside"), log: box("section[data-log]")};
+      })()
+      """,
+      fn boxes ->
+        assert boxes["beside"]["width"] > 0, "the conversations are not in view"
+        assert boxes["beside"]["right"] <= boxes["log"]["left"], "they are not beside it"
+      end
+    )
+    |> click(main() |> complementary("Your last conversations") |> link(~r/^Hay for December /))
+    |> assert_has(main() |> heading(level: 1), text: "Hay for December")
+    |> assert_has("aside a[aria-current=page]", text: "Hay for December")
+    |> assert_path(context.ruby <> "/" <> hay.id)
+  end
+
+  @tag browser_context_opts: @small
+  test "a phone has no room for the conversations beside one", %{conn: session} = context do
+    pens = conversation!(context, "Who is in the pens")
+
+    session
+    |> sign_in_with_link(@address)
+    |> visit(context.ruby <> "/" <> pens.id)
+    |> assert_connected()
+    |> assert_has(main() |> heading(level: 1), text: "Who is in the pens")
+    # Hidden, so neither in view nor a landmark that a screen reader names.
+    |> refute_has(main() |> complementary("Your last conversations"))
   end
 end

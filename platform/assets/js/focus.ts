@@ -241,3 +241,20 @@ export function listen(target: Window = window): void {
     focusHeading()
   })
 }
+
+/**
+ * Gives the focus to the element that a page names with
+ * `push_event(socket, "focus", %{to: "#day-heading"})`: after an action
+ * whose button is disabled now, such as a press on the chosen tasks
+ * (issue 39), where the focus has no place of its own.
+ */
+export function follow(target: Window = window): void {
+  target.addEventListener("phx:focus", (event: Event) => {
+    const to = (event as CustomEvent<{to?: string}>).detail?.to
+    const element = to ? document.querySelector<HTMLElement>(to) : null
+    if (!element) return
+
+    trail = []
+    focusPlace(element)
+  })
+}

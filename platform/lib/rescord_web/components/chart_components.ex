@@ -351,6 +351,78 @@ defmodule RescordWeb.ChartComponents do
   end
 
   @doc """
+  A tree map (ADR 0126): a box for each part of a whole, whose area is its
+  share, from the boxes of `RescordWeb.Chart.treemap/3`. It is an image
+  with a name and a description. Its boxes have no words, which would not
+  fit a small box on a phone: a box of a group has a number, and the table
+  of the page that has the same numbers holds the values.
+
+  Each box is a map with its place, in percent, and `kind`:
+
+    * `"group"`: the outline of a group, such as a category, with
+      `number`;
+    * `"part"`: a part of a group, such as a resident;
+    * `"rest"`: what is in a group and no part, such as no resident.
+
+  ## Examples
+
+      <.treemap
+        id="spending-AUD"
+        title="The spending in AUD by category and resident"
+        summary="AUD 1,200.00 spent. Veterinary took the most, 60%."
+        boxes={[%{kind: "group", number: 1, x: 0.0, y: 0.0, width: 60.0, height: 100.0}]}
+      />
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true, doc: "the name of the image"
+  attr :summary, :string, required: true, doc: "what the tree map shows, in a sentence or two"
+  attr :boxes, :list, required: true
+
+  def treemap(assigns) do
+    assigns =
+      assign(assigns,
+        filled: Enum.reject(assigns.boxes, &(&1.kind == "group")),
+        groups: Enum.filter(assigns.boxes, &(&1.kind == "group"))
+      )
+
+    ~H"""
+    <figure data-chart data-treemap id={@id}>
+      <svg role="img" aria-label={@title} aria-describedby={"#{@id}-summary"} focusable="false">
+        <rect
+          :for={box <- @groups}
+          data-ground
+          x={"#{box.x}%"}
+          y={"#{box.y}%"}
+          width={"#{box.width}%"}
+          height={"#{box.height}%"}
+        />
+        <rect
+          :for={box <- @filled}
+          data-part={box.kind}
+          x={"#{box.x}%"}
+          y={"#{box.y}%"}
+          width={"#{box.width}%"}
+          height={"#{box.height}%"}
+        />
+        <rect
+          :for={box <- @groups}
+          data-group
+          x={"#{box.x}%"}
+          y={"#{box.y}%"}
+          width={"#{box.width}%"}
+          height={"#{box.height}%"}
+        />
+        <svg :for={box <- @groups} x={"#{box.x}%"} y={"#{box.y}%"} overflow="visible">
+          <circle cx="13" cy="13" r="10" />
+          <text x="13" y="13">{box.number}</text>
+        </svg>
+      </svg>
+      <figcaption id={"#{@id}-summary"}>{@summary}</figcaption>
+    </figure>
+    """
+  end
+
+  @doc """
   A heat map (ADR 0116): a table whose cells are values, each on a step of
   one ramp. It is its own text alternative: a screen reader reads a cell
   with the header of its row and of its column, "Tuesday, week of 6 July

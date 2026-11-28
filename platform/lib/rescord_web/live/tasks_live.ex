@@ -60,7 +60,10 @@ defmodule RescordWeb.TasksLive do
        all_kinds: all_kinds(options),
        people: Accounts.labels(options),
        for_person: &for_person(&1, &2, socket.assigns.current_user.id),
-       can_plan?: Tasks.role_can?(socket.assigns.role, :plan)
+       can_plan?: Tasks.role_can?(socket.assigns.role, :plan),
+       can_choose?:
+         Tasks.role_can?(socket.assigns.role, :complete) or
+           Tasks.role_can?(socket.assigns.role, :take)
      )}
   end
 
@@ -219,8 +222,39 @@ defmodule RescordWeb.TasksLive do
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
+  # After a press on the chosen tasks (issue 39): the status says what
+  # changed, and the focus goes to the heading of the list, because the
+  # button is disabled now that nothing is chosen.
   @impl true
+  def handle_info({:chosen_done, result}, socket), do: {:noreply, chosen(socket, result, "done")}
+
+  def handle_info({:chosen_taken, result}, socket),
+    do: {:noreply, chosen(socket, result, "taken")}
+
+  def handle_info({:chosen_refused, %{reason: reason}}, socket) do
+    {:noreply,
+     socket
+     |> assign(problems: Accounts.error_messages(reason), refused_form?: false)
+     |> push_event("focus", %{to: "#day-heading"})}
+  end
+
   def handle_info(_message, socket), do: {:noreply, socket}
+
+  defp chosen(socket, %{result: count}, done) when is_integer(count) do
+    socket
+    |> assign(problems: [], refused_form?: false, now: DateTime.utc_now())
+    |> put_flash(:info, chosen_words(count, done))
+    |> push_event("focus", %{to: "#day-heading"})
+  end
+
+  defp chosen(socket, _result, _done), do: socket
+
+  defp chosen_words(0, "done"), do: "No chosen task was still due."
+  defp chosen_words(0, "taken"), do: "No chosen task was left to take."
+  defp chosen_words(1, "done"), do: "Marked 1 task done."
+  defp chosen_words(count, "done"), do: "Marked #{count} tasks done."
+  defp chosen_words(1, "taken"), do: "Took 1 task."
+  defp chosen_words(count, "taken"), do: "Took #{count} tasks."
 
   # The members of a form: each id that the browser sent. Ash refuses an id
   # that is no id.
@@ -343,6 +377,7 @@ defmodule RescordWeb.TasksLive do
         user={@current_user}
         role={@role}
         now={@now}
+        can_choose?={@can_choose?}
       />
     </Layouts.app>
     """

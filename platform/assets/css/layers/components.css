@@ -1395,6 +1395,52 @@ figure[data-timeline] > ol > li > svg line[data-now] {
   }
 }
 
+/* ----------------------------------------------------------- tree maps */
+
+/* A tree map (ADR 0126) has the shape for which Chart.treemap/3 placed its
+   boxes: 3 wide to 2 high. The ground of the page parts the boxes. */
+figure[data-treemap] > svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  block-size: auto;
+  aspect-ratio: 3 / 2;
+}
+
+figure[data-treemap] rect[data-ground],
+figure[data-treemap] rect[data-part="rest"] {
+  fill: var(--heat-1);
+}
+
+figure[data-treemap] rect[data-part] {
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+figure[data-treemap] rect[data-part="part"] {
+  fill: var(--heat-3);
+}
+
+figure[data-treemap] rect[data-group] {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 4;
+}
+
+figure[data-treemap] circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+figure[data-treemap] text {
+  font-size: 0.75rem;
+  font-weight: 700;
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 /* ----------------------------------------------------------- heat maps */
 
 /*
@@ -3278,17 +3324,26 @@ meter {
     column-gap: 3rem;
   }
 
+  /* The conversations beside the open one are a plain column, not the
+     note of a page that needs somebody (main > aside, above). */
   main[data-ruby] > aside {
     position: sticky;
     inset-block-start: 1rem;
     display: block;
     grid-area: aside;
     align-self: start;
+    max-inline-size: none;
     max-block-size: calc(100dvh - 2rem);
+    margin-block: 0;
+    padding: 0;
     overflow-y: auto;
+    background: none;
+    border: none;
+    border-radius: 0;
   }
 
   main[data-ruby] > aside > h2 {
+    display: block;
     margin-block-start: 0;
     font-size: 0.8125rem;
     color: var(--muted);

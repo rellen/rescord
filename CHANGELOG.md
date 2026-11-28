@@ -430,6 +430,14 @@ release (ADR 0047).
   empty by default, and the page counts the members who have used it,
   with no name and no cost of a person. The run after a member confirms a
   proposal is never refused for it.
+- The page of the measurements of a group has a form "Record for the group":
+  one kind, one unit and one time, and a value and a note for each member
+  in care, saved together or not at all (ADR 0127, issue 39). The form opens
+  on the first value, and opens again after a save with the same kind and
+  unit. Weighing a litter of four takes about 20 keys and no page change.
+- The tasks of a day have a checkbox on each due task, and two buttons:
+  "Mark the chosen done" and "Take the chosen" (ADR 0127, issue 39). Each
+  checkbox says which task it chooses.
 - An administrator can give a kind of measurement with a standard unit a
   range, on the page Lists, under "Measure kind": the lowest and the
   highest value, in the standard unit (ADR 0117, issue 41). A measurement
@@ -490,6 +498,13 @@ release (ADR 0047).
   a line at a half. Tables give the day by which a quarter, a half and
   three quarters of each way of arrival had left, and how the stays ended.
   Each member can open it.
+- The ninth insight, "Where the money goes" (issue 36, ADR 0126): for each
+  currency, a tree map of the expenses that are approved or paid back in
+  the last 3, 6, 12 or 24 months, a numbered box for each category as large
+  as its share, with a box inside it for each of its five residents with the
+  most. The words give the sum and the spending a resident a day, and tables
+  give each category and the ten residents with the most. Only a member
+  whose role manages the expenses can open it.
 - Sanity checks (issue 38, ADR 0114): a job runs checks of the data and of
   the server each hour, in transactions that cannot write, and keeps what
   each found: a level, a count and some ids, never a value of a row. A
@@ -789,6 +804,9 @@ release (ADR 0047).
 - Ruby answers "how do I…?" and "who can…?" from short help texts that
   ship with Rescord, one for each area of the pages (`platform/priv/help`),
   and links the page.
+- On a wide screen, the page of Ruby shows the last conversations of the
+  member beside the open one, with a link to all of them. A phone does
+  not have the room, and keeps "Your conversations" behind its link.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.

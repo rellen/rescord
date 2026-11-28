@@ -257,6 +257,30 @@ defmodule Rescord.CorrelationTest do
     assert Enum.any?(versions, &String.starts_with?(&1, "journal_entries"))
   end
 
+  test "the measurements of a group have one id", context do
+    pip = resident!(context.lists, context.admin, %{name: "Pip"})
+    fern = resident!(context.lists, context.admin, %{name: "Fern"})
+
+    shared = %{
+      measure_kind_id: context.lists.measure_kind.weight,
+      unit_id: context.lists.unit.g,
+      happened_at: DateTime.utc_now()
+    }
+
+    rows = [
+      %{resident_id: pip.id, value: "610", note: nil},
+      %{resident_id: fern.id, value: "585", note: nil}
+    ]
+
+    {{:ok, [_, _]}, groups} =
+      written(context.schema, fn ->
+        Journal.record_measurements(shared, rows, context.admin)
+      end)
+
+    {_id, versions} = one_id!(groups)
+    assert Enum.count(versions, &String.starts_with?(&1, "journal_entries")) >= 2
+  end
+
   test "start/1 keeps an id that the options hold" do
     id = Ash.UUIDv7.generate()
     assert Correlation.start([tenant: "t"] ++ given(id)) == [tenant: "t"] ++ given(id)

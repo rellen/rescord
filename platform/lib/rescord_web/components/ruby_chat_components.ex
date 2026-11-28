@@ -112,6 +112,42 @@ defmodule RescordWeb.RubyChatComponents do
     """
   end
 
+  @doc """
+  The last conversations of the person beside the open one, on a wide
+  screen: a phone has no room, and hides it (from `60rem`, in the CSS).
+  The open one is the current page. A link opens another one as the
+  links of the start do, so the focus goes to its heading.
+  """
+  attr :conversations, :list, required: true, doc: "the last conversations of the person"
+  attr :current, :string, required: true, doc: "the id of the open conversation"
+  attr :organisation, :map, required: true
+
+  def beside(assigns) do
+    ~H"""
+    <aside id="ruby-beside" aria-labelledby="ruby-beside-title">
+      <h2 id="ruby-beside-title">Your last conversations</h2>
+      <ul data-links>
+        <li :for={conversation <- @conversations} :key={conversation.id}>
+          <.link
+            navigate={conversation_path(@organisation, conversation)}
+            aria-current={conversation.id == @current && "page"}
+          >
+            <span>
+              {RubyWords.title(conversation)}
+              <small>{RubyWords.moment(conversation.last_message_at, @organisation)}</small>
+            </span>
+          </.link>
+        </li>
+      </ul>
+      <p>
+        <.link navigate={~p"/o/#{@organisation.short_name}/ruby/conversations"}>
+          All your conversations
+        </.link>
+      </p>
+    </aside>
+    """
+  end
+
   # A link to a conversation opens it at its newest message: the browser
   # scrolls to the element of the fragment.
   defp conversation_path(organisation, conversation),

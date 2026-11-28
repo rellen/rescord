@@ -974,6 +974,147 @@ defmodule RescordWeb.MeasurementPagesTest do
              )
     end
 
+    # The form of the group (issue 39): the value of each row, by the
+    # resident.
+    defp record_group(view, values, extra \\ %{}) do
+      view
+      |> form("#group-measurement")
+      |> render_submit(%{"group_measurement" => Map.merge(%{"values" => values}, extra)})
+    end
+
+    defp weights_of(context, resident) do
+      {:ok, entries} = Journal.entries(resident.id, context.options)
+
+      for entry <- entries,
+          entry.kind == :measurement,
+          do: Decimal.to_string(entry.measurement.value)
+    end
+
+    test "records a value for each member, and a row with no value records nothing", context do
+      {view, _html} = open(context.conn, context.group_path)
+      kind = context.lists.measure_kind.weight
+
+      # Weight is the kind of a group with no measurement yet; a row for each member.
+      assert has_element?(
+               view,
+               "#group-measurement select[name='group_measurement[measure_kind_id]'] option[selected][value='#{kind}']"
+             )
+
+      assert view
+             |> render()
+             |> LazyHTML.from_fragment()
+             |> LazyHTML.query("fieldset[data-row]")
+             |> Enum.count() == 4
+
+      {:ok, view, _html} =
+        view
+        |> record_group(
+          %{
+            context.biscuit.id => "610",
+            context.scone.id => "585",
+            context.anzac.id => ""
+          },
+          %{
+            "unit_id" => context.lists.unit.g,
+            "notes" => %{context.scone.id => "Before the feed."}
+          }
+        )
+        |> follow_redirect(
+          context.conn,
+          context.group_path <> "?again=1&kind=#{kind}&unit=#{context.lists.unit.g}"
+        )
+
+      assert render(view) =~ "Recorded 2 measurements."
+      assert weights_of(context, context.biscuit) == ["610"]
+      assert weights_of(context, context.scone) == ["585"]
+      assert weights_of(context, context.anzac) == []
+
+      {:ok, [entry]} = Journal.entries(context.scone.id, context.options)
+      assert entry.note == "Before the feed."
+    end
+
+    test "after a save is open with the kind and the unit, and the first value has the focus",
+         context do
+      litter_weights!(context)
+      kind = context.lists.measure_kind.weight
+      kg = context.lists.unit.kg
+
+      {view, _html} =
+        open(context.conn, context.group_path <> "?kind=#{kind}&again=1&unit=#{kg}")
+
+      assert has_element?(view, "details#record[open]")
+      assert has_element?(view, "#group-measurement option[selected][value='#{kg}']")
+
+      # The first member in care, in the order of the group, with the newest value beside it.
+      assert has_element?(view, "#value-#{context.anzac.id}[autofocus]")
+      refute has_element?(view, "#value-#{context.biscuit.id}[autofocus]")
+      assert has_element?(view, "#group-measurement fieldset", "Newest: 915 g")
+
+      # With no save, the form is closed.
+      {view, _html} = open(context.conn, context.group_path)
+      refute has_element?(view, "details#record[open]")
+    end
+
+    test "writes nothing when one row is refused, and shows the problem at its field", context do
+      {view, _html} = open(context.conn, context.group_path)
+
+      html =
+        record_group(
+          view,
+          %{context.biscuit.id => "610", context.scone.id => "0"},
+          %{"unit_id" => context.lists.unit.g}
+        )
+
+      assert html =~ "Value must be more than 0"
+      assert weights_of(context, context.biscuit) == []
+
+      assert has_element?(
+               view,
+               "#value-#{context.scone.id}[aria-invalid=true][aria-describedby^='value-#{context.scone.id}-error']"
+             )
+
+      refute has_element?(view, "#value-#{context.biscuit.id}[aria-invalid]")
+      # The typed values stay.
+      assert has_element?(view, "#value-#{context.biscuit.id}[value='610']")
+      assert has_element?(view, "details#record[open]")
+    end
+
+    test "asks for a value when no row has one", context do
+      {view, _html} = open(context.conn, context.group_path)
+      html = record_group(view, %{context.biscuit.id => " "})
+      assert html =~ "Type a value for at least one resident."
+    end
+
+    test "has no row for a member that is away, and ignores a value for it", context do
+      Residents.start_absence!(
+        %{
+          resident_id: context.scone.id,
+          reason: "At the vet",
+          expected_back_on: Date.add(Date.utc_today(), 2)
+        },
+        context.options
+      )
+
+      {view, _html} = open(context.conn, context.group_path)
+      refute has_element?(view, "#value-#{context.scone.id}")
+
+      kind = context.lists.measure_kind.weight
+
+      {:ok, view, _html} =
+        view
+        |> record_group(
+          %{context.biscuit.id => "610", context.scone.id => "585"},
+          %{"unit_id" => context.lists.unit.g}
+        )
+        |> follow_redirect(
+          context.conn,
+          context.group_path <> "?again=1&kind=#{kind}&unit=#{context.lists.unit.g}"
+        )
+
+      assert render(view) =~ "Recorded 1 measurement."
+      assert weights_of(context, context.scone) == []
+    end
+
     test "a group with no member says so", context do
       for member <-
             Residents.group_with_facts(context.group.id, context.options)

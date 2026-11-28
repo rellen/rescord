@@ -30,6 +30,8 @@ defmodule RescordWeb.RubyLive do
 
   # The last conversations that the start shows.
   @recent 3
+  # The conversations beside the open one, on a wide screen.
+  @beside 8
   # The things to ask that the start shows.
   @asks 4
 
@@ -44,7 +46,7 @@ defmodule RescordWeb.RubyLive do
      socket
      |> assign(page_title: "Ruby", conversation: nil, messages: [], answer: nil, said: nil)
      |> assign(:known, MapSet.new())
-     |> assign(problems: [], recent: [], about: nil, asks: [], name_form: nil)
+     |> assign(problems: [], recent: [], beside: [], about: nil, asks: [], name_form: nil)
      |> assign(rate_problems: %{})
      |> assign(refused: nil, allowance: nil, closed?: false, settings?: Ruby.sets?(scope(socket)))
      |> assign_form("")}
@@ -160,6 +162,13 @@ defmodule RescordWeb.RubyLive do
         closed?={@closed?}
         organisation={@organisation}
       />
+
+      <RubyChatComponents.beside
+        :if={@conversation && @beside != []}
+        conversations={@beside}
+        current={@conversation.id}
+        organisation={@organisation}
+      />
     </Layouts.app>
     """
   end
@@ -201,6 +210,7 @@ defmodule RescordWeb.RubyLive do
          socket
          |> assign(conversation: conversation, page_title: RubyWords.title(conversation))
          |> assign_name_form(conversation)
+         |> assign(beside: beside(socket))
          |> put_flash(:info, "The conversation has a new name.")}
 
       # A problem of the name is in the form. Any other, such as a
@@ -356,6 +366,7 @@ defmodule RescordWeb.RubyLive do
         socket
         |> assign(messages: socket.assigns.messages ++ [message], answer: new_answer(message.id))
         |> assign(said: RubyWords.said(:working), problems: [], refused: nil)
+        |> assign(beside: beside(socket))
         |> assign_form("")
         |> push_event("ruby:newest", %{})
 
@@ -440,7 +451,8 @@ defmodule RescordWeb.RubyLive do
         page_title: RubyWords.title(conversation),
         messages: messages,
         answer: answer,
-        closed?: Enum.any?(messages, &(&1.reason == :refused))
+        closed?: Enum.any?(messages, &(&1.reason == :refused)),
+        beside: beside(socket)
       )
       |> forget_refusal()
     else
@@ -521,9 +533,13 @@ defmodule RescordWeb.RubyLive do
     |> Enum.take(@asks)
   end
 
-  defp recent(socket) do
-    case Ruby.conversations(scope(socket)) do
-      {:ok, conversations} -> Enum.take(conversations, @recent)
+  defp recent(socket), do: last_conversations(socket, @recent)
+  defp beside(socket), do: last_conversations(socket, @beside)
+
+  # The newest conversations of the person, and no more: a page of them.
+  defp last_conversations(socket, count) do
+    case Ruby.conversations(scope(socket) ++ [page: [limit: count]]) do
+      {:ok, %{results: conversations}} -> conversations
       _none -> []
     end
   end

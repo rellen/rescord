@@ -379,4 +379,42 @@ defmodule RescordWeb.ChartComponentsTest do
                "Jul"
     end
   end
+
+  describe "a tree map (ADR 0126)" do
+    test "is an image with a name and a description, and a number on each group" do
+      boxes =
+        RescordWeb.Chart.treemap([{:vet, Decimal.new(3)}, {:feed, Decimal.new(1)}], 1.5)
+
+      parts =
+        RescordWeb.Chart.treemap(
+          [{:bun, Decimal.new(2)}, {:none, Decimal.new(1)}],
+          1.5,
+          hd(boxes)
+        )
+
+      doc =
+        render_component(&treemap/1,
+          id: "spending",
+          title: "The spending by category",
+          summary: "\$400.00 spent.",
+          boxes:
+            Enum.with_index(boxes, &Map.merge(&1, %{kind: "group", number: &2 + 1})) ++
+              [Map.put(hd(parts), :kind, "part"), Map.put(List.last(parts), :kind, "rest")]
+        )
+        |> parse()
+
+      assert attribute(doc, "svg[role=img]", "aria-label") == ["The spending by category"]
+      assert attribute(doc, "svg[role=img]", "aria-describedby") == ["spending-summary"]
+      assert doc |> LazyHTML.query("figcaption") |> LazyHTML.text() == "\$400.00 spent."
+      assert count(doc, "rect[data-group]") == 2
+      assert count(doc, "rect[data-part=part]") == 1
+      assert count(doc, "rect[data-part=rest]") == 1
+      assert attribute(doc, "rect[data-group]", "width") == ["75.0%", "25.0%"]
+
+      assert doc |> LazyHTML.query("text") |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim())) ==
+               ["1", "2"]
+
+      assert count(doc, "[class], [style]") == 0
+    end
+  end
 end
