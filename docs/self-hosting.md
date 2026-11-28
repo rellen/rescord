@@ -259,6 +259,36 @@ repository, on a machine with Docker.
    rescord bootstrap-root you@example.org
    ```
 
+## Try Rescord with a sample refuge
+
+The sample refuge is an organisation with made-up records and a history of
+some weeks: residents with their housing and their journal, a litter of
+kittens, a condition that ended, routines and their tasks, stock, expenses
+and comments (issue 51). It shows what each page is for before a refuge
+has records of its own. It is a command and not a migration: a server gets
+the sample only when somebody runs it.
+
+Give it a short name and the email address of its administrator. The
+address can be of a user who exists, or a new one, who asks for a
+sign-in link on the sign-in page as each person does:
+
+```sh
+docker compose exec rescord bin/seed demo you@example.org     # Docker Compose
+sudo rescord-seed demo you@example.org                        # NixOS
+rescord seed demo you@example.org                             # the tarball, with the rescord() of "From the tarball"
+```
+
+The organisation is then at `/o/demo`, and its name ends in "(sample)".
+The command refuses a short name that an organisation has already, so it
+never writes into a real refuge. Each other person of the sample has an
+address in `.invalid`, which no mail server takes, so the sample sends no
+email.
+
+Rescord cannot delete an organisation yet (issue 50), so the sample stays
+after you are done with it: give it a short name that says what it is,
+such as `demo`, and try it on a server for trying rather than on the
+server of a refuge.
+
 ## Check the server
 
 `bin/check` checks that the server is ready, before you go live and after

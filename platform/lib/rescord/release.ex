@@ -40,6 +40,11 @@ defmodule Rescord.Release do
   previous secret of the server encrypted (ADR 0068). `bin/rotate-vault`
   runs it.
 
+  `seed/2` plants the sample refuge of `Rescord.Seed` (issue 51), for a
+  person who tries Rescord with no development environment. `bin/seed`
+  runs it. It refuses a short name that exists, so it never writes into a
+  real refuge.
+
   `reapply_erasures/0` erases again each person whom a marker of the store
   names and whom the database does not show as erased: after the restore
   of a dump from before an erasure (ADR 0105). `bin/restore` runs it, and
@@ -59,6 +64,7 @@ defmodule Rescord.Release do
       Rescord.Photos,
       Rescord.Privacy,
       Rescord.Ruby,
+      Rescord.Seed,
       Rescord.Storage.Scan,
       Rescord.Transfers,
       Rescord.Usage,
@@ -177,6 +183,40 @@ defmodule Rescord.Release do
         IO.puts("The root user was not made: #{Exception.message(error)}")
         {:error, error}
     end
+  end
+
+  @doc """
+  Plants the sample refuge of `Rescord.Seed` with the short name
+  `short_name` (issue 51). `address` becomes its administrator: a user who
+  exists, or a new user, who then asks for a sign-in link as each person
+  does. `{:error, :short_name_taken}` when an organisation has the short
+  name: then nothing is written.
+  """
+  @spec seed(String.t(), String.t()) :: :ok | {:error, term}
+  def seed(short_name, address) when is_binary(short_name) and is_binary(address) do
+    start_app()
+
+    case Rescord.Seed.plant(short_name: short_name, admin: address) do
+      {:ok, seed} ->
+        IO.puts(
+          "The sample refuge \"#{seed.organisation.name}\" is at /o/#{short_name}, " <>
+            "with #{address} as its administrator. Ask for a sign-in link on the sign-in page."
+        )
+
+        :ok
+
+      {:error, :short_name_taken} ->
+        IO.puts(
+          "An organisation has the short name #{short_name} already, " <>
+            "and the sample is never written into it. Give another short name."
+        )
+
+        {:error, :short_name_taken}
+    end
+  rescue
+    error ->
+      IO.puts("The sample refuge was not planted: #{Exception.message(error)}")
+      {:error, error}
   end
 
   @doc """

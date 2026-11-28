@@ -65,7 +65,8 @@ let
   # (ADR 0081), `rescord-check-files` compares the files of the store
   # with the records of the database (ADR 0091), and
   # `rescord-reapply-erasures` erases again each person whom a marker of the
-  # store names (ADR 0105).
+  # store names (ADR 0105), and `rescord-seed demo you@example.org` plants
+  # the sample refuge (issue 51).
   releaseCommand =
     commandName: command:
     pkgs.writeShellScriptBin commandName ''
@@ -98,6 +99,7 @@ let
   migrate = releaseCommand "rescord-migrate" "migrate";
   checkFiles = releaseCommand "rescord-check-files" "check-files";
   reapplyErasures = releaseCommand "rescord-reapply-erasures" "reapply-erasures";
+  seed = releaseCommand "rescord-seed" "seed";
 in
 {
   options.services.rescord = {
@@ -221,6 +223,7 @@ in
       migrate
       checkFiles
       reapplyErasures
+      seed
     ];
 
     services.postgresql = mkIf cfg.database.createLocally {

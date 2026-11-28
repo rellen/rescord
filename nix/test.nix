@@ -46,6 +46,10 @@ self:
     machine.succeed("rescord-bootstrap-root first@rescord.test | grep 'is the first root user'")
     machine.fail("rescord-bootstrap-root second@rescord.test")
 
+    # The sample refuge (issue 51), and no second one with the same short name.
+    machine.succeed("rescord-seed demo first@rescord.test | grep 'is at /o/demo'")
+    machine.fail("rescord-seed demo first@rescord.test")
+
     machine.wait_for_unit("postfix.service")
     report = machine.succeed("rescord-check root@localhost")
     for line in ["ok    database", "ok    migrations", "ok    store", "ok    mail", "ok    vault", "note  assistant", "ok    email", "Rescord is ready."]:

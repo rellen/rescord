@@ -439,6 +439,16 @@ release (ADR 0047).
 
 ### Added
 
+- A sample refuge to try Rescord (issue 51): `bin/seed demo you@example.org`
+  (`docker compose exec rescord bin/seed demo you@example.org` with
+  Compose, `rescord-seed` on NixOS) plants an organisation with made-up
+  records and a history of some weeks, with the address as its
+  administrator. It is a command and not a migration, so a server gets the
+  sample only when somebody runs it, and it refuses a short name that an
+  organisation has already. `docs/self-hosting.md`, "Try Rescord with a
+  sample refuge", says more. For development, `mix setup` plants it as
+  `wattle-creek` with `admin@example.org` and a root user
+  `root@example.org`, and `mix rescord.seed` plants another.
 - Each release has a software bill of materials and an attestation of the
   workflow that built it (issue 52). The image holds an SBOM and the
   provenance of its build for each architecture, and each tarball has an
