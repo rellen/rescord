@@ -1022,7 +1022,9 @@ release (ADR 0047).
   person with a screen reader can go from entry to entry by the
   headings. Before, the kind was only bold text. The card of a condition
   is named by its condition too, and the two lists on the page of a
-  resident are named "Conditions now" and "Earlier conditions" (issue 33).
+  resident are named "Conditions now" and "Earlier conditions". On the
+  root page, the forms "New organisation" and "Make a user a root user"
+  are named by their headings (issue 33).
 - Each warning and error that Rescord writes goes through one function,
   `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
   safe reason of ADR 0077 (issue 42, F1). A job that returns an error now
