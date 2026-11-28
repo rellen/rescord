@@ -216,8 +216,8 @@ defmodule Rescord.Ruby.ProviderTest do
     end
 
     # One module for each secret: the key of a provider, the token of the
-    # usage counts (ADR 0098), and the secrets of the notifications
-    # (ADR 0106).
+    # usage counts (ADR 0098), the secrets of the notifications (ADR 0106),
+    # and the DSN of the sender of faults (ADR 0125).
     test "only one module of Rescord writes the mark that opens it" do
       marked =
         for path <- Path.wildcard("lib/**/*.{ex,heex}"),
@@ -225,6 +225,7 @@ defmodule Rescord.Ruby.ProviderTest do
             do: path
 
       assert Enum.sort(marked) == [
+               "lib/rescord/faults/reporters/sentry.ex",
                "lib/rescord/notifications/secrets.ex",
                "lib/rescord/ruby/llm.ex",
                "lib/rescord/usage/sender.ex"
