@@ -24,7 +24,8 @@ defmodule Rescord.Ruby.Settings do
   (`Rescord.Ruby.Changes.Agree`).
 
   A root user who changes the service, the address or the region of a
-  provider changes its key. No row of an organisation is written then: the
+  provider, or the inference profile of a model of Amazon Bedrock,
+  changes its key. No row of an organisation is written then: the
   two keys differ, so Ruby is off for the organisation until an
   administrator reads the new place and agrees.
   """

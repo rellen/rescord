@@ -275,6 +275,19 @@ defmodule Rescord.Ruby.LLM.ProfileTest do
     assert "Amazon Bedrock, from the region ap-southeast-2" =
              Profile.place(%{kind: :bedrock, region: "ap-southeast-2"})
 
+    # The inference profile of the model says where the request runs.
+    for {model, words} <- [
+          {"au.anthropic.claude-sonnet-5-5", ", in Australia"},
+          {"eu.anthropic.claude-sonnet-5-5", ", in the European Union"},
+          {"us.anthropic.claude-sonnet-5-5", ", in the United States"},
+          {"global.anthropic.claude-sonnet-5-5", ", in any region of AWS"},
+          {"jp.anthropic.claude-sonnet-5-5", ", with the inference profile jp"},
+          {"anthropic.claude-sonnet-5-5", ""}
+        ] do
+      assert "Amazon Bedrock, from the region ap-southeast-2" <> words ==
+               Profile.place(%{kind: :bedrock, region: "ap-southeast-2", model: model})
+    end
+
     # Ollama with no address is on this machine.
     assert :this_server = Profile.destination(%{kind: :ollama})
     assert "this server" = Profile.place(%{kind: :ollama, model: "m"})
@@ -304,6 +317,13 @@ defmodule Rescord.Ruby.LLM.ProfileTest do
     assert "bedrock:ap-southeast-2" =
              Profile.place_key(%{kind: :bedrock, region: "ap-southeast-2"})
 
+    assert "bedrock:ap-southeast-2:au" =
+             Profile.place_key(%{
+               kind: :bedrock,
+               region: "ap-southeast-2",
+               model: "au.anthropic.claude-sonnet-5-5"
+             })
+
     assert "this_server" = Profile.place_key(%{kind: :ollama})
 
     assert "this_server" =
@@ -321,7 +341,7 @@ defmodule Rescord.Ruby.LLM.ProfileTest do
     assert nil == Profile.place_key(%{kind: :openai_compatible})
   end
 
-  test "a change of the address or of the region asks the administrator again" do
+  test "a change of the address, the region or the inference profile asks again" do
     agreed = Profile.place_key(provider(%{}))
     assert Profile.agreed?(provider(%{}), agreed)
 
@@ -336,6 +356,14 @@ defmodule Rescord.Ruby.LLM.ProfileTest do
              %{kind: :bedrock, region: "us-east-1"},
              Profile.place_key(%{kind: :bedrock, region: "ap-southeast-2"})
            )
+
+    # A model of Bedrock with another inference profile runs elsewhere, and
+    # one with the same profile does not.
+    au = %{kind: :bedrock, region: "ap-southeast-2", model: "au.anthropic.claude-sonnet-5-5"}
+    au_key = Profile.place_key(au)
+    assert Profile.agreed?(%{au | model: "au.anthropic.claude-haiku-5-5"}, au_key)
+    refute Profile.agreed?(%{au | model: "global.anthropic.claude-sonnet-5-5"}, au_key)
+    refute Profile.agreed?(%{au | model: "anthropic.claude-sonnet-5-5"}, au_key)
 
     # Another port of the same machine is another address.
     refute Profile.agreed?(

@@ -776,7 +776,9 @@ release (ADR 0047).
   the allowance of a month in US dollars and the days that a
   conversation is kept. Who turns Ruby on agrees to that place, and
   Rescord keeps the sentence and the time. When a root user changes the
-  address or the region of a provider, or stops offering it, Ruby is off
+  address or the region of a provider, or the inference profile of a
+  model of Amazon Bedrock (such as `au.` to `global.`), which decides
+  where a request runs, or stops offering it, Ruby is off
   for each organisation that agreed to the old place, until a person
   there reads the new one and agrees. A server with no offered provider
   shows no switch. The allowance counts the cost of each answer.
