@@ -421,7 +421,7 @@ defmodule RescordWeb.RubyChatComponents do
         <li :for={record <- @shown}><.record record={record} /></li>
       </ul>
       <details :if={@more != []} id={"#{@id}-more"}>
-        <summary>and {length(@more)} more</summary>
+        <summary>and {RescordWeb.Locale.number(length(@more))} more</summary>
         <ul data-links>
           <li :for={record <- @more}><.record record={record} /></li>
         </ul>

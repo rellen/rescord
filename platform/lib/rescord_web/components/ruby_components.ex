@@ -743,7 +743,10 @@ defmodule RescordWeb.RubyComponents do
   defp summary(providers) do
     offered = Enum.count(providers, & &1.offered)
     failed = Enum.count(providers, &(&1.tested_at && &1.test_result != :ok))
-    "#{length(providers)} providers, #{offered} offered, #{failed} with a last test that failed"
+
+    RescordWeb.Locale.count(length(providers), "provider", "providers") <>
+      ", #{RescordWeb.Locale.number(offered)} offered, " <>
+      "#{RescordWeb.Locale.number(failed)} with a last test that failed"
   end
 
   defp last_test_words(%{tested_at: nil}), do: "never tested"

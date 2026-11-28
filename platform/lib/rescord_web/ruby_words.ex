@@ -475,8 +475,8 @@ defmodule RescordWeb.RubyWords do
   def said_step(_step), do: nil
 
   @doc "The summary of the steps of a reply: \"What Ruby read: 3 steps\"."
-  def steps_summary([_one]), do: "What Ruby read: 1 step"
-  def steps_summary(steps), do: "What Ruby read: #{length(steps)} steps"
+  def steps_summary(steps),
+    do: "What Ruby read: " <> RescordWeb.Locale.count(length(steps), "step", "steps")
 
   @doc """
   What went wrong with a reply, or with a message that Ruby refused, for
