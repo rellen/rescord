@@ -11,7 +11,13 @@ defmodule Rescord.Mail.Invitation do
 
   @doc "The text part."
   @spec text(map) :: String.t()
-  def text(%{organisation: organisation, invited_by: invited_by, url: url, note: note}) do
+  def text(%{
+        organisation: organisation,
+        invited_by: invited_by,
+        url: url,
+        notice: notice,
+        note: note
+      }) do
     """
     #{invited_by} invited you to #{organisation} on Rescord.
 
@@ -20,6 +26,11 @@ defmodule Rescord.Mail.Invitation do
     #{url}
 
     Rescord then sends you a link to sign in. You need no password.
+
+    How #{organisation} uses your email address and your records, in its
+    privacy notice:
+
+    #{notice}
 
     #{note}
     """

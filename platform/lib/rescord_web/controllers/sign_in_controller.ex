@@ -17,7 +17,7 @@ defmodule RescordWeb.SignInController do
   @client_period :timer.minutes(15)
 
   def new(conn, _params) do
-    render(conn, :new, page_title: "Sign in")
+    render(conn, :new, page_title: "Sign in", terms_url: Rescord.Privacy.terms_url())
   end
 
   def create(conn, params) do

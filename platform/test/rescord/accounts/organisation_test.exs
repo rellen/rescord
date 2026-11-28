@@ -108,6 +108,8 @@ defmodule Rescord.Accounts.OrganisationTest do
         assert email.subject =~ "Wattle Creek"
         assert email.text_body =~ to_string(root.email)
         assert email.text_body =~ RescordWeb.SignInLink.page()
+        # It links the privacy notice of the organisation (issue 52).
+        assert email.text_body =~ RescordWeb.PrivacyLink.notice(organisation.notice_id)
         # An invitation has no token: the person asks for a link.
         refute email.text_body =~ "token"
         true

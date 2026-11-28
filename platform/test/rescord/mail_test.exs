@@ -147,24 +147,35 @@ defmodule Rescord.MailTest do
 
   describe "the invitation" do
     @page "https://rescord.example.org/sign-in"
+    @notice "https://rescord.example.org/privacy/4f6c2a1e-8b3d-4c5e-9a7f-1d2e3f4a5b6c"
 
     test "names the organisation, the inviter and the address to type" do
-      email = Mail.invitation("kim@example.org", "Wattle Creek Refuge", "sam@example.org", @page)
+      email =
+        Mail.invitation(
+          "kim@example.org",
+          "Wattle Creek Refuge",
+          "sam@example.org",
+          @page,
+          @notice
+        )
+
       doc = doc(email)
 
       assert email.subject == "You are invited to Wattle Creek Refuge on Rescord"
       assert text_of(doc, "h1") == "You are invited to Wattle Creek Refuge"
       assert words(email) =~ "sam@example.org invited you to Wattle Creek Refuge on Rescord."
       assert text_of(doc, "strong") == "kim@example.org"
-      assert doc |> LazyHTML.query("a") |> LazyHTML.attribute("href") == [@page, @page]
+      assert doc |> LazyHTML.query("a") |> LazyHTML.attribute("href") == [@page, @page, @notice]
 
       assert email.text_body =~ "sam@example.org invited you to Wattle Creek Refuge on Rescord."
       assert email.text_body =~ "\n\n#{@page}\n\n"
       assert email.text_body =~ "You need no password."
+      assert email.text_body =~ "privacy notice:\n\n#{@notice}\n"
+      assert words(email) =~ "How Wattle Creek Refuge uses your email address and your records"
     end
 
     test "says Somebody when it does not know who invited the person" do
-      email = Mail.invitation("kim@example.org", "Wattle Creek Refuge", nil, @page)
+      email = Mail.invitation("kim@example.org", "Wattle Creek Refuge", nil, @page, @notice)
 
       assert words(email) =~ "Somebody invited you to Wattle Creek Refuge on Rescord."
       assert email.text_body =~ "Somebody invited you to Wattle Creek Refuge on Rescord."
@@ -172,7 +183,7 @@ defmodule Rescord.MailTest do
 
     test "escapes the name of an organisation in the HTML part" do
       name = ~s|Cats & <script>alert("dogs")</script>|
-      email = Mail.invitation("kim@example.org", name, "sam@example.org", @page)
+      email = Mail.invitation("kim@example.org", name, "sam@example.org", @page, @notice)
       doc = doc(email)
 
       refute email.html_body =~ "<script"

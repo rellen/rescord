@@ -243,6 +243,11 @@ release (ADR 0047).
     of the keyboard shortcuts to the users (issue 40). Each user that is
     there has them on, and can turn them off on the page of their
     notifications. It changes no other value.
+  - `20261128212314_add_the_terms_of_use`, in the database: adds the
+    address of the terms of use to the settings of privacy of the server
+    (issue 52). It is empty after the upgrade, so no page links terms
+    until a root user types the address at `/root/privacy`. It changes no
+    row.
 - After the upgrade, each warning, error and crash of the server is kept
   in the fault store, at `/root/faults` (ADR 0125). A root user who asked
   for the alerts of the sanity checks also gets an alert of a new fault.
@@ -434,6 +439,12 @@ release (ADR 0047).
 
 ### Added
 
+- The sign-in page and the footer of each page link the privacy notice of
+  the server, and its terms of use when a root user gives their address at
+  `/root/privacy` (issue 52). Rescord writes no terms: the address is one
+  that the operator keeps. The email of an invitation links the privacy
+  notice of the organisation, in both its parts, also while that notice
+  is not finished, which then says so.
 - `SECURITY.md` says how to report a security hole in private, with
   "Report a vulnerability" on the Security tab of the repository, what to
   send and never to send, what happens to a report, and what is out of

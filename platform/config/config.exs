@@ -301,6 +301,10 @@ config :rescord, :sign_in_link_url, {RescordWeb.SignInLink, :for_token}
 # email of an invitation names it.
 config :rescord, :sign_in_page_url, {RescordWeb.SignInLink, :page}
 
+# The same, for the address of the privacy notice of an organisation, which
+# the email of an invitation links (issue 52).
+config :rescord, :privacy_notice_url, {RescordWeb.PrivacyLink, :notice}
+
 # The same, for the address of the page of notifications of an
 # organisation, which a notification on a device opens (issue 29).
 config :rescord, :notifications_page_url, {RescordWeb.NotificationLink, :page}

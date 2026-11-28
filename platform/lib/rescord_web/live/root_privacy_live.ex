@@ -42,7 +42,8 @@ defmodule RescordWeb.RootPrivacyLive do
           "operator_contact" => server.operator_contact || "",
           "hosting" => server.hosting || "",
           "mail_provider" => server.mail_provider || "",
-          "backup_days" => to_string(server.backup_days)
+          "backup_days" => to_string(server.backup_days),
+          "terms_url" => server.terms_url || ""
         },
         as: :server
       )
@@ -54,7 +55,7 @@ defmodule RescordWeb.RootPrivacyLive do
   def handle_event("save", %{"server" => params}, socket) when is_map(params) do
     fields =
       params
-      |> Map.take(~w(operator_name operator_contact hosting mail_provider backup_days))
+      |> Map.take(~w(operator_name operator_contact hosting mail_provider backup_days terms_url))
       |> Map.new(fn {key, value} -> {key, if(value == "", do: nil, else: value)} end)
 
     case Privacy.save_instance_settings(fields, actor: socket.assigns.current_user) do
@@ -162,6 +163,14 @@ defmodule RescordWeb.RootPrivacyLive do
             min="1"
             max="3650"
             required
+          />
+          <.input
+            field={@settings_form[:terms_url]}
+            type="url"
+            label="The address of the terms of use of this server"
+            maxlength="2000"
+            placeholder="https://"
+            hint="Leave it empty when the server has no terms. Rescord writes no terms: the sign-in page and the footer of each page link the address that you give."
           />
           <footer><.button type="submit">Save</.button></footer>
         </.form>

@@ -224,7 +224,11 @@ defmodule RescordWeb.Layouts do
       {render_slot(@inner_block)}
     </main>
 
-    <.site_footer version={@current_user && version()} shortcuts />
+    <.site_footer
+      version={@current_user && version()}
+      terms={Rescord.Privacy.terms_url()}
+      shortcuts
+    />
 
     <RescordWeb.Shortcuts.dialog />
 
@@ -272,7 +276,9 @@ defmodule RescordWeb.Layouts do
 
   @doc """
   Renders the site footer: the landmark `contentinfo` of each page, with
-  the links to what Rescord is and how it is built (ADR 0090).
+  the links to what Rescord is and how it is built (ADR 0090), to the
+  privacy notice of the server, and to its terms of use when it has terms
+  (issue 52). A page of an error passes no terms: it reads nothing.
 
   A person who is signed in also sees the version. A visitor does not: the
   version of a server is of use to a person who looks for a known fault.
@@ -284,6 +290,8 @@ defmodule RescordWeb.Layouts do
   attr :shortcuts, :boolean,
     default: false,
     doc: "the page has the dialog of the keyboard shortcuts (issue 40): a button opens it"
+
+  attr :terms, :string, default: nil, doc: "the address of the terms of use of the server, if any"
 
   def site_footer(assigns) do
     ~H"""
@@ -303,6 +311,8 @@ defmodule RescordWeb.Layouts do
               {gettext("Keyboard shortcuts")}
             </button>
           </li>
+          <li><a href={~p"/privacy"}>{gettext("Privacy")}</a></li>
+          <li :if={@terms}><a href={@terms}>{gettext("Terms")}</a></li>
           <li><a href="https://github.com/rellen/rescord">{gettext("Source code")}</a></li>
         </ul>
       </nav>
