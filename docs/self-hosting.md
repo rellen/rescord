@@ -77,6 +77,20 @@ section "Upgrade notes" of the release in `CHANGELOG.md` says which.
 The branch `main` has changes that no release has yet. Read this guide at
 the tag of the version that you install.
 
+Each release has a software bill of materials (SBOM) and an attestation of
+the workflow that built it (issue 52). The image holds an SBOM and the
+provenance of its build for each architecture, and each tarball has an SBOM
+beside it, `rescord-linux-<arch>.cdx.json`, in CycloneDX, which
+`SHA256SUMS` lists too. To check that a download is the one that the
+release workflow of `rellen/rescord` built, with the GitHub CLI:
+
+```sh
+gh attestation verify rescord-linux-amd64.tar.gz --repo rellen/rescord
+gh attestation verify oci://ghcr.io/rellen/rescord:0.2.0 --repo rellen/rescord
+```
+
+The releases up to 0.2.0 have neither.
+
 ## Install
 
 ### With Docker Compose

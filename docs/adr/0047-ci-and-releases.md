@@ -40,6 +40,14 @@ Playwright of nixpkgs, and the toolchain is pinned by `devenv.lock`.
   exists.
 - **A dry run** from the Actions page builds the image and the tarball for
   both architectures, writes the notes, and pushes and publishes nothing. It checks the release workflow after a change.
+- **Each release has an SBOM and an attestation** (changed later, issue
+  52): BuildKit attaches an SBOM and the provenance (`mode=max`) to the
+  image of each architecture, and the job `manifest` checks that the
+  joined image keeps them and attests its digest. syft writes a CycloneDX
+  SBOM of each tarball, and `actions/attest-build-provenance` attests each
+  file of the release. Only the jobs that attest have `id-token: write`
+  and `attestations: write`. A dry run writes the SBOMs and attests
+  nothing.
 
 ## Consequences
 

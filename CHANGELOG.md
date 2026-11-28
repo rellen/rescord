@@ -439,6 +439,12 @@ release (ADR 0047).
 
 ### Added
 
+- Each release has a software bill of materials and an attestation of the
+  workflow that built it (issue 52). The image holds an SBOM and the
+  provenance of its build for each architecture, and each tarball has an
+  SBOM in CycloneDX beside it, `rescord-linux-<arch>.cdx.json`, which
+  `SHA256SUMS` lists. `gh attestation verify` checks a tarball or the
+  image: `docs/self-hosting.md`, "The releases", says how.
 - The sign-in page and the footer of each page link the privacy notice of
   the server, and its terms of use when a root user gives their address at
   `/root/privacy` (issue 52). Rescord writes no terms: the address is one
