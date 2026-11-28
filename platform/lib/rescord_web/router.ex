@@ -187,6 +187,7 @@ defmodule RescordWeb.Router do
       live "/o/:organisation/residents/:id/measurements", MeasurementsLive
       live "/o/:organisation/residents/:id/photos", PhotosLive
       live "/o/:organisation/residents/:id/timeline", TimelineLive
+      live "/o/:organisation/residents/:id/story", StoryLive
     end
   end
 

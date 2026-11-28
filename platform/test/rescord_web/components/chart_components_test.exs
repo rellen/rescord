@@ -380,6 +380,30 @@ defmodule RescordWeb.ChartComponentsTest do
     end
   end
 
+  describe "a journal entry on a time line (ADR 0128)" do
+    test "is a dot" do
+      doc =
+        render_component(&timeline/1,
+          id: "journal",
+          label: "The journal",
+          summary: "2 entries.",
+          rows: [
+            %{
+              id: "journal-entries",
+              name: "Journal",
+              href: "/j",
+              note: "2 entries",
+              bars: [],
+              marks: [%{kind: "entry", x: 10.0}, %{kind: "entry", x: 60.0}]
+            }
+          ]
+        )
+        |> parse()
+
+      assert attribute(doc, "circle[data-entry]", "cx") == ["10.0%", "60.0%"]
+    end
+  end
+
   describe "a tree map (ADR 0126)" do
     test "is an image with a name and a description, and a number on each group" do
       boxes =

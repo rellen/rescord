@@ -1050,6 +1050,10 @@ hand (ADR 0073). Read it before you write a migration. In short:
     a box has no words, so a group has a number that a table of the page
     repeats with its values. Spending is `Rescord.Expenses.spending/3`,
     and its page is only for a role that approves an expense.
+  - Where a resident lived over a time is
+    `Rescord.Locations.homes_between/4` (ADR 0128): never read the rows
+    of the placements for it. A journal entry on a time line is the mark
+    `entry`, a dot.
   - A line that holds its value to the next day is `line_chart/1` with
     `step`, a value to compare with is a `rules` line, and two counts of
     one column are `updown_bars/1`: the first above the middle line, the

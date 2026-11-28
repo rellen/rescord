@@ -284,7 +284,8 @@ defmodule RescordWeb.ChartComponents do
   A row is a map with `id`, `name`, `href`, `note` and `bars`, each bar a
   map with `x` and `width`, and `open` for a span that goes on, which is
   dashed. A row can have `marks` too, each `%{x: percent, kind: "given"}`,
-  a tick, or `kind: "missed"`, a ring (ADR 0122). A tick is `%{x: percent,
+  a tick, `kind: "missed"`, a ring (ADR 0122), or `kind: "entry"`, a dot
+  (ADR 0128). A tick is `%{x: percent,
   label: words}`, such as the start of a month, and `now` is the place of
   the line of now, or `nil`. A tick with `minor: true` shows its label only on a wider screen.
 
@@ -341,6 +342,7 @@ defmodule RescordWeb.ChartComponents do
                 y2="88%"
               />
               <circle :if={mark.kind == "missed"} data-missed cx={"#{mark.x}%"} cy="50%" r="4" />
+              <circle :if={mark.kind == "entry"} data-entry cx={"#{mark.x}%"} cy="50%" r="3" />
             </g>
           </svg>
         </li>

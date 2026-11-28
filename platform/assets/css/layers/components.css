@@ -1372,6 +1372,11 @@ figure[data-timeline] > ol > li > svg circle[data-missed] {
   stroke-width: 1.5;
 }
 
+/* A journal entry is a dot (ADR 0128). */
+figure[data-timeline] > ol > li > svg circle[data-entry] {
+  fill: var(--accent);
+}
+
 figure[data-timeline] > ol > li > svg line[data-now] {
   stroke: var(--text);
   stroke-width: 1.5;
@@ -1855,6 +1860,14 @@ p[data-key] [data-swatch="given"] {
 p[data-key] [data-swatch="missed"] {
   background: var(--surface);
   border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+
+p[data-key] [data-swatch="entry"] {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--accent);
+  border-color: var(--accent);
   border-radius: 50%;
 }
 

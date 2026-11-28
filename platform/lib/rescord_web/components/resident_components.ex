@@ -257,6 +257,12 @@ defmodule RescordWeb.ResidentComponents do
         >
           <.icon name="timeline" /> Open the timeline
         </.link>
+        <.link
+          navigate={~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/story"}
+          data-variant="secondary"
+        >
+          <.icon name={Icons.section(:insights)} /> Open the story
+        </.link>
         <%!-- The dose calculator of the tools, with the weight of this resident (ADR 0072). --%>
         <.link
           :if={@resident.status != :left}

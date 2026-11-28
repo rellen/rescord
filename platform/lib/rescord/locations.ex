@@ -157,6 +157,80 @@ defmodule Rescord.Locations do
     end
   end
 
+  @doc """
+  Where a resident lived from the instant `from` to the instant `to`
+  (ADR 0128): a list of `%{location: location, from: instant, to: instant}`,
+  one for each time in a location, the earliest first. A resident can live
+  in two locations at one time, with two groups.
+
+  A time ends at `to` when it went on. The places are `home/2` as of each
+  instant when one could change: a placement of the resident, a placement
+  of one of its groups, or its membership of a group. Each of those reads
+  is as the actor of `opts`. Returns `[]` when the actor can read no such
+  resident: the policy of the versions refuses each actor (ADR 0063), so
+  the resident decides.
+  """
+  @spec homes_between(String.t(), DateTime.t(), DateTime.t(), keyword) ::
+          {:ok, [%{location: Ash.Resource.record(), from: DateTime.t(), to: DateTime.t()}]}
+  def homes_between(resident_id, %DateTime{} = from, %DateTime{} = to, opts \\ []) do
+    case Residents.resident(resident_id, opts) do
+      {:ok, %{id: ^resident_id}} ->
+        memberships =
+          for %{subject: :group_member} = change <- Residents.changes(resident_id, opts),
+              do: change
+
+        group_ids = memberships |> Enum.map(& &1.record.group_id) |> Enum.uniq()
+
+        placements =
+          Placement
+          |> AshPaperTrail.Resource.Info.version_resource()
+          |> Ash.Query.filter(resident_id == ^resident_id or group_id in ^group_ids)
+          |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+          |> Rescord.History.changes()
+
+        instants =
+          (memberships ++ placements)
+          |> Enum.map(& &1.at)
+          |> Enum.filter(&(DateTime.after?(&1, from) and DateTime.before?(&1, to)))
+          |> then(&[from | &1])
+          |> Enum.uniq_by(&DateTime.to_unix(&1, :microsecond))
+          |> Enum.sort(DateTime)
+
+        {:ok,
+         instants
+         |> Enum.zip(tl(instants) ++ [to])
+         |> Enum.flat_map(fn {start, stop} ->
+           {:ok, homes} = home(resident_id, Keyword.put(opts, :as_of, start))
+           for %{location: location} <- homes, do: %{location: location, from: start, to: stop}
+         end)
+         |> join_times()}
+
+      _no_resident ->
+        {:ok, []}
+    end
+  end
+
+  # One time for each run of times in one location without a gap.
+  defp join_times(times) do
+    times
+    |> Enum.group_by(& &1.location.id)
+    |> Enum.flat_map(fn {_id, of_location} ->
+      of_location
+      |> Enum.sort_by(& &1.from, DateTime)
+      |> Enum.uniq_by(&DateTime.to_unix(&1.from, :microsecond))
+      |> Enum.reduce([], fn
+        time, [last | earlier] = joined ->
+          if DateTime.compare(last.to, time.from) == :eq,
+            do: [%{last | to: time.to} | earlier],
+            else: [time | joined]
+
+        time, [] ->
+          [time]
+      end)
+    end)
+    |> Enum.sort_by(&{DateTime.to_unix(&1.from, :microsecond), &1.location.name})
+  end
+
   @doc "The placement of a group, with its location, or `nil`."
   def group_home(group_id, opts \\ []) do
     placement_of(:group_id, group_id, [load: [location: [kind: [:label]]]] ++ opts)

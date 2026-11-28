@@ -532,6 +532,12 @@ release (ADR 0047).
   most. The words give the sum and the spending a resident a day, and tables
   give each category and the ten residents with the most. Only a member
   whose role manages the expenses can open it.
+- The tenth insight, "The story of a resident" (issue 36, ADR 0128): on the
+  page of a resident, "Open the story" shows lanes on one time line from its
+  arrival to today: a bar for each time in a location, with its group or on
+  its own, each condition, each course of medication with its doses, and a
+  dot for each journal entry, with each measurement as a line chart of the
+  same days below.
 - Sanity checks (issue 38, ADR 0114): a job runs checks of the data and of
   the server each hour, in transactions that cannot write, and keeps what
   each found: a level, a count and some ids, never a value of a row. A

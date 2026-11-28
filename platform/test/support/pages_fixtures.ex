@@ -282,7 +282,7 @@ defmodule RescordWeb.PagesFixtures do
             ~w(tasks routines residents residents/new residents/#{resident.id}
               residents/#{resident.id}/edit residents/#{resident.id}/journal
               residents/conditions residents/#{resident.id}/journal?episode=#{episode.id}
-              residents/#{resident.id}/photos residents/#{resident.id}/timeline
+              residents/#{resident.id}/photos residents/#{resident.id}/timeline residents/#{resident.id}/story
               residents/#{resident.id}/measurements groups groups/#{group.id}/measurements housing
               housing/#{shed.id} inventory inventory/#{hay.id} inventory/suppliers tools tools/dose
               insights/care insights/residents insights/conditions insights/hours insights/stays insights/medication insights/stock insights/lengths insights/spending
