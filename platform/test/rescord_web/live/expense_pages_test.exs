@@ -3,16 +3,17 @@ defmodule RescordWeb.ExpensePagesTest do
   Holds the pages of the expenses (ADR 0082): the list with its sums
   and its filters, the form with its receipts, the page of one expense with
   the decision and the payment, the files of the receipts, the CSV file,
-  and the currency on the settings page.
+  and the currency on the settings page. The page tests find what a person
+  finds (ADR 0107); a file and the CSV file are responses, not pages.
 
   Each test creates an organisation, so the tests do not run beside others
   (see `Rescord.Accounts.OrganisationTest`).
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
-  import Phoenix.LiveViewTest
-  import RescordWeb.Roles, only: [has?: 2, main: 0, alert: 1]
+  import Phoenix.LiveViewTest, only: [render_async: 1, render_submit: 3]
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
   import Rescord.StorageFixtures
@@ -49,11 +50,6 @@ defmodule RescordWeb.ExpensePagesTest do
      admin_conn: sign_in(build_conn(), administrator)}
   end
 
-  defp open(conn, path) do
-    {:ok, view, _html} = live(conn, path)
-    {view, render_async(view)}
-  end
-
   defp expense!(context, more \\ %{}, options \\ nil) do
     %{
       paid_by: :member,
@@ -76,6 +72,33 @@ defmodule RescordWeb.ExpensePagesTest do
 
   defp read!(context, expense), do: Expenses.expense!(expense.id, context.admin)
 
+  # The list reads with Cinder, after the first render.
+  defp open(conn, path), do: conn |> visit(path) |> unwrap(&render_async/1)
+
+  defp expense_row(name), do: main() |> row(~r/^#{name}\b/)
+  defp card, do: main() |> article(nil)
+  defp receipts, do: main() |> region("Receipts")
+  defp history, do: main() |> region("What happened")
+  defp tax, do: main() |> region("Tax")
+  defp currency, do: main() |> region("Currency")
+  defp amount, do: main() |> field("Amount, in Australian dollars")
+
+  # A file on the disk, for an upload of the page.
+  defp file!(context, name, content) do
+    path = Path.join(context.tmp_dir, name)
+    File.write!(path, content)
+    path
+  end
+
+  # The fields of a new expense, as a person fills them in.
+  defp fill_expense(session, context, fields) do
+    Enum.reduce(fields, session, fn
+      {:category, option}, session -> select(session, "Category", option: option)
+      {label, value}, session -> fill_in(session, to_string(label), with: value)
+    end)
+    |> fill_in("Date of the payment", with: Date.to_iso8601(context.today))
+  end
+
   test "the pages do not open for a user of another organisation, or with no sign-in", context do
     expense = expense!(context)
     other = organisation!(context.root, "Other")
@@ -87,8 +110,8 @@ defmodule RescordWeb.ExpensePagesTest do
           context.path <> "/#{expense.id}",
           context.path <> "/#{expense.id}/edit"
         ] do
-      assert {:error, {:redirect, %{to: "/"}}} = build_conn() |> sign_in(outsider) |> live(path)
-      assert {:error, {:redirect, %{to: "/"}}} = live(build_conn(), path)
+      build_conn() |> sign_in(outsider) |> visit(path) |> assert_path("/")
+      build_conn() |> visit(path) |> assert_path("/")
     end
   end
 
@@ -101,16 +124,20 @@ defmodule RescordWeb.ExpensePagesTest do
         tenant: context.organisation
       )
 
-      {view, html} = open(context.conn, context.path)
+      session =
+        context.conn
+        |> open(context.path)
+        |> assert_has(expense_row("Vet consult for Biscuit"), text: "Northside Vet Clinic")
+        |> assert_has(expense_row("Vet consult for Biscuit"), text: "$186.00")
+        |> assert_has(expense_row("Vet consult for Biscuit"),
+          state: "info",
+          text: "Waits for a decision"
+        )
+        |> refute_has(main(), text: "Hay of Kim")
+        |> assert_has(main() |> definition("To be paid back to you"))
+        |> refute_has(main() |> definition("To pay back"))
 
-      assert html =~ "Vet consult for Biscuit"
-      assert html =~ "Northside Vet Clinic"
-      assert html =~ "$186.00"
-      refute html =~ "Hay of Kim"
-      assert has_element?(view, "dl[data-figures] dt", "To be paid back to you")
-      refute has_element?(view, "dl[data-figures] dt", "To pay back")
-      assert has_element?(view, "span[data-state=info]", "Waits for a decision")
-      assert has_element?(view, "a[href$='/expenses/new']", "Record an expense")
+      assert href(session, main() |> link("Record an expense")) == context.path <> "/new"
     end
 
     test "shows a person who manages each expense, and the sums of the organisation", context do
@@ -122,19 +149,20 @@ defmodule RescordWeb.ExpensePagesTest do
         tenant: context.organisation
       )
 
-      {view, html} = open(context.admin_conn, context.path)
-
-      assert html =~ "Vet consult for Biscuit"
-      assert html =~ "Hay of Kim"
-      assert html =~ "sam@example.org"
-      assert has_element?(view, "dl[data-figures] dd[data-money]", "$40.00")
-      assert has_element?(view, "dl[data-figures] dd", "1 expense of 1 member")
-      assert has_element?(view, "span[data-state=info]", "To pay back")
+      context.admin_conn
+      |> open(context.path)
+      |> assert_has(expense_row("Vet consult for Biscuit"), text: "sam@example.org")
+      |> assert_has(expense_row("Vet consult for Biscuit"), state: "info", text: "To pay back")
+      |> assert_has(expense_row("Hay of Kim"))
+      |> assert_has(main() |> definition("Wait for a decision"), text: "$40.00")
+      |> assert_has(main() |> definition("To pay back"), text: "1 expense of 1 member")
     end
 
     test "shows at once what another person recorded and decided (ADR 0096)", context do
-      {view, html} = open(context.admin_conn, context.path)
-      refute html =~ "Hay of Kim"
+      session =
+        context.admin_conn
+        |> open(context.path)
+        |> refute_has(main(), text: "Hay of Kim")
 
       hay =
         expense!(context, %{description: "Hay of Kim", amount: "40"},
@@ -144,14 +172,23 @@ defmodule RescordWeb.ExpensePagesTest do
 
       # The sums are of the page, and the rows are of Cinder, which reads
       # them after the message.
-      assert has_element?(view, "dl[data-figures] dd[data-money]", "$40.00")
-      assert render_changes(view) =~ "Hay of Kim"
+      session =
+        session
+        |> assert_has(main() |> definition("Wait for a decision"), text: "$40.00")
+        |> unwrap(&render_changes/1)
+        |> assert_has(expense_row("Hay of Kim"))
 
       # A member reads their own expenses alone, also after a change.
-      {mine, _html} = open(context.conn, context.path)
+      mine = open(context.conn, context.path)
       Expenses.approve_expense!(hay, context.admin)
-      refute render_changes(mine) =~ "Hay of Kim"
-      assert render_changes(view) =~ "To pay back"
+
+      mine
+      |> unwrap(&render_changes/1)
+      |> refute_has(main(), text: "Hay of Kim")
+
+      session
+      |> unwrap(&render_changes/1)
+      |> assert_has(expense_row("Hay of Kim"), state: "info", text: "To pay back")
     end
 
     test "holds the filters in its address, and the link to the CSV file carries them", context do
@@ -159,25 +196,28 @@ defmodule RescordWeb.ExpensePagesTest do
       declined = expense!(context, %{description: "Fuel"})
       Expenses.decline_expense!(declined, "No receipt", context.admin)
 
-      {view, html} = open(context.conn, context.path <> "?status=declined")
+      session =
+        context.conn
+        |> open(context.path <> "?status=declined")
+        |> assert_has(expense_row("Fuel"))
+        |> refute_has(main(), text: "Vet consult for Biscuit")
 
-      assert html =~ "Fuel"
-      refute html =~ "Vet consult for Biscuit"
-      assert has_element?(view, "p[data-downloads] a[href*='expenses.csv?status=declined']")
+      assert href(session, main() |> link("These expenses as CSV")) =~
+               "expenses.csv?status=declined"
 
       # The report as PDF has a period: this month until today, or the dates
       # of the filter.
       today = Rescord.Accounts.today(context.organisation)
       month = "from=#{Date.beginning_of_month(today)}&to=#{today}"
-      assert has_element?(view, "a#expenses-pdf[href$='reports/expenses.pdf?#{month}']")
+      pdf = session |> href(main() |> link(~r/^Report of .* as PDF$/))
+      assert String.ends_with?(pdf, "reports/expenses.pdf?#{month}")
 
-      {view, _html} = open(context.conn, context.path <> "?incurred_on=2026-10-01,2026-10-31")
+      october =
+        context.conn
+        |> open(context.path <> "?incurred_on=2026-10-01,2026-10-31")
+        |> href(main() |> link("Report of 1 October 2026 to 31 October 2026 as PDF"))
 
-      assert has_element?(
-               view,
-               "a#expenses-pdf[href$='reports/expenses.pdf?from=2026-10-01&to=2026-10-31']",
-               "Report of 1 October 2026 to 31 October 2026 as PDF"
-             )
+      assert String.ends_with?(october, "reports/expenses.pdf?from=2026-10-01&to=2026-10-31")
     end
 
     test "holds the expenses of one resident", context do
@@ -185,55 +225,39 @@ defmodule RescordWeb.ExpensePagesTest do
       expense!(context, %{resident_id: biscuit.id})
       expense!(context, %{description: "Fuel"})
 
-      {view, html} = open(context.conn, context.path <> "?resident=#{biscuit.id}")
-
-      assert html =~ "Only the expenses for"
-      assert html =~ "Vet consult for Biscuit"
-      refute html =~ "Fuel"
+      session =
+        context.conn
+        |> open(context.path <> "?resident=#{biscuit.id}")
+        |> assert_has(main() |> status(), text: "Only the expenses for")
+        |> assert_has(expense_row("Vet consult for Biscuit"))
+        |> refute_has(main(), text: "Fuel")
 
       # A new expense from here is an expense of the resident (ADR 0111).
-      assert has_element?(
-               view,
-               "a[href$='/expenses/new?resident=#{biscuit.id}']",
-               "Record an expense"
-             )
+      assert href(session, main() |> link("Record an expense")) ==
+               context.path <> "/new?resident=#{biscuit.id}"
     end
   end
 
   describe "the form" do
     test "records an expense with a receipt, and it waits for a decision", context do
-      {view, html} = open(context.conn, context.path <> "/new")
-
-      assert html =~ "Amount, in Australian dollars"
+      context.conn
+      |> open(context.path <> "/new")
+      |> assert_has(amount())
       # A member names no other member.
-      refute html =~ "Another member paid"
-
-      upload =
-        file_input(view, "#expense", :receipts, [
-          %{name: "invoice.pdf", content: pdf(), type: "application/pdf"}
-        ])
-
-      assert render_upload(upload, "invoice.pdf") =~ "invoice.pdf"
-
-      {:ok, view, _html} =
-        view
-        |> form("#expense",
-          expense: %{
-            paid_by: "member",
-            amount: "58.25",
-            incurred_on: Date.to_iso8601(context.today),
-            payee: "Creekside Fuel",
-            description: "Fuel for the transfer of Pip",
-            category_id: context.lists.expense_category.transport
-          }
-        )
-        |> render_submit()
-        |> follow_redirect(context.conn)
-
-      html = render(view)
-      assert html =~ "The expense is recorded. It waits for a decision."
-      assert html =~ "$58.25"
-      assert html =~ "invoice.pdf"
+      |> refute_has(main() |> field("Another member paid"))
+      |> upload("Choose files, or take a photo", file!(context, "invoice.pdf", pdf()))
+      |> assert_has(main() |> group("Receipts") |> item(~r/^invoice\.pdf\b/))
+      |> choose("I paid, and Wattle Creek pays me back")
+      |> fill_expense(context,
+        "Amount, in Australian dollars": "58.25",
+        "Paid to": "Creekside Fuel",
+        "What it was for": "Fuel for the transfer of Pip",
+        category: "Transport"
+      )
+      |> click(button("Send for a decision"))
+      |> assert_has(status(), text: "The expense is recorded. It waits for a decision.")
+      |> assert_has(card(), text: "$58.25")
+      |> assert_has(receipts() |> link(~r/^invoice\.pdf\b/))
 
       {:ok, [expense]} = Expenses.report(%{}, context.options)
       assert expense.amount == Money.new(:AUD, "58.25")
@@ -242,77 +266,64 @@ defmodule RescordWeb.ExpensePagesTest do
     end
 
     test "says what is wrong, and keeps what the person typed", context do
-      {view, _html} = open(context.conn, context.path <> "/new")
-
-      html =
-        view
-        |> form("#expense",
-          expense: %{
-            amount: "12,50",
-            incurred_on: Date.to_iso8601(context.today),
-            payee: "Creekside Fuel",
-            description: "Fuel",
-            category_id: context.lists.expense_category.transport
-          }
+      session =
+        context.conn
+        |> open(context.path <> "/new")
+        |> fill_expense(context,
+          "Amount, in Australian dollars": "12,50",
+          "Paid to": "Creekside Fuel",
+          "What it was for": "Fuel",
+          category: "Transport"
         )
-        |> render_submit()
+        |> click(button("Send for a decision"))
+        |> assert_has(main() |> alert())
 
-      # The layout always holds a hidden alert, so a search of the HTML for
-      # the role finds one on each page: look in main, for one that shows.
-      assert has?(view, main() |> alert())
-      assert html =~ "Creekside Fuel"
+      assert value(session, main() |> field("Paid to")) == "Creekside Fuel"
       assert {:ok, []} = Expenses.report(%{}, context.options)
     end
 
     test "a person who manages records an expense of another member, and one of the organisation",
          context do
-      {view, html} = open(context.admin_conn, context.path <> "/new")
-      assert html =~ "Another member paid"
+      facts = [
+        "Amount, in Australian dollars": "20",
+        "Paid to": "Creekside Produce",
+        "What it was for": "Hay",
+        category: "Feed"
+      ]
 
-      facts = %{
-        amount: "20",
-        incurred_on: Date.to_iso8601(context.today),
-        payee: "Creekside Produce",
-        description: "Hay",
-        category_id: context.lists.expense_category.feed
-      }
+      context.admin_conn
+      |> open(context.path <> "/new")
+      |> choose("Another member paid")
+      |> select("Member who paid", option: "kim@example.org")
+      |> fill_expense(context, facts)
+      |> click(button("Send for a decision"))
+      |> assert_has(card() |> definition("Paid by"), text: "kim@example.org")
 
-      {:ok, _view, html} =
-        view
-        |> form("#expense",
-          expense: Map.merge(facts, %{paid_by: "other", payer_id: context.kim.id})
-        )
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "kim@example.org"
-
-      {view, _html} = open(context.admin_conn, context.path <> "/new")
-
-      {:ok, _view, html} =
-        view
-        |> form("#expense", expense: Map.put(facts, :paid_by, "organisation"))
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "The expense is recorded and approved."
+      context.admin_conn
+      |> open(context.path <> "/new")
+      |> choose("Wattle Creek paid")
+      |> fill_expense(context, facts)
+      |> click(button("Send for a decision"))
+      |> assert_has(status(), text: "The expense is recorded and approved.")
     end
 
     test "changes an expense that was declined, and sends it again", context do
       expense = expense!(context)
       Expenses.decline_expense!(expense, "Which clinic?", context.admin)
 
-      {view, html} = open(context.conn, context.path <> "/#{expense.id}/edit")
-      assert html =~ "Which clinic?"
-      assert html =~ ~s(value="186.00")
+      session =
+        context.conn
+        |> open(context.path <> "/#{expense.id}/edit")
+        |> assert_has(main() |> status(), text: "Which clinic?")
 
-      {:ok, _view, html} =
-        view
-        |> form("#expense", expense: %{payee: "Southside Vet", amount: "190"})
-        |> render_submit()
-        |> follow_redirect(context.conn)
+      assert value(session, amount()) == "186.00"
 
-      assert html =~ "The expense is changed. It waits for a decision."
+      session
+      |> fill_in("Paid to", with: "Southside Vet")
+      |> fill_in("Amount, in Australian dollars", with: "190")
+      |> click(button("Save and send for a decision"))
+      |> assert_has(status(), text: "The expense is changed. It waits for a decision.")
+
       assert read!(context, expense).state == :submitted
       assert read!(context, expense).payee == "Southside Vet"
     end
@@ -321,19 +332,11 @@ defmodule RescordWeb.ExpensePagesTest do
          context do
       expense = expense!(context)
       Expenses.approve_expense!(expense, context.admin)
-
-      assert {:error, {:redirect, %{to: to}}} =
-               live(context.conn, context.path <> "/#{expense.id}/edit")
-
-      assert to == context.path
-
       of_kim = expense!(context, %{}, actor: context.kim, tenant: context.organisation)
 
-      assert {:error, {:redirect, %{to: ^to}}} =
-               live(context.conn, context.path <> "/#{of_kim.id}/edit")
-
-      assert {:error, {:redirect, %{to: ^to}}} =
-               live(context.conn, context.path <> "/#{of_kim.id}")
+      for path <- ["/#{expense.id}/edit", "/#{of_kim.id}/edit", "/#{of_kim.id}"] do
+        context.conn |> visit(context.path <> path) |> assert_path(context.path)
+      end
     end
   end
 
@@ -342,147 +345,126 @@ defmodule RescordWeb.ExpensePagesTest do
       expense = expense!(context, %{note: "After hours"})
       receipt = receipt!(context, expense)
 
-      {view, html} = open(context.conn, context.path <> "/#{expense.id}")
+      session =
+        context.conn
+        |> open(context.path <> "/#{expense.id}")
+        |> assert_has(main(), text: "Expense #{expense.number}")
+        |> assert_has(card(), text: "$186.00")
+        |> assert_has(card() |> definition("Note"), text: "After hours")
+        |> assert_has(history(), text: "recorded the expense.")
+        |> assert_has(history(), text: "added the receipt invoice.pdf.")
+        |> assert_has(main() |> link("Change"))
+        |> refute_has(main() |> region("Decision"))
+        |> refute_has(main() |> region("Payment"))
 
-      assert html =~ "Expense #{expense.number}"
-      assert html =~ "$186.00"
-      assert html =~ "After hours"
-      assert html =~ "recorded the expense."
-      assert html =~ "added the receipt invoice.pdf."
-      assert has_element?(view, "#receipt-#{receipt.id} a[href$='/receipts/#{receipt.id}']")
-      assert has_element?(view, "a", "Change")
-      refute has_element?(view, "#decision-heading")
-      refute has_element?(view, "#payment-heading")
+      assert href(session, receipts() |> link(~r/^invoice\.pdf\b/)) ==
+               "/o/#{context.organisation.short_name}/receipts/#{receipt.id}"
     end
 
     test "a person who manages approves, records the payment and opens the decision again",
          context do
       expense = expense!(context)
-      path = context.path <> "/#{expense.id}"
-      {view, _html} = open(context.admin_conn, path)
+      payment = main() |> region("Payment")
 
-      {:ok, view, html} =
-        view
-        |> element("button", "Approve")
-        |> render_click()
-        |> follow_redirect(context.admin_conn)
+      context.admin_conn
+      |> open(context.path <> "/#{expense.id}")
+      |> click(main() |> region("Decision") |> button("Approve"))
+      |> assert_has(status(), text: "The expense is approved.")
+      |> assert_has(card(), text: "To pay back")
+      |> assert_has(payment, text: "Wattle Creek owes sam@example.org")
+      |> within(payment, fn form ->
+        form
+        |> fill_in("Date of the payment", with: Date.to_iso8601(context.today))
+        |> fill_in("Reference (optional)", with: "EXP-1")
+        |> click_button("Record the payment")
+      end)
+      |> assert_has(status(), text: "The payment is recorded.")
+      |> assert_has(card(), text: "Paid back")
+      |> assert_has(card(), text: "with the reference EXP-1")
+      |> tap(fn _session -> assert read!(context, expense).state == :reimbursed end)
+      |> click(main() |> details("Open the decision again") |> button("Open the decision again"))
+      |> assert_has(status(), text: "The expense waits for a decision again.")
+      |> assert_has(history(), text: "opened the decision again.")
 
-      assert html =~ "The expense is approved."
-      assert html =~ "To pay back"
-      assert html =~ "Wattle Creek owes sam@example.org"
-
-      {:ok, view, html} =
-        view
-        |> form("#reimburse",
-          reimburse: %{on: Date.to_iso8601(context.today), reference: "EXP-1"}
-        )
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "The payment is recorded."
-      assert html =~ "Paid back"
-      assert html =~ "with the reference EXP-1"
-      assert read!(context, expense).state == :reimbursed
-
-      {:ok, _view, html} =
-        view
-        |> element("#reopen-details button")
-        |> render_click()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "The expense waits for a decision again."
-      assert html =~ "opened the decision again."
       assert read!(context, expense).state == :submitted
     end
 
     test "a person who manages declines with a reason, which the member reads", context do
       expense = expense!(context)
       path = context.path <> "/#{expense.id}"
-      {view, _html} = open(context.admin_conn, path)
 
-      {:ok, _view, html} =
-        view
-        |> form("#decline", decline: %{reason: "The receipt is missing"})
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
+      context.admin_conn
+      |> open(path)
+      |> within(main() |> region("Decision") |> details("Decline"), fn form ->
+        form
+        |> fill_in("Reason", with: "The receipt is missing")
+        |> click_button("Decline the expense")
+      end)
+      |> assert_has(status(), text: "The expense is declined.")
 
-      assert html =~ "The expense is declined."
-
-      {_view, html} = open(context.conn, path)
-      assert html =~ "declined the expense: The receipt is missing"
-      assert html =~ "Declined"
+      context.conn
+      |> open(path)
+      |> assert_has(card() |> status(), text: "declined the expense: The receipt is missing")
+      |> assert_has(card(), text: "Declined")
     end
 
     test "says so when another person decided a moment before", context do
       expense = expense!(context)
-      {view, _html} = open(context.admin_conn, context.path <> "/#{expense.id}")
+      session = open(context.admin_conn, context.path <> "/#{expense.id}")
       Expenses.decline_expense!(expense, "No", actor: context.root, tenant: context.organisation)
 
-      {:ok, _view, html} =
-        view
-        |> element("button", "Approve")
-        |> render_click()
-        |> follow_redirect(context.admin_conn)
+      session
+      |> click(main() |> region("Decision") |> button("Approve"))
+      |> assert_has(alert(), text: "Another person changed the expense a moment ago.")
 
-      assert html =~ "Another person changed the expense a moment ago."
       assert read!(context, expense).state == :declined
     end
 
     test "the member adds a receipt and takes it off, and withdraws the expense", context do
       expense = expense!(context)
-      path = context.path <> "/#{expense.id}"
-      {view, _html} = open(context.conn, path)
 
-      upload =
-        file_input(view, "#add-receipt", :receipts, [
-          %{name: "receipt.jpg", content: photo(gps: true), type: "image/jpeg"}
-        ])
+      session =
+        context.conn
+        |> open(context.path <> "/#{expense.id}")
+        |> upload(
+          "Choose files, or take a photo",
+          file!(context, "receipt.jpg", photo(gps: true))
+        )
+        |> click(receipts() |> details("Add a receipt") |> button("Add the receipts"))
+        |> assert_has(status(), text: "The receipt is added.")
 
-      render_upload(upload, "receipt.jpg")
-
-      {:ok, view, html} =
-        view |> form("#add-receipt") |> render_submit() |> follow_redirect(context.conn)
-
-      assert html =~ "The receipt is added."
       {:ok, [receipt]} = Expenses.receipts_of(expense.id, context.options)
 
-      assert has_element?(
-               view,
-               "#receipt-#{receipt.id} img[src$='/receipts/#{receipt.id}/thumbnail']"
-             )
+      assert src(session, receipts() |> image("receipt.jpg, a photo")) ==
+               "/o/#{context.organisation.short_name}/receipts/#{receipt.id}/thumbnail"
 
-      {:ok, view, html} =
-        view
-        |> element("#receipt-#{receipt.id} button")
-        |> render_click()
-        |> follow_redirect(context.conn)
+      session
+      |> click(
+        receipts()
+        |> details("Take off receipt.jpg")
+        |> button("Take off the file receipt.jpg")
+      )
+      |> assert_has(status(), text: "The receipt is taken off.")
+      |> assert_has(receipts(), text: "The expense has no receipt.")
+      |> click(details("Withdraw") |> button("Withdraw the expense"))
+      |> assert_has(status(), text: "The expense is withdrawn.")
 
-      assert html =~ "The receipt is taken off."
-      assert html =~ "The expense has no receipt."
-
-      {:ok, _view, html} =
-        view |> element("button", "Withdraw") |> render_click() |> follow_redirect(context.conn)
-
-      assert html =~ "The expense is withdrawn."
       assert {:ok, nil} = Expenses.expense(expense.id, context.admin)
     end
 
     test "says why a file did not go in", context do
       expense = expense!(context)
-      {view, _html} = open(context.conn, context.path <> "/#{expense.id}")
 
-      upload =
-        file_input(view, "#add-receipt", :receipts, [
-          %{name: "fake.pdf", content: "not a file that Rescord takes", type: "application/pdf"}
-        ])
+      context.conn
+      |> open(context.path <> "/#{expense.id}")
+      |> upload(
+        "Choose files, or take a photo",
+        file!(context, "fake.pdf", "not a file that Rescord takes")
+      )
+      |> click(receipts() |> details("Add a receipt") |> button("Add the receipts"))
+      |> assert_has(alert(), text: "fake.pdf")
+      |> assert_has(alert(), text: "is not a photo or a PDF")
 
-      render_upload(upload, "fake.pdf")
-
-      {:ok, _view, html} =
-        view |> form("#add-receipt") |> render_submit() |> follow_redirect(context.conn)
-
-      assert html =~ "fake.pdf"
-      assert html =~ "is not a photo or a PDF"
       assert {:ok, []} = Expenses.receipts_of(expense.id, context.options)
     end
 
@@ -493,20 +475,16 @@ defmodule RescordWeb.ExpensePagesTest do
         Rescord.Storage.Scan.save_settings(%{scan_on: true, address: address}, actor: root!())
 
       expense = expense!(context)
-      {view, _html} = open(context.conn, context.path <> "/#{expense.id}")
 
-      upload =
-        file_input(view, "#add-receipt", :receipts, [
-          %{name: "invoice.pdf", content: pdf(), type: "application/pdf"}
-        ])
-
-      render_upload(upload, "invoice.pdf")
+      session =
+        context.conn
+        |> open(context.path <> "/#{expense.id}")
+        |> upload("Choose files, or take a photo", file!(context, "invoice.pdf", pdf()))
 
       ExUnit.CaptureLog.capture_log(fn ->
-        {:ok, _view, html} =
-          view |> form("#add-receipt") |> render_submit() |> follow_redirect(context.conn)
-
-        assert html =~ "holds something that the virus scan found harmful"
+        session
+        |> click(receipts() |> details("Add a receipt") |> button("Add the receipts"))
+        |> assert_has(alert(), text: "holds something that the virus scan found harmful")
       end)
 
       assert {:ok, []} = Expenses.receipts_of(expense.id, context.options)
@@ -611,88 +589,87 @@ defmodule RescordWeb.ExpensePagesTest do
       )
     end
 
+    defp save_tax_name(session, name) do
+      within(session, tax(), fn form ->
+        form |> fill_in("Name of the tax", with: name) |> click_button("Save the name")
+      end)
+    end
+
     test "an administrator names the tax on the settings page, and a member only reads it",
          context do
       path = ~p"/o/#{context.organisation.short_name}/settings"
 
-      {view, html} = open(context.conn, path)
-      assert html =~ "The expenses record no tax."
-      refute has_element?(view, "#tax-name")
+      context.conn
+      |> open(path)
+      |> assert_has(tax(), text: "The expenses record no tax.")
+      |> refute_has(tax() |> field("Name of the tax"))
 
-      {view, _html} = open(context.admin_conn, path)
+      session =
+        context.admin_conn
+        |> open(path)
+        |> save_tax_name(" GST ")
+        |> assert_has(status(), text: "An expense can hold its GST now.")
 
-      {:ok, view, html} =
-        view
-        |> form("#tax-name", tax: %{name: " GST "})
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
+      assert value(session, tax() |> field("Name of the tax")) == "GST"
 
-      assert html =~ "An expense can hold its GST now."
-      assert has_element?(view, "#tax-name-text[value=GST]")
+      # A name that is too long stays out, and the page says why. The field
+      # takes 12 letters at most, so only a forged event sends it.
+      session
+      |> unwrap(
+        &render_submit(&1, "save_tax_name", %{"tax" => %{"name" => "Goods and services tax"}})
+      )
+      |> assert_has(tax() |> alert(), text: "12")
 
-      # A name that is too long stays out, and the page says why.
-      html =
-        render_submit(view, "save_tax_name", %{"tax" => %{"name" => "Goods and services tax"}})
-
-      assert html =~ "12"
       assert Accounts.tax_name_of("org_#{context.organisation.id}") == "GST"
 
-      {:ok, _view, html} =
-        view
-        |> form("#tax-name", tax: %{name: ""})
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "The expenses record no tax now."
+      session
+      |> save_tax_name("")
+      |> assert_has(status(), text: "The expenses record no tax now.")
     end
 
     test "the form has the field only while the organisation names a tax", context do
-      {view, html} = open(context.conn, context.path <> "/new")
-      refute html =~ "in the amount (optional)"
-      refute has_element?(view, "#expense input[name='expense[tax]']")
+      context.conn
+      |> open(context.path <> "/new")
+      |> refute_has(main() |> field(~r/in the amount \(optional\)$/))
 
       name_the_tax!(context)
-      {view, html} = open(context.conn, context.path <> "/new")
-      assert html =~ "GST in the amount (optional)"
+      tax_field = main() |> field("GST in the amount (optional)")
 
-      fields = %{
-        paid_by: "member",
-        amount: "58.25",
-        tax: "60",
-        incurred_on: Date.to_iso8601(context.today),
-        payee: "Creekside Fuel",
-        description: "Fuel for the transfer of Pip",
-        category_id: context.lists.expense_category.transport
-      }
+      facts = [
+        "Amount, in Australian dollars": "58.25",
+        "GST in the amount (optional)": "60",
+        "Paid to": "Creekside Fuel",
+        "What it was for": "Fuel for the transfer of Pip",
+        category: "Transport"
+      ]
 
-      html = view |> form("#expense", expense: fields) |> render_submit()
-      assert html =~ "must not be more than the amount"
-      assert html =~ ~s(value="60")
+      session =
+        context.conn
+        |> open(context.path <> "/new")
+        |> fill_expense(context, facts)
+        |> click(button("Send for a decision"))
+        |> assert_has(main() |> alert(), text: "must not be more than the amount")
 
-      {:ok, view, _html} =
-        view
-        |> form("#expense", expense: %{fields | tax: "5.30"})
-        |> render_submit()
-        |> follow_redirect(context.conn)
+      assert value(session, tax_field) == "60"
 
-      html = render(view)
-      assert html =~ "GST in the amount"
-      assert html =~ "$5.30"
+      session
+      |> fill_in("GST in the amount (optional)", with: "5.30")
+      |> click(button("Send for a decision"))
+      |> assert_has(card() |> definition("GST in the amount"), text: "$5.30")
       # A member does not correct the tax of a decided expense.
-      refute has_element?(view, "#tax")
+      |> refute_has(main() |> details("Correct the GST"))
 
       {:ok, [expense]} = Expenses.report(%{}, context.options)
       assert Money.equal?(expense.tax, Money.new(:AUD, "5.30"))
 
       # The form of a change holds the tax, and an empty field clears it.
-      {view, html} = open(context.conn, context.path <> "/#{expense.id}/edit")
-      assert html =~ ~s(value="5.30")
+      session = open(context.conn, context.path <> "/#{expense.id}/edit")
+      assert value(session, tax_field) == "5.30"
 
-      {:ok, _view, _html} =
-        view
-        |> form("#expense", expense: %{tax: ""})
-        |> render_submit()
-        |> follow_redirect(context.conn)
+      session
+      |> fill_in("GST in the amount (optional)", with: "")
+      |> click(button("Save and send for a decision"))
+      |> assert_has(status(), text: "The expense is changed.")
 
       assert read!(context, expense).tax == nil
     end
@@ -701,39 +678,42 @@ defmodule RescordWeb.ExpensePagesTest do
       expense = expense!(context)
       Expenses.approve_expense!(expense, context.admin)
       path = context.path <> "/#{expense.id}"
+      correct = main() |> details("Correct the GST")
+      label = "GST in the amount, in Australian dollars"
 
       # With no name of a tax, the page has no tax.
-      {view, html} = open(context.admin_conn, path)
-      refute has_element?(view, "#tax")
-      refute html =~ "in the amount"
+      context.admin_conn
+      |> open(path)
+      |> refute_has(main() |> details(~r/^Correct the/))
+      |> refute_has(main(), text: "in the amount")
 
       name_the_tax!(context)
-      {view, _html} = open(context.admin_conn, path)
-      assert has_element?(view, "#tax-details summary", "Correct the GST")
 
-      html = view |> form("#tax", tax: %{amount: "200"}) |> render_submit()
-      assert html =~ "must not be more than the amount"
+      session =
+        context.admin_conn
+        |> open(path)
+        |> within(correct, fn form ->
+          form |> fill_in(label, with: "200") |> click_button("Save the GST")
+        end)
+        |> assert_has(main() |> alert(), text: "must not be more than the amount")
+        |> within(correct, fn form ->
+          form |> fill_in(label, with: "16.91") |> click_button("Save the GST")
+        end)
+        |> assert_has(status(), text: "The tax in the amount is saved.")
+        |> assert_has(card() |> definition("GST in the amount"), text: "$16.91")
+        |> assert_has(history(), text: "corrected the tax in the amount.")
 
-      {:ok, view, html} =
-        view
-        |> form("#tax", tax: %{amount: "16.91"})
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "The tax in the amount is saved."
-      assert html =~ "$16.91"
-      assert html =~ "corrected the tax in the amount."
-      assert has_element?(view, "#tax-amount[value='16.91']")
+      assert value(session, correct |> field(label)) == "16.91"
 
       expense = read!(context, expense)
       assert Money.equal?(expense.tax, Money.new(:AUD, "16.91"))
       assert expense.state == :approved
 
       # The member of the expense reads the tax, and has no form for it.
-      {view, html} = open(context.conn, path)
-      assert html =~ "GST in the amount"
-      assert html =~ "$16.91"
-      refute has_element?(view, "#tax")
+      context.conn
+      |> open(path)
+      |> assert_has(card() |> definition("GST in the amount"), text: "$16.91")
+      |> refute_has(correct)
 
       # The CSV file has the tax as a number, between the amount and the currency.
       csv = response(get(context.admin_conn, context.path <> ".csv"), 200)
@@ -745,20 +725,20 @@ defmodule RescordWeb.ExpensePagesTest do
     test "an administrator changes it, and a member only reads it", context do
       path = ~p"/o/#{context.organisation.short_name}/settings"
 
-      {view, html} = open(context.conn, path)
-      assert html =~ "Australian Dollar (AUD)"
-      refute has_element?(view, "#currency")
+      context.conn
+      |> open(path)
+      |> assert_has(currency(), text: "The currency of the amounts is Australian Dollar (AUD)")
+      |> refute_has(currency() |> field("Currency of a new expense"))
 
-      {view, _html} = open(context.admin_conn, path)
-
-      {:ok, _view, html} =
-        view
-        |> form("#currency", currency: %{code: "NZD"})
-        |> render_submit()
-        |> follow_redirect(context.admin_conn)
-
-      assert html =~ "A new expense is in NZD now."
-      assert html =~ "New Zealand Dollar (NZD)"
+      context.admin_conn
+      |> open(path)
+      |> within(currency(), fn form ->
+        form
+        |> select("Currency of a new expense", option: "New Zealand Dollar (NZD)")
+        |> click_button("Save the currency")
+      end)
+      |> assert_has(status(), text: "A new expense is in NZD now.")
+      |> assert_has(currency(), text: "The currency of the amounts is New Zealand Dollar (NZD)")
     end
   end
 end
