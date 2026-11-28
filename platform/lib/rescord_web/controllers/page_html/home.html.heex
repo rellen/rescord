@@ -8,7 +8,7 @@
   <section :if={@current_user}>
     <h2>Your organisations</h2>
     <p :if={@organisations == []}>
-      You are not a member of an organisation. An administrator of a refuge can invite you.
+      You are not a member of an organisation. An administrator of an organisation can invite you.
     </p>
     <ul :if={@organisations != []} data-links>
       <li :for={organisation <- @organisations}>

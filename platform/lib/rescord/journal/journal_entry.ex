@@ -14,7 +14,8 @@ defmodule Rescord.Journal.JournalEntry do
 
   ## Corrections
 
-  The author of an entry, and an administrator, can correct it. A
+  The author of an entry can correct it, and so can a role with the power
+  `:correct_journal`. A
   correction is a new version, so the paper trail keeps the entry as it
   was. Each other member writes an addendum: a new entry that names, in
   `follows`, the entry that it adds to.

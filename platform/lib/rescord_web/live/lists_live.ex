@@ -3,8 +3,8 @@ defmodule RescordWeb.ListsLive do
   The lists of values, on two pages:
 
     * `/o/<short name>/lists`: the lists of an organisation. Each member
-      reads them. An administrator adds a shared value to a list, and adds a
-      local value with a name of its own.
+      reads them. A role with the power `:lists` adds a shared value to a
+      list, and adds a local value with a name of its own.
     * `/root/lists`: the base lists, which all organisations share. Only a
       root user opens the page, and adds a shared value there.
 

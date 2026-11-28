@@ -41,7 +41,7 @@ defmodule RescordWeb.ReportWords.TaskSheet do
   defp who(%{assignee_ids: []}, _members), do: "Anybody"
 
   defp who(%{assignee_ids: ids}, members),
-    do: Enum.map_join(ids, ", ", &Map.get(members, &1, "A person who is not a member now"))
+    do: Enum.map_join(ids, ", ", &Map.get(members, &1, "A former member"))
 
   # The words of a task that is not open, or `nil`.
   defp state(%{state: :done}), do: TaskWords.phase(:done)

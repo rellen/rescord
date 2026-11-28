@@ -54,7 +54,7 @@ defmodule RescordWeb.TimelineComponents do
     cond do
       Map.has_key?(people, id) -> people[id]
       id == user.id -> to_string(user.email)
-      true -> "a person who is not a member now"
+      true -> "a former member"
     end
   end
 end

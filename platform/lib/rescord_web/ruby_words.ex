@@ -401,7 +401,8 @@ defmodule RescordWeb.RubyWords do
     "resident_timeline" =>
       {"Reads the journal of a resident", "Read the journal of a resident", {"entry", "entries"}},
     "housing" => {"Looks at who lives where", "Looked at who lives where", {"place", "places"}},
-    "find_locations" => {"Looks for places", "Looked for places", {"place", "places"}},
+    "find_locations" =>
+      {"Looks for locations", "Looked for locations", {"location", "locations"}},
     "stock_levels" => {"Looks at the stock", "Looked at the stock", {"item", "items"}},
     "find_items" =>
       {"Looks for items of the inventory", "Looked for items of the inventory", {"item", "items"}},

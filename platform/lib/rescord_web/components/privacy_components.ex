@@ -149,15 +149,11 @@ defmodule RescordWeb.PrivacyComponents do
           field={@form[:money_years]}
           type="number"
           label="Years that the money records keep the email of an erased person"
+          hint="The law on tax, and on charities, often says how many years money records stay, and it differs from one country to another. This is not legal advice: ask somebody who knows the law where your organisation works."
           min="1"
           max="30"
           required
         />
-        <p>
-          As general information, and not legal advice: in Australia, tax records stay 5 years,
-          and the records of a charity of the ACNC 7 years. Ask somebody who knows the law of
-          your organisation.
-        </p>
         <.input
           field={@form[:pseudonymise_after_months]}
           type="number"

@@ -7,7 +7,7 @@ defmodule RescordWeb.SettingsLive do
   today. The language and region (ADR 0075) say how a page writes a date, a
   time of day and a number. The number of days ahead (ADR 0033) says how far ahead the tasks of
   the routines exist. The parts of a copy (ADR 0042) are the parts that a
-  copy of a transferred resident holds at first. Each member reads the settings. An administrator and a
+  copy of a transferred resident holds at first. Each member reads the settings. A role with the power `:settings` and a
   root user change them. The last part says where Ruby, the assistant, stands
   (ADR 0069), with a link to its own page, `RescordWeb.RubySettingsLive`.
 

@@ -1303,6 +1303,8 @@ hand (ADR 0073). Read it before you write a migration. In short:
   - **A resident with no name** where a resident has none.
   - **location** for a building, a room or a pen; not place or where.
   - **overdue** for a task past its time; not late or still due.
+    **Late back** is the state of a resident whose day of return has
+    passed, and is the word for that state only.
   - **lot** for one batch of an item, explained once on a page as a
     batch.
   - **administrator** for a member whose role has the power to change the

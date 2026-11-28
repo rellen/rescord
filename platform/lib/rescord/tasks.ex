@@ -566,4 +566,15 @@ defmodule Rescord.Tasks do
       end
     end
   end
+
+  @doc """
+  Whether a role can complete this task. A task that names a prescription
+  writes the dose in the journal as the member who completes it, so it
+  takes the power to write in the journal as well.
+  """
+  @spec role_can_complete?(atom | nil, map) :: boolean
+  def role_can_complete?(role, %{prescription_id: nil}), do: role_can?(role, :complete)
+
+  def role_can_complete?(role, _task),
+    do: role_can?(role, :complete) and Rescord.Journal.role_can_write?(role)
 end

@@ -1005,6 +1005,15 @@ release (ADR 0047).
 
 ### Changed
 
+- The pages use the words of the glossary in AGENTS.md in more places:
+  location, not place, on the stock forms, the housing, the groups, the
+  conditions and the reports; the organisation or the housing, not the
+  refuge, for the organisation itself; "A former member" in the tasks,
+  routines, inventory, journal and timeline. The export page lists each
+  kind of record that the export holds, and says that the files are not
+  in it. The privacy settings name no country: the help under the years
+  of the money records says that the law differs from one country to
+  another (ADR 0108).
 - `docs/self-hosting.md` has a section "What leaves the server": each
   connection that a server of Rescord opens, when, what goes through it,
   and where it is set or turned on, and what does not leave by itself.
@@ -1277,6 +1286,10 @@ release (ADR 0047).
 
 ### Fixed
 
+- A task that names a prescription shows Done only to a role that can
+  write in the journal, since completing it writes the dose there as the
+  member. A role with the tasks power alone read Done and got an error;
+  it now reads why it cannot mark the dose done.
 - Failures that wrote nothing to the log now write a line (issue 42, F0):
   a secret of the notifications that does not open, a notification that
   gives up after its last try, a file that a record names and that the

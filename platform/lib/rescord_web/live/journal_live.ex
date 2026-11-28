@@ -10,8 +10,8 @@ defmodule RescordWeb.JournalLive do
   entry that adds to it: a link from another page to one entry uses it.
 
   A member writes an entry: the form shows the fields of the kind that
-  the member chooses. The author of an entry, and an administrator,
-  correct it. Each member adds to an entry with an addendum.
+  the member chooses. The author of an entry corrects it, and so does a
+  role with the power `:correct_journal`. Each member adds to an entry with an addendum.
 
   A person who writes an entry attaches files to it: up to five photos or
   PDFs of 20 MB each (ADR 0041). The page writes the entry and its files in

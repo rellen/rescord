@@ -54,14 +54,18 @@ defmodule RescordWeb.ExportLive do
         <p>
           One ZIP file, with a CSV file for each table: the residents and their facts, the
           families and the groups, the housing and the placements, the journal with its
-          medical details, the tasks and the routines, the inventory, the lists of values,
-          the roles and the members. A file <code>README.txt</code>
+          medical details and its conditions, the records of the photos and the albums, the
+          tasks and the routines, the inventory and the suppliers, the expenses and their
+          receipts, the comments, the requests and the settings of privacy, the lists of
+          values, the roles and the members. A file <code>README.txt</code>
           says what each file and column holds, and how the files name each other.
         </p>
         <p>
           The data is as it stood at the end of the day that you choose, in the time zone of
           the organisation. The tasks, the routines and the members keep no history, so they
-          are as they are now. The photos and the PDFs of the journal are not in the export.
+          are as they are now. The files themselves are not in the export: the photos, the
+          PDFs of the journal and the receipts have their records in it, and not their
+          contents.
         </p>
       </section>
 

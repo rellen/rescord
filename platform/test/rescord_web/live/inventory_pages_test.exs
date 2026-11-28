@@ -411,7 +411,7 @@ defmodule RescordWeb.InventoryPagesTest do
       |> assert_has(history(), text: "Nothing happened to the stock of this item yet.")
       |> assert_has(record("Stock came in"))
       |> refute_has(record("Stock was used"))
-      |> refute_has(record("Stock moved to another place"))
+      |> refute_has(record("Stock moved to another location"))
       |> refute_has(record("I counted the stock"))
     end
 
@@ -571,10 +571,10 @@ defmodule RescordWeb.InventoryPagesTest do
         context.conn
         |> open(context.item_path)
         |> within(record("Stock was used"), fn form ->
-          assert value(form, field("From which lot and place")) == "Lot B-1, Feed shed: 10 bag"
+          assert value(form, field("From which lot and location")) == "Lot B-1, Feed shed: 10 bag"
 
           form
-          |> select("From which lot and place", option: source, exact_option: false)
+          |> select("From which lot and location", option: source, exact_option: false)
           |> fill_in("How much was used, in bag", with: "2")
           |> send_form("Record the use")
         end)
@@ -586,7 +586,7 @@ defmodule RescordWeb.InventoryPagesTest do
         session
         |> within(record("Stock was thrown out"), fn form ->
           form
-          |> select("From which lot and place", option: source, exact_option: false)
+          |> select("From which lot and location", option: source, exact_option: false)
           |> fill_in("How much was thrown out, in bag", with: "1")
           |> fill_in("Why", with: "Wet")
           |> send_form("Record the discard")
@@ -594,10 +594,10 @@ defmodule RescordWeb.InventoryPagesTest do
         |> assert_has(movement("Thrown out"), text: "Wet")
 
       session
-      |> within(record("Stock moved to another place"), fn form ->
+      |> within(record("Stock moved to another location"), fn form ->
         form
-        |> select("From which lot and place", option: source, exact_option: false)
-        |> select("To which place", option: "Clinic room")
+        |> select("From which lot and location", option: source, exact_option: false)
+        |> select("To which location", option: "Clinic room")
         |> fill_in("How much moved, in bag", with: "3")
         |> send_form("Record the move")
       end)
@@ -625,7 +625,7 @@ defmodule RescordWeb.InventoryPagesTest do
       |> within(record("I counted the stock"), fn form ->
         form
         |> select("Lot", option: "Lot B-1")
-        |> select("Place", option: "Feed shed")
+        |> select("Location", option: "Feed shed")
         |> fill_in("How much is there, in bag", with: "2")
         |> send_form("Record the count")
       end)
@@ -641,7 +641,7 @@ defmodule RescordWeb.InventoryPagesTest do
       |> open(context.item_path)
       |> within(record("I counted the stock"), fn form ->
         form
-        |> select("Place", option: "Feed shed")
+        |> select("Location", option: "Feed shed")
         |> fill_in("How much is there, in bag", with: "7")
         |> send_form("Record the count")
       end)
@@ -866,7 +866,7 @@ defmodule RescordWeb.InventoryPagesTest do
       |> refute_has(history(), text: "Nothing happened to the stock of this item yet.")
 
       # The forms that take stock out are there now, with the new lot.
-      assert value(session, record("Stock was used") |> field("From which lot and place")) ==
+      assert value(session, record("Stock was used") |> field("From which lot and location")) ==
                "Lot B-1, Feed shed: 10 bag"
 
       Inventory.use_stock!(
@@ -969,7 +969,7 @@ defmodule RescordWeb.InventoryPagesTest do
         |> send_form("Record the stock")
       end)
       |> assert_has(lot_row("A lot with no code"), text: "From Valley Feeds")
-      |> assert_has(lot_row("A lot with no code") |> item("No place in particular: 1 bag"))
+      |> assert_has(lot_row("A lot with no code") |> item("No location in particular: 1 bag"))
     end
   end
 
