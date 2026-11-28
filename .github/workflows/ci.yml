@@ -317,6 +317,20 @@ jobs:
           devenv shell -- bash -c 'cd platform &&
           mix test --only playwright --partitions 2'
 
+      # The traces of Playwright of a part that failed (issue 52, H7): a
+      # screenshot and the page at each step of each test. They hold only the
+      # made-up records of the fixtures, because a person who is signed in to
+      # GitHub can download an artifact of a public repository. Open one with
+      # `playwright show-trace <file>` in the devenv shell.
+      - name: Keep the traces of a failed part
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-part-${{ matrix.partition }}
+          path: platform/tmp/traces/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # The Nix package, and the NixOS test that starts a release with
   # PostgreSQL, migrates, and runs each command of the server (ADR 0044).
   nix:
