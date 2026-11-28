@@ -804,6 +804,9 @@ release (ADR 0047).
 - Ruby answers "how do I…?" and "who can…?" from short help texts that
   ship with Rescord, one for each area of the pages (`platform/priv/help`),
   and links the page.
+- On a wide screen, the page of Ruby shows the last conversations of the
+  member beside the open one, with a link to all of them. A phone does
+  not have the room, and keeps "Your conversations" behind its link.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.

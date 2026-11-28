@@ -3324,17 +3324,26 @@ meter {
     column-gap: 3rem;
   }
 
+  /* The conversations beside the open one are a plain column, not the
+     note of a page that needs somebody (main > aside, above). */
   main[data-ruby] > aside {
     position: sticky;
     inset-block-start: 1rem;
     display: block;
     grid-area: aside;
     align-self: start;
+    max-inline-size: none;
     max-block-size: calc(100dvh - 2rem);
+    margin-block: 0;
+    padding: 0;
     overflow-y: auto;
+    background: none;
+    border: none;
+    border-radius: 0;
   }
 
   main[data-ruby] > aside > h2 {
+    display: block;
     margin-block-start: 0;
     font-size: 0.8125rem;
     color: var(--muted);
