@@ -12,6 +12,7 @@ defmodule RescordWeb.InsightComponents do
   name, which is the link, and the question that it answers.
   """
   attr :organisation, :map, required: true
+  attr :money, :boolean, default: false, doc: "whether the person manages the expenses"
 
   def insights(assigns) do
     ~H"""
@@ -76,6 +77,15 @@ defmodule RescordWeb.InsightComponents do
         <small>
           When will we run out of each item? The days left of each item at the use of the last
           30 days.
+        </small>
+      </li>
+      <li :if={@money}>
+        <.link navigate={~p"/o/#{@organisation.short_name}/insights/spending"}>
+          Where the money goes
+        </.link>
+        <small>
+          Which categories and which residents take the spending? A box for each category, as
+          large as its share.
         </small>
       </li>
       <li>

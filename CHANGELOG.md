@@ -490,6 +490,13 @@ release (ADR 0047).
   a line at a half. Tables give the day by which a quarter, a half and
   three quarters of each way of arrival had left, and how the stays ended.
   Each member can open it.
+- The ninth insight, "Where the money goes" (issue 36, ADR 0126): for each
+  currency, a tree map of the expenses that are approved or paid back in
+  the last 3, 6, 12 or 24 months, a numbered box for each category as large
+  as its share, with a box inside it for each of its five residents with the
+  most. The words give the sum and the spending a resident a day, and tables
+  give each category and the ten residents with the most. Only a member
+  whose role manages the expenses can open it.
 - Sanity checks (issue 38, ADR 0114): a job runs checks of the data and of
   the server each hour, in transactions that cannot write, and keeps what
   each found: a level, a count and some ids, never a value of a row. A

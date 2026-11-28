@@ -306,6 +306,120 @@ defmodule RescordWeb.Chart do
     |> Enum.map(&{&1, day_x(&1, first, last)})
   end
 
+  @typedoc "A box of a tree map: its place and its size, in percent."
+  @type box :: %{id: term, x: float, y: float, width: float, height: float}
+
+  @doc """
+  A tree map (ADR 0126): a box for each value greater than zero, whose area
+  is its share of the sum, as near to a square as the method of Bruls,
+  Huizing and van Wijk ("squarified tree maps") makes it, the greatest
+  first, from the top left. The whole is `aspect` times as wide as it is
+  high, so that the boxes are near to squares when the chart has that
+  shape. `within` is a box of the whole, in percent, in which to place the
+  values, such as the box of a category for its parts; the boxes are in
+  percent of the whole all the same.
+
+      iex> values = [{:b, Decimal.new(1)}, {:a, Decimal.new(2)}, {:c, Decimal.new(1)}]
+      iex> RescordWeb.Chart.treemap(values, 2)
+      [
+        %{id: :a, x: 0.0, y: 0.0, width: 50.0, height: 100.0},
+        %{id: :b, x: 50.0, y: 0.0, width: 50.0, height: 50.0},
+        %{id: :c, x: 50.0, y: 50.0, width: 50.0, height: 50.0}
+      ]
+
+      iex> RescordWeb.Chart.treemap([{:a, Decimal.new(1)}, {:b, Decimal.new(1)}], 2, %{x: 50.0, y: 0.0, width: 50.0, height: 100.0})
+      [
+        %{id: :a, x: 50.0, y: 0.0, width: 50.0, height: 50.0},
+        %{id: :b, x: 50.0, y: 50.0, width: 50.0, height: 50.0}
+      ]
+
+      iex> RescordWeb.Chart.treemap([{:a, Decimal.new(0)}], 1)
+      []
+  """
+  @spec treemap([{term, Decimal.t()}], number, box | map) :: [box]
+  def treemap(values, aspect, within \\ %{x: 0.0, y: 0.0, width: 100.0, height: 100.0}) do
+    values =
+      values
+      |> Enum.filter(fn {_id, value} -> Decimal.gt?(value, 0) end)
+      |> Enum.sort_by(fn {_id, value} -> value end, {:desc, Decimal})
+
+    # The whole is `aspect` wide and 1 high, times 100: a box of the whole
+    # in these units has the shape that it shows.
+    width = within.width * aspect
+    height = within.height * 1.0
+
+    if values == [] or width <= 0 or height <= 0 do
+      []
+    else
+      sum = values |> Enum.map(fn {_id, value} -> Decimal.to_float(value) end) |> Enum.sum()
+      area = width * height
+
+      values
+      |> Enum.map(fn {id, value} -> {id, Decimal.to_float(value) / sum * area} end)
+      |> squarify([], {within.x * aspect, within.y * 1.0, width, height})
+      |> Enum.map(fn {id, {x, y, w, h}} ->
+        %{
+          id: id,
+          x: Float.round(x / aspect, 2),
+          y: Float.round(y, 2),
+          width: Float.round(w / aspect, 2),
+          height: Float.round(h, 2)
+        }
+      end)
+    end
+  end
+
+  # Add each value to the row along the shorter side while the worst shape
+  # of the row gets no worse; then lay the row out, and go on in the rest.
+  defp squarify([], [], _rect), do: []
+  defp squarify([], row, rect), do: row |> lay_row(rect) |> elem(0)
+
+  defp squarify([next | rest] = values, row, {_x, _y, width, height} = rect) do
+    side = min(width, height)
+
+    if row == [] or worst([next | row], side) <= worst(row, side) do
+      squarify(rest, row ++ [next], rect)
+    else
+      {placed, left} = lay_row(row, rect)
+      placed ++ squarify(values, [], left)
+    end
+  end
+
+  # The worst ratio of the sides of a box of a row along a side.
+  defp worst(row, side) do
+    areas = Enum.map(row, &elem(&1, 1))
+    sum = Enum.sum(areas)
+
+    max(
+      side * side * Enum.max(areas) / (sum * sum),
+      sum * sum / (side * side * Enum.min(areas))
+    )
+  end
+
+  defp lay_row(row, {x, y, width, height}) do
+    sum = row |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+    if width >= height do
+      across = sum / height
+
+      {placed, _y} =
+        Enum.map_reduce(row, y, fn {id, area}, top ->
+          {{id, {x, top, across, area / across}}, top + area / across}
+        end)
+
+      {placed, {x + across, y, width - across, height}}
+    else
+      down = sum / width
+
+      {placed, _x} =
+        Enum.map_reduce(row, x, fn {id, area}, left ->
+          {{id, {left, y, area / down, down}}, left + area / down}
+        end)
+
+      {placed, {x, y + down, width, height - down}}
+    end
+  end
+
   @doc "The place of an instant from left to right, as a percentage."
   @spec x(DateTime.t(), Scale.t()) :: float
   def x(%DateTime{} = at, %Scale{from: from, to: to}) do

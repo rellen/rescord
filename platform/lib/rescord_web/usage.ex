@@ -60,6 +60,7 @@ defmodule RescordWeb.Usage do
     RescordWeb.MedicationInsightsLive => :reports,
     RescordWeb.StockInsightsLive => :reports,
     RescordWeb.LengthsInsightsLive => :reports,
+    RescordWeb.SpendingInsightsLive => :reports,
     RescordWeb.TransfersLive => :transfers,
     RescordWeb.PartnersLive => :transfers,
     RescordWeb.ExportLive => :export,

@@ -557,4 +557,67 @@ defmodule RescordWeb.InsightPagesTest do
       |> assert_has(main(), text: "No resident has arrived yet.")
     end
   end
+
+  describe "where the money goes (ADR 0126)" do
+    test "is not for a member who does not manage the expenses", context do
+      context.conn
+      |> visit(context.reports)
+      |> refute_has(link("Where the money goes"))
+      |> visit(~p"/o/#{context.organisation.short_name}/insights/spending")
+      |> assert_has(main(), text: "Only a member whose role manages the expenses")
+      |> refute_has(table(~r/of each category/))
+    end
+
+    test "has a box for each category, and the tables", context do
+      admin = [actor: context.administrator, tenant: context.organisation]
+
+      bun =
+        resident!(context.lists, admin, %{name: "Bun", arrived_on: Date.add(context.today, -9)})
+
+      spend = fn amount, category, resident_id ->
+        %{
+          paid_by: :organisation,
+          amount: amount,
+          incurred_on: context.today,
+          payee: "Northside Vet Clinic",
+          description: "Care",
+          category_id: Map.fetch!(context.lists.expense_category, category),
+          resident_id: resident_id
+        }
+        |> Rescord.Expenses.submit_expense!(admin)
+      end
+
+      for {amount, category, resident_id} <- [
+            {"200.00", :veterinary, bun.id},
+            {"100.00", :veterinary, nil},
+            {"100.00", :feed, nil}
+          ] do
+        amount |> spend.(category, resident_id) |> Rescord.Expenses.approve_expense!(admin)
+      end
+
+      # An expense that waits for a decision is not spent.
+      spend.("999.00", :transport, nil)
+
+      build_conn()
+      |> sign_in(context.administrator)
+      |> visit(context.reports)
+      |> click_link("Where the money goes")
+      |> assert_has(heading("Where the money goes", level: 1))
+      |> assert_has(region("Spending in AUD") |> figure(~r/\$400.00 spent in 3 expenses/))
+      |> assert_has(region("Spending in AUD"),
+        text:
+          "Veterinary took the most, 75%. Over 10 days of residents in care, that is about \$40.00 a resident a day."
+      )
+      |> assert_has(table(~r/of each category/) |> row(~r/^1. Veterinary/),
+        text: "1. Veterinary \$300.00 75% 2 \$200.00 \$100.00"
+      )
+      |> assert_has(table(~r/of each category/) |> row(~r/^2. Feed/),
+        text: "2. Feed \$100.00 25% 1 None \$100.00"
+      )
+      |> refute_has(table(~r/of each category/) |> row(~r/Transport/))
+      |> assert_has(table(~r/with the most spending/) |> row(~r/^Bun/), text: "Bun \$200.00 50%")
+      |> select("Time", option: "The last 3 months")
+      |> assert_has(region("Spending in AUD"))
+    end
+  end
 end
