@@ -31,7 +31,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The NixOS test runs a virtual machine, which is slow without KVM.
       - name: Let the runner use KVM
@@ -41,7 +43,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
@@ -54,7 +56,7 @@ jobs:
       # they are in the closure of the units of that machine. A commit that
       # changes no file of the package (only tests, say) then needs no
       # build at all.
-      - uses: cachix/cachix-action@v17
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: rescord
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}

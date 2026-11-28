@@ -148,6 +148,17 @@ for Rescord.
 - After a change to a workflow, such as a new version of an action, run
   Release with `dry_run`: it builds and checks each part, and publishes
   nothing.
+- **Each action is pinned to a full commit**, with its version as a
+  comment: `actions/checkout@<40 hex> # v7.0.1` (issue 52). Read the commit
+  of a tag with `git ls-remote --tags https://github.com/<owner>/<repo>`,
+  and take the commit of the tag (`^{}`) when the tag is annotated.
+  Dependabot updates the commit and the comment. Each checkout has
+  `persist-credentials: false`, a job has only the permissions that it
+  needs, and a called workflow gets each secret by name, never `inherit`.
+  Before a push that changes `.github/`, run
+  `nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck nixpkgs#zizmor -c sh -c 'actionlint && zizmor --offline .github'`.
+  CI runs zizmor with its online audits too. `.github/zizmor.yml` holds each
+  rule that it leaves out, with its reason.
 
 ## Migrations and upgrades
 

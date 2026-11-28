@@ -31,10 +31,7 @@ on:
         type: boolean
         default: false
 
-# The token of the run starts `ci.yml`: an event of workflow_dispatch from
-# this token does start a workflow, which other events from it do not.
 permissions:
-  actions: write
   contents: read
 
 concurrency:
@@ -46,8 +43,15 @@ jobs:
     name: Start CI if main has waited for a result
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # The token of the run starts `ci.yml`: an event of workflow_dispatch from
+    # this token does start a workflow, which other events from it do not.
+    permissions:
+      actions: write
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show that the rule decides each case
         run: scripts/ci-catch-up.sh --self-test
