@@ -5,7 +5,8 @@
 //   - A form in a <details>: when a person opens it from its summary, the
 //     focus goes to its first field, so they type at once. A <details>
 //     that LiveView opens again after a patch (ADR 0031) keeps the focus
-//     where it is: only a toggle while its summary has the focus counts.
+//     where it is: only a toggle while its summary has the focus counts. A
+//     field with `data-start` comes before the first one.
 //   - Ctrl or Cmd with Enter in a text area sends its form, as Enter does in
 //     a field of one line. The form of Ruby sends on Enter alone (ADR 0069).
 
@@ -30,7 +31,10 @@ export function listen(target: Document = document): void {
       if (!summary || target.activeElement !== summary) return
 
       const form = Array.from(details.querySelectorAll("form")).find((form) => form.closest("details") === details)
-      const field = form && Array.from(form.querySelectorAll<HTMLElement>(FIELDS)).find(shows)
+      // A form names the field where the work starts with `data-start`, such
+      // as the first value of the form of a group (issue 39).
+      const fields = form ? Array.from(form.querySelectorAll<HTMLElement>(FIELDS)).filter(shows) : []
+      const field = fields.find((field) => field.hasAttribute("data-start")) ?? fields[0]
       field?.focus()
     },
     true

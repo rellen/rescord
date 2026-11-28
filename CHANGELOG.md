@@ -430,6 +430,14 @@ release (ADR 0047).
   empty by default, and the page counts the members who have used it,
   with no name and no cost of a person. The run after a member confirms a
   proposal is never refused for it.
+- The page of the measurements of a group has a form "Record for the group":
+  one kind, one unit and one time, and a value and a note for each member
+  in care, saved together or not at all (ADR 0127, issue 39). The form opens
+  on the first value, and opens again after a save with the same kind and
+  unit. Weighing a litter of four takes about 20 keys and no page change.
+- The tasks of a day have a checkbox on each due task, and two buttons:
+  "Mark the chosen done" and "Take the chosen" (ADR 0127, issue 39). Each
+  checkbox says which task it chooses.
 - An administrator can give a kind of measurement with a standard unit a
   range, on the page Lists, under "Measure kind": the lowest and the
   highest value, in the standard unit (ADR 0117, issue 41). A measurement

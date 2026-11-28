@@ -82,11 +82,18 @@ defmodule RescordWeb.TaskComponents do
   attr :role, :atom, required: true
   attr :now, :any, required: true
 
+  attr :can_choose?, :boolean,
+    default: false,
+    doc: "the person can mark several tasks done, or take them, at once (issue 39)"
+
   @doc """
   The tasks of a day, as a collection of Cinder (ADR 0097): a search on the
   title, filters on the state, the kind and the person, and pages. Each row
   has what a member can do with the task. On the page of today, the tasks
   of earlier days that are still due come first, each with its day.
+
+  A person who can complete or take a task chooses open tasks with the
+  checkbox of each row, and marks them done or takes them with one press.
   """
   def tasks(assigns) do
     ~H"""
@@ -103,7 +110,24 @@ defmodule RescordWeb.TaskComponents do
         url_state={@url_state}
         page_size={[default: 50, options: [50, 100, 200]]}
         search={[label: "Search", placeholder: "A word of the title"]}
+        selectable={if @can_choose?, do: &(&1.state == :due), else: false}
+        click={fn _task -> nil end}
       >
+        <:bulk_action
+          :if={Tasks.role_can?(@role, :complete)}
+          action={&Tasks.complete_chosen/2}
+          label="Mark the chosen done ({count})"
+          on_success={:chosen_done}
+          on_error={:chosen_refused}
+        />
+        <:bulk_action
+          :if={Tasks.role_can?(@role, :take)}
+          action={&Tasks.take_chosen/2}
+          label="Take the chosen ({count})"
+          variant={:secondary}
+          on_success={:chosen_taken}
+          on_error={:chosen_refused}
+        />
         <:filter
           field="who"
           type="select"

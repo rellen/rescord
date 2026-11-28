@@ -862,6 +862,61 @@ defmodule Rescord.Journal do
     end
   end
 
+  @doc """
+  Records one kind of measurement for several residents at once, in one
+  transaction: the weights of a litter (issue 39). `shared` has the
+  `measure_kind_id`, the `unit_id` and the `happened_at` of each row, and
+  each row has a `resident_id`, a `value` and a `note`.
+
+  Each row is a journal entry that `write_entry/2` writes, so the policies,
+  the paper trail and the checks are those of one measurement. All the
+  entries have one correlation id (ADR 0101). A refused row writes nothing,
+  and the error says which resident it was: `{:error, {resident_id, error}}`.
+  """
+  @spec record_measurements(map, [map], keyword) ::
+          {:ok, [Ash.Resource.record()]} | {:error, {String.t(), term} | term}
+  def record_measurements(shared, rows, opts \\ []) when is_map(shared) and is_list(rows) do
+    opts = Rescord.Correlation.start(opts)
+    shared = Map.take(shared, [:measure_kind_id, :unit_id, :happened_at])
+
+    Ash.transact(
+      [JournalEntry, Rescord.Journal.Measurement],
+      fn ->
+        Enum.reduce_while(rows, {:ok, []}, fn row, {:ok, entries} ->
+          facts =
+            shared
+            |> Map.merge(Map.take(row, [:resident_id, :value, :note]))
+            |> Map.put(:kind, :measurement)
+
+          # The row says which resident a refusal is about, and the
+          # transaction rolls back after it.
+          case write_entry(facts, Keyword.put(opts, :rollback_on_error?, false)) do
+            {:ok, entry} ->
+              {:cont, {:ok, [entry | entries]}}
+
+            # Ash.transact gives back an Ash error, so the error names its
+            # resident in its path.
+            {:error, error} ->
+              {:halt,
+               {:error,
+                Ash.Error.set_path(Ash.Error.to_ash_error(error), [:rows, row.resident_id])}}
+          end
+        end)
+      end,
+      tenant: opts[:tenant]
+    )
+    |> case do
+      {:ok, {:ok, entries}} -> {:ok, Enum.reverse(entries)}
+      {:error, error} -> {:error, {resident_of(error), error}}
+    end
+  end
+
+  defp resident_of(%{errors: errors}) when is_list(errors),
+    do: Enum.find_value(errors, &resident_of/1)
+
+  defp resident_of(%{path: [:rows, resident_id | _]}), do: resident_id
+  defp resident_of(_error), do: nil
+
   defp attach_each(entry, files, opts) do
     Enum.reduce_while(files, :ok, fn {name, bytes}, :ok ->
       case attach_file(%{entry_id: entry.id, name: name, content: bytes}, opts) do

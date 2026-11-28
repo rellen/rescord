@@ -518,4 +518,52 @@ defmodule Rescord.Tasks do
   """
   @spec role_can?(atom | nil, atom) :: boolean
   def role_can?(role, action), do: Rescord.Accounts.granted?(role, Task, action)
+
+  @doc """
+  Marks done each task of `query` that is still due (issue 39): the tasks
+  that a person chose in a list, as a collection of Cinder gives them. Each
+  task is done with its own action, as the Done button does, in one
+  transaction with one correlation id (ADR 0101): a refused task completes
+  none. A chosen task that is no longer due is left as it is. Returns the
+  number of tasks that it completed.
+  """
+  @spec complete_chosen(Ash.Query.t(), keyword) :: {:ok, non_neg_integer} | {:error, term}
+  def complete_chosen(query, opts \\ []),
+    do: each_chosen(query, opts, &(&1.state == :due), &complete_task(&1, %{}, &2))
+
+  @doc """
+  Takes each task of `query` that is still due and that the actor does not
+  have yet, as `complete_chosen/2` completes them.
+  """
+  @spec take_chosen(Ash.Query.t(), keyword) :: {:ok, non_neg_integer} | {:error, term}
+  def take_chosen(query, opts \\ []) do
+    user_id = opts[:actor] && opts[:actor].id
+    each_chosen(query, opts, &(&1.state == :due and user_id not in &1.assignee_ids), &take_task/2)
+  end
+
+  # A collection of Cinder passes its own options too, such as `bulk_options`.
+  defp each_chosen(query, opts, wanted?, action) do
+    opts = opts |> Keyword.take([:actor, :tenant, :context]) |> Rescord.Correlation.start()
+
+    with {:ok, tasks} <- Ash.read(query, Keyword.take(opts, [:actor, :tenant])) do
+      Ash.transact(
+        Task,
+        fn ->
+          tasks
+          |> Enum.filter(wanted?)
+          |> Enum.reduce_while({:ok, 0}, fn task, {:ok, count} ->
+            case action.(task, opts) do
+              {:ok, _task} -> {:cont, {:ok, count + 1}}
+              {:error, error} -> {:halt, {:error, error}}
+            end
+          end)
+        end,
+        tenant: opts[:tenant]
+      )
+      |> case do
+        {:ok, {:ok, count}} -> {:ok, count}
+        {:error, error} -> {:error, error}
+      end
+    end
+  end
 end

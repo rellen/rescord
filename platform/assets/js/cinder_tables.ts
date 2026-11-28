@@ -35,6 +35,8 @@
 //   - a table has the name of its section, or of the page;
 //   - a collection says that it loads (`aria-busy`), and a status region
 //     says the new count after a filter, a search or a change of page.
+//   - the checkbox that chooses a row (issue 39) says which row it is, from
+//     the first link of the row, and the one in the header chooses all.
 //
 // `RescordWeb.CinderTest` holds the selectors and the two icon classes below
 // to the markup that Cinder renders.
@@ -199,7 +201,22 @@ function region(): HTMLElement {
   return made;
 }
 
+// Cinder draws the checkboxes of the rows with no name.
+const CHOOSE = 'input[data-key="selection_checkbox_class"]';
+
+function nameChoice(box: Element): void {
+  if (box.closest("thead")) {
+    box.setAttribute("aria-label", "Choose all on this page");
+    return;
+  }
+
+  const row = box.closest("[data-item-id]");
+  const title = words(row?.querySelector("a") ?? null) || words(row?.querySelector("td:nth-child(2)") ?? null);
+  box.setAttribute("aria-label", title ? `Choose ${title}` : "Choose this row");
+}
+
 function markCollection(collection: Element): void {
+  collection.querySelectorAll(CHOOSE).forEach(nameChoice);
   collection.querySelectorAll("button[title]").forEach(nameButton);
   collection.querySelectorAll("table").forEach(nameTable);
 

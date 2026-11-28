@@ -393,6 +393,32 @@ defmodule Rescord.Residents do
   @resident_summary [resident: [:name]]
 
   @doc """
+  The ids of `ids` whose residents are in care now (ADR 0025): the ones
+  that a person can weigh. A resident that is expected, away or has left
+  is not one of them.
+  """
+  @spec in_care([String.t()], keyword) :: {:ok, MapSet.t(String.t())} | {:error, term}
+  def in_care(ids, opts \\ []) when is_list(ids) do
+    Rescord.Residents.Resident
+    |> Ash.Query.filter(id in ^ids)
+    |> Ash.Query.load(:status)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, residents} ->
+        {:ok,
+         for(
+           resident <- residents,
+           resident.status == :in_care,
+           into: MapSet.new(),
+           do: resident.id
+         )}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  @doc """
   One group with its kind, its members, and `words`: how its members are
   related. The words are those of a member when the group has a
   description, and in each other case the ones that Rescord calculates.
