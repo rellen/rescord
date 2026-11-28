@@ -35,7 +35,10 @@ defmodule RescordWeb.RubyChatComponents do
         can read what you ask Ruby.
       </p>
       <p>
-        <small>Ruby is a computer program, and it can be wrong. It gives no veterinary advice.</small>
+        <small>
+          Ruby is a computer program, and it can be wrong. It gives no veterinary advice.
+          <.link navigate={~p"/o/#{@organisation.short_name}/ruby/how-it-works"}>How Ruby works</.link>
+        </small>
       </p>
 
       <h2 :if={@asks != []} id="ruby-asks-title">Things to ask</h2>

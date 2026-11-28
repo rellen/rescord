@@ -6,8 +6,8 @@ defmodule Mix.Tasks.Rescord.Ruby.Eval do
   answer by code, and prints a table (`Rescord.Ruby.Eval`).
 
   **It asks a real provider, and costs money.** Only a person starts it:
-  it is in no test and in no workflow of a push. Twenty cases with three
-  runs of each are sixty replies.
+  it is in no test and in no workflow of a push. Each case runs three
+  times by default, so a run is three replies for each case of the set.
 
   It plants a rescue with made-up records in the database of this
   environment (`Rescord.Ruby.Eval.Seed`), and sends the provider those

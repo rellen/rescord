@@ -842,6 +842,13 @@ release (ADR 0047).
 - On a wide screen, the page of Ruby shows the last conversations of the
   member beside the open one, with a link to all of them. A phone does
   not have the room, and keeps "Your conversations" behind its link.
+- A page "How Ruby works" (`/o/<organisation>/ruby/how-it-works`), which
+  the start of Ruby links to, tells a member in plain words what Ruby
+  does, where their questions go (the place that the administrator agreed
+  to), what Rescord keeps and for how long, and how Ruby is turned off.
+  The section "The assistant, Ruby" of `docs/self-hosting.md` now has the
+  steps for each service, what goes to the service, the cost, the limits,
+  words for the privacy notice of a rescue, and how to turn Ruby off.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.
