@@ -5,7 +5,7 @@ defmodule Rescord.Transfers.Workers.FailStoppedCopies do
   (`config/config.exs`).
   """
 
-  require Logger
+  require Rescord.Log
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
@@ -16,7 +16,12 @@ defmodule Rescord.Transfers.Workers.FailStoppedCopies do
         :ok
 
       {:ok, count} ->
-        Logger.warning("Transfers whose copy stopped and did not start again: #{count}")
+        Rescord.Log.failure(
+          :warning,
+          "Transfers whose copy stopped and did not start again: #{count}",
+          :stopped
+        )
+
         :ok
 
       {:error, error} ->

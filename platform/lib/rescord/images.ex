@@ -32,6 +32,8 @@ defmodule Rescord.Images do
   before the metadata goes, as a suggestion for the date of the photo.
   """
 
+  require Rescord.Log
+
   alias Rescord.Images.Limit
   alias Rescord.Storage.Errors.RefusedFile
   alias Vix.Vips.Image, as: Vimage
@@ -159,8 +161,18 @@ defmodule Rescord.Images do
          taken_at: taken_at(image)
        }}
     else
-      {:error, %RefusedFile{} = error} -> {:error, error}
-      {:error, _reason} -> refused(:unreadable)
+      {:error, %RefusedFile{} = error} ->
+        {:error, error}
+
+      # libvips did not open the bytes: a file that is not what it says.
+      {:error, {:open, _reason}} ->
+        refused(:unreadable)
+
+      # libvips opened the photo and then failed: a fault of the server,
+      # though the person sees the same words.
+      {:error, reason} ->
+        Rescord.Log.failure(:warning, "libvips failed on a photo that it opened", reason)
+        refused(:unreadable)
     end
   end
 
@@ -207,8 +219,15 @@ defmodule Rescord.Images do
 
   # libvips reads the header first, and the pixels only when an operation
   # needs them. An animated GIF opens with each of its frames.
-  defp open(bytes, "image/gif"), do: Image.from_binary(bytes, pages: :all, fail_on: :error)
-  defp open(bytes, _type), do: Image.from_binary(bytes, fail_on: :error)
+  # A failure to open is tagged, so `prepare/2` can tell it from a fault of
+  # libvips later on.
+  defp open(bytes, "image/gif"),
+    do: bytes |> Image.from_binary(pages: :all, fail_on: :error) |> opened()
+
+  defp open(bytes, _type), do: bytes |> Image.from_binary(fail_on: :error) |> opened()
+
+  defp opened({:error, reason}), do: {:error, {:open, reason}}
+  defp opened(ok), do: ok
 
   defp within_limit(image) do
     if Image.width(image) * Image.height(image) > @max_pixels,

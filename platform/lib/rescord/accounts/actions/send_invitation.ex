@@ -17,7 +17,7 @@ defmodule Rescord.Accounts.Actions.SendInvitation do
   use Ash.Resource.Actions.Implementation
 
   require Ash.Query
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Accounts.Errors.InvitationNotSent
   alias Rescord.Accounts.{Member, Organisation}
@@ -58,7 +58,7 @@ defmodule Rescord.Accounts.Actions.SendInvitation do
 
   # The log names the kind of the fault, and never the address.
   defp fault(reason) do
-    Logger.warning("The email of an invitation failed: #{Rescord.Log.reason(reason)}")
+    Rescord.Log.failure(:warning, "The email of an invitation failed", reason)
     {:error, InvitationNotSent.exception()}
   end
 

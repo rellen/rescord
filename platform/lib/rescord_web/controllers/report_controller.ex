@@ -181,7 +181,7 @@ defmodule RescordWeb.ReportController do
         raise error
 
       :fault ->
-        raise "A report failed: #{inspect(error)}"
+        raise "A report failed: #{Rescord.Log.reason(error)}"
     end
   end
 

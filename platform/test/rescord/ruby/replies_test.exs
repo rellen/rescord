@@ -459,8 +459,10 @@ defmodule Rescord.Ruby.RepliesTest do
       {:ok, reader} = Accounts.define_role(%{name: "Reader", powers: []}, context.admin)
       {:ok, _member} = Accounts.set_member_role(context.ana_member, reader.id, context.admin)
 
+      # Not a fault: the line is at the level info, under the level of the
+      # tests, and no warning or error says that the reply failed.
       log = capture_log(fn -> work!() end)
-      assert log =~ "Ruby: a reply failed (unknown)"
+      refute log =~ "a reply failed"
 
       # Ana reads her conversations no more. The row says what happened.
       assert [_said, %{state: :failed, reason: :unknown, text: ""}] =
@@ -489,7 +491,7 @@ defmodule Rescord.Ruby.RepliesTest do
       secrets!(String.duplicate("another secret ", 5))
 
       log = capture_log(fn -> work!() end)
-      assert log =~ "[error] Ruby: a reply failed (key_refused)"
+      assert log =~ "[error] Ruby: a reply failed: :key_refused"
 
       assert %{state: :failed, reason: :key_refused} = reply_of(context, conversation)
       assert ScriptedModel.requests() == []
@@ -521,7 +523,7 @@ defmodule Rescord.Ruby.RepliesTest do
       {conversation, _message} = ask!(context)
 
       log = capture_log(fn -> work!() end)
-      assert log =~ "[warning] Ruby: a reply failed (provider_down)"
+      assert log =~ "[warning] Ruby: a reply failed: :provider_down"
 
       assert %{state: :failed, reason: :provider_down} = reply_of(context, conversation)
     end
@@ -540,7 +542,7 @@ defmodule Rescord.Ruby.RepliesTest do
       {conversation, _message} = ask!(context, "Who is #{@marker}?")
 
       log = capture_log(fn -> assert %{success: 1} = work!() end)
-      assert log =~ "[warning] Ruby: a reply failed (provider_busy)"
+      assert log =~ "[warning] Ruby: a reply failed: :provider_busy"
       refute log =~ @marker
 
       assert %{state: :failed, reason: :provider_busy, text: ""} = reply_of(context, conversation)
@@ -667,7 +669,7 @@ defmodule Rescord.Ruby.RepliesTest do
         assert Ash.load!(reply, [], authorize?: false).cost_microdollars == 0
 
         # The line says the reason. No line holds a word of the question.
-        assert log =~ "[#{unquote(level)}] Ruby: a reply failed (#{unquote(reason)})"
+        assert log =~ "[#{unquote(level)}] Ruby: a reply failed: :#{unquote(reason)}"
         refute log =~ @marker
       end
     end
@@ -691,7 +693,7 @@ defmodule Rescord.Ruby.RepliesTest do
       log = capture_log(fn -> work!() end)
 
       assert %{state: :failed, reason: :provider_down} = reply_of(context, conversation)
-      assert log =~ "Ruby: a reply failed (provider_down)"
+      assert log =~ "Ruby: a reply failed: :provider_down"
       refute log =~ @marker
     end
 

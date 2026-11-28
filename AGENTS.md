@@ -746,6 +746,14 @@ hand (ADR 0073). Read it before you write a migration. In short:
     `Exception`. Write `Rescord.Log.reason(error)` for a failure, and
     `Rescord.Log.shape(value)` for any other value.
     `Rescord.LogRulesTest` fails for the opposite.
+  - **A warning or an error is a fault** (ADR 0125, issue 42): write it
+    with `Rescord.Log.failure(level, words, error)` after
+    `require Rescord.Log`, never with `Logger.warning/1` or
+    `Logger.error/1`. The words say what failed and may hold an id or a
+    count; the error is the exception, the atom or the tagged tuple that
+    failed. Each reporter of faults gets it. A failure that a page turns
+    into words for the person still gets its line when the cause is the
+    server, not the person.
   - `error` is for work that Rescord lost, or a thing that needs the
     operator. `warning` is for a thing that failed while Rescord goes on
     or tries again. `info` is for what an operator wants on a normal day.

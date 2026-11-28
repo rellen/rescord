@@ -367,7 +367,7 @@ defmodule Rescord.Ruby.UsageTest do
       {conversation, _message} = ask!(context)
 
       log = capture_log(fn -> work!() end)
-      assert log =~ "Ruby: a reply failed (too_long)"
+      assert log =~ "Ruby: a reply failed: :too_long"
 
       assert %{state: :failed, reason: :too_long} = reply = reply_of(context, conversation)
       assert [_one_request] = ScriptedModel.requests()

@@ -11,7 +11,7 @@ defmodule Rescord.Tasks.Workers.GenerateTasks do
   reach, goes to the log and does not stop the others.
   """
 
-  require Logger
+  require Rescord.Log
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
@@ -28,9 +28,11 @@ defmodule Rescord.Tasks.Workers.GenerateTasks do
     Rescord.Tasks.generate(organisation)
   rescue
     error ->
-      Logger.error(
-        "The routines of the organisation #{organisation.id} got no tasks: " <>
-          Rescord.Log.reason(error)
+      Rescord.Log.failure(
+        :error,
+        "The routines of the organisation #{organisation.id} got no tasks",
+        error,
+        stacktrace: __STACKTRACE__
       )
   end
 end

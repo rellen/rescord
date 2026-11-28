@@ -41,7 +41,7 @@ defmodule Rescord.Export do
     # A page that sends one table as a file writes it with the same CSV.
     exports: [CSV]
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Accounts
   alias Rescord.Accounts.{Member, Organisation, Role}
@@ -218,9 +218,7 @@ defmodule Rescord.Export do
         {:error, error} ->
           # The message of an error can hold a value of a record, so the page
           # gets the name of the file, and the log gets the kind of the error.
-          Logger.error(
-            "The export could not read #{file(resource)}: #{Rescord.Log.reason(error)}"
-          )
+          Rescord.Log.failure(:error, "The export could not read #{file(resource)}", error)
 
           {:halt, {:error, Unreadable.exception(file: file(resource))}}
       end

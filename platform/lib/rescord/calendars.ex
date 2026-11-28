@@ -31,6 +31,8 @@ defmodule Rescord.Calendars do
   `Rescord.Calendars.ICalendar` writes the text of a calendar.
   """
 
+  require Rescord.Log
+
   use Ash.Domain,
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
@@ -176,7 +178,14 @@ defmodule Rescord.Calendars do
          true <- Ash.can?({Feed, :subscribe}, user, tenant: organisation) do
       {:ok, mark(feed, now, internal), user, organisation}
     else
-      _no_feed -> :error
+      # A database that fails is not a feed that is not there, though the
+      # calendar gets the same answer.
+      {:error, %{class: class} = error} when class in [:unknown, :framework] ->
+        Rescord.Log.failure(:warning, "A calendar feed could not be read", error)
+        :error
+
+      _no_feed ->
+        :error
     end
   end
 
@@ -189,9 +198,13 @@ defmodule Rescord.Calendars do
       |> Ash.Changeset.for_update(:mark, %{at: now}, internal)
       |> Ash.update()
       |> case do
-        {:ok, marked} -> marked
+        {:ok, marked} ->
+          marked
+
         # The mark is a note for a person. A fault in it stops no feed.
-        {:error, _error} -> feed
+        {:error, error} ->
+          Rescord.Log.failure(:warning, "The read of a calendar feed was not noted", error)
+          feed
       end
     else
       feed

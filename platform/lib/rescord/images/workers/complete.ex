@@ -46,7 +46,7 @@ defmodule Rescord.Images.Workers.Complete do
 
   import Ecto.Query
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.{Images, Repo, Storage}
   alias Rescord.Storage.Errors.RefusedFile
@@ -69,9 +69,11 @@ defmodule Rescord.Images.Workers.Complete do
 
       {:ok, skipped} ->
         if skipped > 0 do
-          Logger.warning(
+          Rescord.Log.failure(
+            :warning,
             "Photos that Rescord could not complete in the organisation #{organisation_id}: " <>
-              "#{skipped}. The job tries them again at its next hourly start."
+              "#{skipped}. The job tries them again at its next hourly start",
+            :not_completed
           )
         end
 

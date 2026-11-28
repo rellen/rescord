@@ -20,7 +20,7 @@ defmodule Rescord.Log.Jobs do
   (`Oban.Telemetry.attach_default_logger/1`), which writes them.
   """
 
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Log
 
@@ -51,42 +51,60 @@ defmodule Rescord.Log.Jobs do
   end
 
   def handle([:oban, :job, :exception], _measurements, %{job: job} = meta, _config) do
-    reason = Log.reason(meta[:reason])
-    trace = trace(meta[:stacktrace])
     tries = "try #{job.attempt} of #{job.max_attempts}"
+    options = [stacktrace: stack(meta[:stacktrace]), site: job.worker]
 
     case meta[:state] do
       :discard ->
-        Logger.error(
-          "The job #{job.id} of #{job.worker} failed on #{tries}, the last one: #{reason}#{trace}"
+        Log.failure(
+          :error,
+          "The job #{job.id} of #{job.worker} failed on #{tries}, the last one",
+          failure(meta[:reason]),
+          options
         )
 
       _again ->
-        Logger.warning(
-          "The job #{job.id} of #{job.worker} failed on #{tries}, and runs again later: " <>
-            "#{reason}#{trace}"
+        Log.failure(
+          :warning,
+          "The job #{job.id} of #{job.worker} failed on #{tries}, and runs again later",
+          failure(meta[:reason]),
+          options
         )
     end
   end
 
   def handle([:oban, :job, :stop], _measurements, %{job: job, state: state} = meta, _config)
       when state in [:cancelled, :discard] do
-    reason = Log.reason(meta[:result])
-    Logger.warning("The job #{job.id} of #{job.worker} stopped as #{state}: #{reason}")
+    Log.failure(
+      :warning,
+      "The job #{job.id} of #{job.worker} stopped as #{state}",
+      meta[:result],
+      site: job.worker
+    )
   end
 
   def handle([:oban, :job, :stop], _measurements, _meta, _config), do: :ok
 
   def handle([:oban, :plugin, :exception], _measurements, meta, _config) do
     plugin = Shoddy.Terms.shape(meta[:plugin])
-    reason = Log.reason(meta[:reason] || meta[:error])
-    Logger.error("The plugin #{plugin} of Oban failed: #{reason}#{trace(meta[:stacktrace])}")
+
+    Log.failure(:error, "The plugin #{plugin} of Oban failed", meta[:reason] || meta[:error],
+      stacktrace: stack(meta[:stacktrace]),
+      site: plugin
+    )
   end
 
   # The tenant of a job of an organisation is the name of its schema.
   defp organisation(%{"tenant" => "org_" <> id}), do: [organisation: id]
   defp organisation(_arguments), do: []
 
-  defp trace([_ | _] = frames), do: "\n" <> Log.stacktrace(frames)
-  defp trace(_none), do: ""
+  # A job that returns `{:error, reason}` fails with `Oban.PerformError`, whose
+  # message is the inspected reason. Its field `reason` holds the tuple that
+  # the job returned, and the reason in it is what failed.
+  defp failure(%Oban.PerformError{reason: {_tag, reason}}), do: reason
+  defp failure(%Oban.PerformError{reason: reason}), do: reason
+  defp failure(reason), do: reason
+
+  defp stack([_ | _] = frames), do: frames
+  defp stack(_none), do: []
 end

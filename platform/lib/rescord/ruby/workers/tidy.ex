@@ -27,7 +27,7 @@ defmodule Rescord.Ruby.Workers.Tidy do
   use Oban.Worker, queue: :default, max_attempts: 3
 
   require Ash.Query
-  require Logger
+  require Rescord.Log
 
   alias Rescord.Accounts
   alias Rescord.Ruby
@@ -83,9 +83,11 @@ defmodule Rescord.Ruby.Workers.Tidy do
     }
   rescue
     error ->
-      Logger.error(
-        "The conversations of Ruby of the organisation #{organisation.id} were not tidied: " <>
-          Rescord.Log.reason(error)
+      Rescord.Log.failure(
+        :error,
+        "The conversations of Ruby of the organisation #{organisation.id} were not tidied",
+        error,
+        stacktrace: __STACKTRACE__
       )
 
       :error

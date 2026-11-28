@@ -13,6 +13,8 @@ defmodule Rescord.Storage.Upload do
   `put/3` puts the file and its thumbnail in the store.
   """
 
+  require Rescord.Log
+
   alias Rescord.{Images, Storage}
   alias Rescord.Storage.Errors.RefusedFile
 
@@ -77,8 +79,15 @@ defmodule Rescord.Storage.Upload do
           :ok | {:error, term}
   def put(key, thumbnail_key, files, display_key \\ nil) do
     with :ok <- Storage.put(key, files.bytes, files.content_type),
-         :ok <- put_webp(thumbnail_key, files.thumbnail) do
-      put_webp(display_key, files[:display])
+         :ok <- put_webp(thumbnail_key, files.thumbnail),
+         :ok <- put_webp(display_key, files[:display]) do
+      :ok
+    else
+      # The person sees that the file did not reach the store; the operator
+      # sees why.
+      {:error, reason} = error ->
+        Rescord.Log.failure(:warning, "A file did not reach the store", reason)
+        error
     end
   end
 

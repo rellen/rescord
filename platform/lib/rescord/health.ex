@@ -29,6 +29,7 @@ defmodule Rescord.Health do
 
   require Ash.Query
   require Logger
+  require Rescord.Log
 
   alias Rescord.Health.{Checks, Result}
   alias Rescord.Repo
@@ -267,9 +268,11 @@ defmodule Rescord.Health do
         read_only(timeout, fn -> check.run(context) end)
       rescue
         error ->
-          Logger.warning(
-            "The check #{check.name()} could not run#{scope_words(context)}: " <>
-              Rescord.Log.reason(error)
+          Rescord.Log.failure(
+            :warning,
+            "The check #{check.name()} could not run#{scope_words(context)}",
+            error,
+            stacktrace: __STACKTRACE__
           )
 
           :unknown
@@ -339,11 +342,18 @@ defmodule Rescord.Health do
     since = if before && before.level == finding.level, do: before.since, else: now
 
     if before == nil or before.level != finding.level do
-      Logger.log(
-        log_level(finding.level),
+      words =
         "The check #{check.name()}#{scope_words(%{organisation: organisation})} " <>
           "is #{finding.level} with a count of #{finding.count}"
-      )
+
+      case log_level(finding.level) do
+        :info ->
+          Logger.info(words)
+
+        level ->
+          # Each check is a fault of its own, whatever its organisation.
+          Rescord.Log.failure(level, words, finding.level, site: "Rescord.Health #{check.name()}")
+      end
     end
 
     Result

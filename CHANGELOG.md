@@ -960,6 +960,12 @@ release (ADR 0047).
   headings. Before, the kind was only bold text. The card of a condition
   is named by its condition too, and the two lists on the page of a
   resident are named "Conditions now" and "Earlier conditions" (issue 33).
+- Each warning and error that Rescord writes goes through one function,
+  `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
+  safe reason of ADR 0077 (issue 42, F1). A job that returns an error now
+  writes the shape of its reason, not `Oban.PerformError`, and a line of
+  Ruby reads `Ruby: a reply failed: :reason`. An operator who searches the
+  log for the old words of these lines needs the new ones.
 - The administrator role keeps both the power to define the roles and the
   power to change the members, and the last member who can change the
   members keeps a role with that power through each change of role: an
@@ -1217,6 +1223,20 @@ release (ADR 0047).
 
 ### Fixed
 
+- Failures that wrote nothing to the log now write a line (issue 42, F0):
+  a secret of the notifications that does not open, a notification that
+  gives up after its last try, a file that a record names and that the
+  store does not give, a file that does not reach the store, a fault of
+  libvips after it opened a photo, a calendar feed that the database did
+  not read, a sign-in by link that failed on the server, and each failure
+  of the usage counts. A failed send of the usage counts was a line at
+  `info` that did not say it failed: it is now a warning.
+- A file of a transfer that the store of the sender lost, and the last
+  failed try of a copy of the files, are now errors in the log, not
+  warnings: the transfer fails, and its work is lost (issue 42, F0).
+- A reply of Ruby that does not start because its member lost the power,
+  or Ruby was turned off, is no longer an error in the log: it is a line
+  at `info` (issue 42, F0).
 - `bin/backup` no longer leaves a partial dump in the directory of the
   backups when pg_dump fails or the backup stops, and deletes one that a
   crash left a day ago or more (issue 38, F5).
