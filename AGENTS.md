@@ -221,6 +221,16 @@ hand (ADR 0073). Read it before you write a migration. In short:
   in `scripts/upgrade-test.sh`, with rows of that kind that the last
   release makes.
 
+## Known faults
+
+`docs/known-faults.md` lists each open fault that a release has, for an
+operator (issue 52). A person or an agent that finds a fault and does not
+fix it in the same commit adds an entry there, in a `docs(faults):`
+commit, with steps on the sample refuge or the fixtures and never on real
+data, and opens an issue for it with the form "A fault". The commit that
+fixes a fault moves its entry to "Fixed" with its version, and its entry
+in `CHANGELOG.md` names the KF number.
+
 ## Conventions
 
 - **No LiveComponents.** A page is built from LiveViews, function components,
