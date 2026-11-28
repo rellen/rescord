@@ -65,7 +65,8 @@ defmodule RescordWeb.ToolComponents do
 
   The body weight can come from the journal of a resident. The form then
   lists the measurements that can be a body weight when there is more than
-  one, and says below the field which one it holds and how old it is.
+  one, each with a button named by its measurement too, and says below
+  the field which one it holds and how old it is.
   """
   attr :form, Phoenix.HTML.Form, required: true
   attr :problems, :map, required: true, doc: "the problems of each field, in words"
@@ -110,9 +111,11 @@ defmodule RescordWeb.ToolComponents do
           </p>
           <ul data-weights>
             <li :for={weight <- @weights}>
-              <span>{ToolWords.measurement(weight)}</span>
+              <span id={"weight-#{weight.id}"}>{ToolWords.measurement(weight)}</span>
               <button
                 type="button"
+                id={"use-#{weight.id}"}
+                aria-labelledby={"use-#{weight.id} weight-#{weight.id}"}
                 data-variant="secondary"
                 phx-click="use_weight"
                 phx-value-kind={weight.id}
