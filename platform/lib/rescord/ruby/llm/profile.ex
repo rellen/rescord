@@ -292,22 +292,26 @@ defmodule Rescord.Ruby.LLM.Profile do
   @spec destination(t | map) ::
           :this_server | {:address, String.t()} | {:hosted, String.t()} | :unknown
   def destination(%__MODULE__{} = profile),
-    do: destination(profile.provider, profile.base_url, profile.region)
+    do: destination(profile.provider, profile.base_url, profile.region, profile.model)
 
   def destination(%{kind: kind} = provider) do
     fields = read(provider)
-    destination(Map.get(@kinds, kind), fields.base_url, fields.region)
+    destination(Map.get(@kinds, kind), fields.base_url, fields.region, fields.model)
   end
 
-  defp destination(:anthropic, nil, _region),
+  defp destination(:anthropic, nil, _region, _model),
     do: {:hosted, "Anthropic, in the United States and other countries"}
 
-  defp destination(:amazon_bedrock, _url, region) when is_binary(region),
-    do: {:hosted, "Amazon Bedrock, from the region #{region}"}
+  # The first part of the name of a model of Bedrock is its inference
+  # profile, which decides where a request runs: `au.anthropic.claude-…`
+  # runs anywhere in Australia, `global.` anywhere at all. So the profile
+  # is part of the place, beside the region that takes the request.
+  defp destination(:amazon_bedrock, _url, region, model) when is_binary(region),
+    do: {:hosted, "Amazon Bedrock, from the region #{region}" <> geography_words(model)}
 
   # An address that the root user set. Rescord cannot know who runs the
   # machine behind a name, so the page shows the name and says no more.
-  defp destination(_provider, url, _region) when is_binary(url) do
+  defp destination(_provider, url, _region, _model) when is_binary(url) do
     case URI.parse(url).host do
       host when host in @this_machine -> :this_server
       host when is_binary(host) and host != "" -> {:address, host}
@@ -316,7 +320,34 @@ defmodule Rescord.Ruby.LLM.Profile do
   end
 
   # A form that is not complete yet: no kind, or no address.
-  defp destination(_provider, _url, _region), do: :unknown
+  defp destination(_provider, _url, _region, _model), do: :unknown
+
+  # The geographies that AWS names in a profile of Claude. Another profile
+  # is shown by its name: Rescord does not guess what it means.
+  @geographies %{
+    "au" => "in Australia",
+    "eu" => "in the European Union",
+    "us" => "in the United States",
+    "global" => "in any region of AWS"
+  }
+
+  defp geography_words(model) do
+    case geography(model) do
+      nil -> ""
+      profile -> ", " <> Map.get(@geographies, profile, "with the inference profile #{profile}")
+    end
+  end
+
+  # The inference profile of a model of Bedrock: the part before
+  # `.anthropic.`, or nil for a model of the region itself.
+  defp geography(model) when is_binary(model) do
+    case Regex.run(~r/^([a-z-]+)\.anthropic\./, model) do
+      [_all, profile] -> profile
+      nil -> nil
+    end
+  end
+
+  defp geography(_model), do: nil
 
   @doc """
   The words of the place, as the settings page of an organisation shows
@@ -336,30 +367,41 @@ defmodule Rescord.Ruby.LLM.Profile do
 
   @doc """
   The place as a short text that code compares: `"anthropic"`,
-  `"bedrock:ap-southeast-2"`, `"this_server"`, or `"address:"` and the
+  `"bedrock:ap-southeast-2:au"` (the region, and the inference profile of
+  the model when it has one), `"this_server"`, or `"address:"` and the
   whole address. `nil` for a provider that is not complete.
 
   `Rescord.Ruby.Settings` keeps it in `agreed_destination` when an
   administrator agrees. A change of the kind, of the address or of the
-  region of a provider changes it. A change of the model, of a limit or of
-  the key does not.
+  region of a provider changes it, and so does a change of the inference
+  profile of a model of Bedrock (`au.` to `global.`). Any other change of
+  the model, a limit or the key does not.
   """
   @spec place_key(t | map) :: String.t() | nil
   def place_key(%__MODULE__{} = profile),
-    do: place_key(profile.provider, profile.base_url, profile.region)
+    do: place_key(profile.provider, profile.base_url, profile.region, profile.model)
 
   def place_key(%{kind: kind} = provider) do
     fields = read(provider)
-    place_key(Map.get(@kinds, kind), fields.base_url, fields.region)
+    place_key(Map.get(@kinds, kind), fields.base_url, fields.region, fields.model)
   end
 
-  defp place_key(provider, url, region) do
-    case destination(provider, url, region) do
-      {:hosted, _words} when provider == :amazon_bedrock -> "bedrock:" <> region
-      {:hosted, _words} -> "anthropic"
-      :this_server -> "this_server"
-      {:address, _host} -> "address:" <> url
-      :unknown -> nil
+  defp place_key(provider, url, region, model) do
+    case destination(provider, url, region, model) do
+      {:hosted, _words} when provider == :amazon_bedrock ->
+        Enum.join(["bedrock", region | List.wrap(geography(model))], ":")
+
+      {:hosted, _words} ->
+        "anthropic"
+
+      :this_server ->
+        "this_server"
+
+      {:address, _host} ->
+        "address:" <> url
+
+      :unknown ->
+        nil
     end
   end
 

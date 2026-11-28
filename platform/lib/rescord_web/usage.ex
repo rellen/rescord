@@ -60,6 +60,7 @@ defmodule RescordWeb.Usage do
     RescordWeb.MedicationInsightsLive => :reports,
     RescordWeb.StockInsightsLive => :reports,
     RescordWeb.LengthsInsightsLive => :reports,
+    RescordWeb.StoryLive => :reports,
     RescordWeb.SpendingInsightsLive => :reports,
     RescordWeb.TransfersLive => :transfers,
     RescordWeb.PartnersLive => :transfers,
@@ -81,7 +82,8 @@ defmodule RescordWeb.Usage do
     RescordWeb.RootPushLive => :server,
     RescordWeb.RootPrivacyLive => :server,
     RescordWeb.RootScanLive => :server,
-    RescordWeb.RootHealthLive => :server
+    RescordWeb.RootHealthLive => :server,
+    RescordWeb.RootFaultsLive => :server
   }
 
   # The feature and the item of each file, by the controller and its action.

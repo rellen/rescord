@@ -138,7 +138,7 @@ defmodule RescordWeb.ResidentsInsightsLive do
           " The most in the last 12 months was #{JournalWords.number(most)}, on #{Locale.date(most_on)}."
 
         {_room, []} ->
-          " The refuge had no more residents than room on any day of the last 12 months."
+          " The organisation had no more residents than room on any day of the last 12 months."
 
         {room, [{first_over, _} | _]} ->
           " It had more than #{JournalWords.number(room)} on #{InsightWords.days(length(over))} of the last 12 months, the first on #{Locale.date(first_over)}."

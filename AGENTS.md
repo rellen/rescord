@@ -755,6 +755,15 @@ hand (ADR 0073). Read it before you write a migration. In short:
     failed. Each reporter of faults gets it. A failure that a page turns
     into words for the person still gets its line when the cause is the
     server, not the person.
+  - **A reporter of faults** (ADR 0125) is a module of
+    `Rescord.Faults.Reporter` and a line in `Rescord.Faults.Reporters`;
+    `docs/faults.md` has the steps. It gets the `Rescord.Log.Fault` and
+    the settings, nothing else, and one that sends off the server sends
+    the route template, never a path, a query string or a person, with a
+    test that holds it and a row in "What leaves the server" of
+    `docs/self-hosting.md`. Never put the path, the query string or a
+    parameter of a request in the metadata of the log, nor a field that
+    the handler reads: `route` is a template, set by `RescordWeb.LogRoute`.
   - `error` is for work that Rescord lost, or a thing that needs the
     operator. `warning` is for a thing that failed while Rescord goes on
     or tries again. `info` is for what an operator wants on a normal day.
@@ -1041,6 +1050,10 @@ hand (ADR 0073). Read it before you write a migration. In short:
     a box has no words, so a group has a number that a table of the page
     repeats with its values. Spending is `Rescord.Expenses.spending/3`,
     and its page is only for a role that approves an expense.
+  - Where a resident lived over a time is
+    `Rescord.Locations.homes_between/4` (ADR 0128): never read the rows
+    of the placements for it. A journal entry on a time line is the mark
+    `entry`, a dot.
   - A line that holds its value to the next day is `line_chart/1` with
     `step`, a value to compare with is a `rules` line, and two counts of
     one column are `updown_bars/1`: the first above the middle line, the
@@ -1290,6 +1303,8 @@ hand (ADR 0073). Read it before you write a migration. In short:
   - **A resident with no name** where a resident has none.
   - **location** for a building, a room or a pen; not place or where.
   - **overdue** for a task past its time; not late or still due.
+    **Late back** is the state of a resident whose day of return has
+    passed, and is the word for that state only.
   - **lot** for one batch of an item, explained once on a page as a
     batch.
   - **administrator** for a member whose role has the power to change the
@@ -1330,6 +1345,7 @@ hand (ADR 0073). Read it before you write a migration. In short:
 | `platform/lib/rescord_web/report_words.ex`, `report_words/` | the words of each report |
 | `platform/priv/typst/` | the Typst templates of the reports, their shared look, and the fonts with their licence |
 | `platform/lib/rescord/log.ex`, `log/` | what the log holds and keeps out: the fields of a line, the safe text of a failure, the crash reports, the lines of the jobs (ADR 0077) |
+| `platform/lib/rescord/faults.ex`, `faults/` | the faults of the server: the handler of `:logger`, the collector, the reporters, the fault store and its settings (ADR 0125, `docs/faults.md`) |
 | `platform/lib/rescord/metrics.ex`, `platform/lib/rescord_web/telemetry.ex` | the metrics, and the endpoint that a collector reads (ADR 0077) |
 | `platform/lib/rescord/expenses.ex`, `expenses/` | the expenses, their receipts, their states and their grants (ADR 0082) |
 | `platform/lib/rescord/storage/compare.ex`, `storage/named.ex`, `release/files.ex` | the comparison of the store with the records, for `bin/check-files`: the groups and the report, the keys that a resource names, and the read of both (ADR 0091) |

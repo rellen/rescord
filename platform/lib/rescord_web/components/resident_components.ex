@@ -79,7 +79,7 @@ defmodule RescordWeb.ResidentComponents do
           field={@absence_form[:expected_back_on]}
           type="date"
           label="Expected back"
-          hint="After this day, the first page shows the resident as late back."
+          hint="After this day, the first page shows the resident as Late back."
         />
         <.input
           field={@absence_form[:at]}
@@ -135,7 +135,7 @@ defmodule RescordWeb.ResidentComponents do
 
       <h3>Where it lives</h3>
       <p :if={@homes == []}>
-        The resident has no place in the housing. A member gives it one on <.link navigate={
+        The resident has no location in the housing. A member gives it one on <.link navigate={
           ~p"/o/#{@organisation.short_name}/housing"
         }>the housing page</.link>.
       </p>
@@ -256,6 +256,12 @@ defmodule RescordWeb.ResidentComponents do
           data-variant="secondary"
         >
           <.icon name="timeline" /> Open the timeline
+        </.link>
+        <.link
+          navigate={~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/story"}
+          data-variant="secondary"
+        >
+          <.icon name={Icons.section(:insights)} /> Open the story
         </.link>
         <%!-- The dose calculator of the tools, with the weight of this resident (ADR 0072). --%>
         <.link

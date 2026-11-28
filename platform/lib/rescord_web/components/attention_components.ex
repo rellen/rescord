@@ -125,7 +125,7 @@ defmodule RescordWeb.AttentionComponents do
 
   defp care_hint(:departed_in_care),
     do:
-      "The resident left, and still has a place, a routine or a task, or went to another " <>
+      "The resident left, and still has a placement, a routine or a task, or went to another " <>
         "refuge and has no departure here. Open the resident."
 
   defp summary(1), do: "1 thing needs attention now."

@@ -200,13 +200,22 @@ defmodule RescordWeb.TaskComponents do
       <.icon name="user" /> Take
     </.button>
     <.button
-      :if={@task.state == :due and Tasks.role_can?(@role, :complete)}
+      :if={@task.state == :due and Tasks.role_can_complete?(@role, @task)}
       phx-click="complete"
       phx-value-id={@task.id}
       aria-label={"Done with the task #{@task.title}"}
     >
       <.icon name="check" /> Done
     </.button>
+    <small
+      :if={
+        @task.state == :due and Tasks.role_can?(@role, :complete) and
+          not Tasks.role_can_complete?(@role, @task)
+      }
+      data-hint
+    >
+      Only a member who can write in the journal can mark a dose done: it records the dose there.
+    </small>
     <.button
       :if={@task.state != :due and Tasks.role_can?(@role, :reopen)}
       phx-click="reopen"
@@ -273,7 +282,7 @@ defmodule RescordWeb.TaskComponents do
         cond do
           id == user.id -> to_string(user.email)
           Map.has_key?(people, id) -> people[id]
-          true -> "A person who is not a member now"
+          true -> "A former member"
         end
     end)
     |> Enum.join(", ")

@@ -77,6 +77,7 @@ defmodule RescordWeb.Features.PhoneTest do
     })
 
     Rescord.UsageFixtures.usage!(root)
+    fault = Rescord.FaultsFixtures.fault!("A page with a long name did not open for a member")
 
     session = sign_in_with_link(session, address)
 
@@ -85,6 +86,8 @@ defmodule RescordWeb.Features.PhoneTest do
       "/root/ruby",
       "/root/usage",
       "/root/health",
+      "/root/faults",
+      "/root/faults/#{fault.id}",
       "/root/ruby/new",
       "/root/ruby/new?kind=openai_compatible",
       "/root/ruby/#{provider.id}"
@@ -248,7 +251,10 @@ defmodule RescordWeb.Features.PhoneTest do
     |> sign_in_with_link(@address)
     |> visit("#{home}/tasks")
     |> assert_connected()
-    |> assert_has("tbody td:first-child", text: "Give Sir Reginald his evening medication")
+    # The first cell is the checkbox that chooses the task (ADR 0127), and
+    # the title is beside it.
+    |> assert_has("tbody td:first-child input[type=checkbox]")
+    |> assert_has("tbody td:nth-child(2)", text: "Give Sir Reginald his evening medication")
     |> evaluate(
       """
       (() => {
@@ -260,8 +266,11 @@ defmodule RescordWeb.Features.PhoneTest do
           // The button of the last column is in the screen.
           in_view: done.left >= 0 && done.right <= window.innerWidth,
           // Each cell is a line of the card, below the cell before it.
-          stacked: row.querySelector("td:nth-child(2)").getBoundingClientRect().top >=
-            row.querySelector("td").getBoundingClientRect().bottom,
+          stacked: row.querySelector("td:nth-child(3)").getBoundingClientRect().top >=
+            row.querySelector("td:nth-child(2)").getBoundingClientRect().bottom,
+          // The checkbox is on the line of the title.
+          beside: row.querySelector("td:nth-child(1)").getBoundingClientRect().top <
+            row.querySelector("td:nth-child(2)").getBoundingClientRect().bottom,
           // The header row is not in view, and is still in the page.
           header: document.querySelector("thead").getBoundingClientRect().height,
           label: label.content
@@ -271,6 +280,7 @@ defmodule RescordWeb.Features.PhoneTest do
       fn card ->
         assert card["in_view"], "the button Done is outside the screen"
         assert card["stacked"], "the cells of a task are side by side"
+        assert card["beside"], "the checkbox of a task is not beside its title"
         assert card["header"] <= 1
         assert card["label"] =~ "Who"
       end

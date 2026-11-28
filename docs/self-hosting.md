@@ -22,8 +22,8 @@ install Rescord, each setting, and how to back up and upgrade.
 ## What leaves the server
 
 Rescord sends nothing to its makers, and calls no service that you did not
-set up: it has no analytics, no reports of errors to anybody, and no check
-for a new version. These are all the connections that a server of Rescord
+set up: it has no analytics, no report of a fault to anybody that you did
+not name, and no check for a new version. These are all the connections that a server of Rescord
 opens, and what goes through each one.
 
 **Always**, because Rescord needs them:
@@ -43,6 +43,7 @@ opens, and what goes through each one.
 | The push services of the browsers: Apple, Google, Mozilla, Microsoft | Each notification to a device | The name of the organisation, one sentence, and the address of the page of notifications | `/root/push` (see "Web Push") |
 | A server of ntfy | Each notification on ntfy | The same as Web Push | `/root/push` (see "ntfy") |
 | The address of the usage counts | Each hour, in the mode "Count, and send each day" | The counts of each full day, and a random id of the server | `/root/usage` (see "Usage counts") |
+| The receiver of the DSN of the faults: a Sentry, GlitchTip or another receiver of the envelope of Sentry | Each fault, at most 10 of one place and kind in a minute, and the test of the page | The place in the code, the kind and the safe reason of the error, its frames with no value, the route template of its page, and the ids of the organisation and the request: never a path, a query string, a name or what a person typed | `/root/faults` (see "The faults") |
 
 **What does not leave by itself:**
 
@@ -462,7 +463,51 @@ level, and the words:
   page, which is the data of the rescue. Set it, look, and set `info`
   again.
 
-Rescord sends its log and its errors to no other service.
+Rescord sends its log to no other service. Its faults go where the page
+of the faults says: see "The faults".
+
+## The faults
+
+Each warning and each error of Rescord, and each process that crashed, is
+also a fault (ADR 0125). A fault holds where in the code it was, the kind
+of the error, its safe reason, the frames of its stack with no value of a
+variable, the ids of the organisation and of the request, and the route
+template of its page, such as `/o/:organisation/residents/:id`. It never
+holds the path or the query string of a request, as a link can carry a
+token, and never a name, an address or what a person typed.
+
+`/root/faults` shows the faults, one row for each place and kind, with how
+many times it came, when, and its last 5 times. A root user resolves a
+fault, which opens again when it comes back, or mutes one, which still
+counts. A fault that did not come back for 30 days goes; the page sets the
+days.
+
+A new fault, or a resolved one that comes back, sends an alert to each
+root user who asked for the alerts of the sanity checks at `/root/health`:
+"The server has a new fault.", with a link to `/root/faults`, and nothing
+of the fault. At most one an hour for each person and channel. The page
+of the faults turns these alerts off.
+
+**Where the faults go.** Each fault goes to each reporter that a root user
+turned on at `/root/faults`:
+
+- **The fault store**, on at the start: the database of your server.
+  Nothing leaves it.
+- **The sender in the format of Sentry**, off at the start: an envelope of
+  Sentry to one DSN, such as one of a Sentry of your own or of GlitchTip,
+  or of sentry.io. It sends the fields of the fault above and nothing
+  more: no request, no header, no address, no user, no name of the
+  server. Give the DSN at `/root/faults` and press "Send a test". The DSN
+  is encrypted in the database with `RESCORD_KEY_SECRET`. It goes only to
+  an address with `https://`, or to this machine. A hosted receiver keeps
+  the faults in its own country, which may not be the country of the
+  rescue: the ids of an organisation and a request are in each one.
+
+A fault past 10 of the same place and kind in a minute is counted and not
+sent, so that a fault in a loop sends one report a minute. A reporter that
+fails or is slow stops no other one. `docs/faults.md` says how a reporter
+is added to the code.
+
 
 ## The metrics
 
@@ -852,59 +897,270 @@ made again by a command: restore the secret that encrypted them.
 
 ## The assistant, Ruby
 
-Ruby is an optional assistant for the members of a rescue (ADR 0069).
-Rescord works in full without it, and a server sends nothing to any
-service of a language model until a root user sets one up. The work comes
-in steps: this version has the settings of the server and of an
-organisation, and the page where a member asks Ruby,
-`/o/<organisation>/ruby`, which the bar at the top of each page links
-to for a member who can ask it.
+Ruby is an optional assistant for the members of a rescue (ADR 0069). A
+member asks it about the residents, the tasks and the supplies, and Ruby
+answers from the records that this member can read, and links the
+records that it names. In this version Ruby only reads: it changes no
+record. Rescord works in full without it. A server sends no record of a
+rescue to any service of a language model until a root user sets one up
+and an administrator of an organisation turns it on.
+
+A member finds Ruby at `/o/<organisation>/ruby`, which the bar at the top
+of each page links to for a member who can ask it. The page "How Ruby
+works" (`/o/<organisation>/ruby/how-it-works`), which the start of Ruby
+links to, tells the members in plain words where their questions go, what
+Rescord keeps, and how Ruby is turned off.
 
 **Ruby has no setting in the environment**, and none in a file of the
-server. A root user of Rescord sets it on the page `/root/ruby`:
+server. Nothing in this section is a variable or a line of a
+configuration file: a root user sets Ruby up on the page `/root/ruby`, and
+each organisation in its own settings.
 
-1. Add a provider: the service that runs the model (Anthropic, Claude on
-   Amazon Bedrock, Ollama on a machine of your own, or another server
-   that speaks the chat API of OpenAI), the model, and the key of the
-   service.
-2. Press "Test". Rescord sends one small request with the word "ping" and
-   no record of a rescue. It costs a part of a cent at a hosted service.
-3. Tick "An organisation can choose this provider" when the test passes.
+### Turn it on
 
-The page says where the records of a question go with each provider, in
-the words that an administrator of an organisation reads before they
-turn Ruby on.
+Three switches. The first two are off at the start:
 
-**Each organisation turns Ruby on for itself.** A person whose role has
-the power "Change the settings of the organisation" opens the settings
-of the organisation, and then "The settings of Ruby". The page shows the
-sentence of the provider that you offer, or a choice when you offer more
-than one. Who turns Ruby on agrees to that place, and Rescord keeps the
-sentence and the time. The page also has the allowance of a month, which
-starts at the amount that you gave the provider, the share of one member
-for a month, empty at first so that one member can use the whole
-allowance (ADR 0117), and the days that a conversation is kept.
+1. **A root user adds a provider** on the page `/root/ruby`: the service
+   that runs the model (Anthropic, Claude on Amazon Bedrock, Ollama on a
+   machine of your own, or another server that speaks the chat API of
+   OpenAI), the model, and the key of the service. Then "Test": Rescord
+   sends one small request with the word "ping" and no record of a rescue.
+   It costs a part of a cent at a hosted service. When the test passes,
+   tick "An organisation can choose this provider".
+2. **An administrator of the organisation turns Ruby on.** A person whose
+   role has the power "Change the settings of the organisation" opens the
+   settings of the organisation, and then "The settings of Ruby". The
+   page shows where the records go with the provider that you offer, or a
+   choice when you offer more than one. Who turns Ruby on agrees to that
+   place, and Rescord keeps the sentence and the time.
+3. **A role gets the power "Ask Ruby, the assistant, when the
+   organisation has it on"**, on the page of the roles of the
+   organisation. The role Administrator, which each organisation starts
+   with, has it.
+
+The settings of Ruby of an organisation also have the allowance of a
+month, which starts at the amount that you gave the provider, the share
+of one member for a month, empty at first so that one member can use the
+whole allowance (ADR 0117), and the days that a conversation is kept, 90
+at first.
 
 **A change of the place turns Ruby off.** When you change the address or
-the region of a provider, the sentence changes. Ruby is then off for each
-organisation that agreed to the old sentence, until a person there reads
-the new one and agrees. The same holds when you stop offering a provider
-or remove it. A new model, a new key or a new limit changes no sentence,
-and turns nothing off. The page of a provider says how many organisations
-have Ruby on with it, so read that number before you change the place.
+the region of a provider, or the inference profile of a model of Amazon
+Bedrock (`au.` to `global.`, below), the sentence changes. Ruby is then
+off for each organisation that agreed to the old sentence, until a person
+there reads the new one and agrees. The same holds when you stop offering
+a provider or remove it. Any other change of the model, a new key or a
+new limit changes no sentence, and turns nothing off. The page of a
+provider says how many organisations have Ruby on with it, so read that
+number before you change the place.
 
-**The key of a provider** is encrypted in the database with
-`RESCORD_KEY_SECRET`. No page shows it again: only its last four
-characters and the day that it was set. It is in no file, no log and no
-history of Rescord.
+### What goes to the service
+
+With each reply, Rescord sends the model:
+
+| What | Example |
+| --- | --- |
+| The instructions of Ruby and the description of its tools | The same for each rescue |
+| A short header | The name of the organisation, the name of the role of the member, the day, the time zone, and the reference of the record that the conversation started from, such as a resident |
+| What the member typed | "When was Biscuit last weighed?" |
+| What Ruby read to answer, in this conversation | Names of residents, journal notes, medication, tasks, stock |
+| The earlier messages of the conversation | The model has no memory of its own |
+
+What does not go: the name, the email address or an id of the member,
+the name of another member (a journal entry says "you" or "another
+member"), the list of the members, a photo, a file, a sign-in link, a
+secret of Rescord, and the address of the server. The key of the
+provider goes to that provider alone, with each request, as its sign-in.
+
+**Free text goes as it is**, up to a length, such as 400 characters of
+a journal note. A note can hold the name of a person, the address of a
+foster carer or the phone number of a vet. When Ruby reads that note to
+answer, the note goes to the service. No filter finds each name in free
+text. Tell the administrators who turn Ruby on.
+
+### A recipe for each service
+
+Each recipe ends on the page `/root/ruby`.
+
+**Anthropic.**
+
+1. Make an account at <https://console.anthropic.com>, and add a way to
+   pay.
+2. Make a **workspace** for Rescord alone, and give the workspace a
+   **spend limit**: the most that Ruby may cost in a month, for all the
+   organisations of the server. A limit at the service does not depend on
+   the counts of Rescord.
+3. Make a key in that workspace.
+4. On `/root/ruby`, add a provider with the service "Anthropic", the
+   model, and the key. Save, press "Test", and tick "An organisation can
+   choose this provider".
+
+The records go to Anthropic, in the United States and other countries.
+Read its commercial terms and its privacy policy, which say what it does
+with the requests and how long it keeps them, before an organisation
+turns Ruby on.
+
+**Claude on Amazon Bedrock**, for a rescue that needs the requests to run
+in a named region.
+
+1. In the AWS account, in the region, make sure that the account may
+   use the model.
+2. Make an API key of Bedrock, with the least access that calls that
+   model.
+3. On `/root/ruby`, add a provider with the service "Amazon Bedrock", the
+   region, such as `ap-southeast-2`, the model, such as
+   `au.anthropic.claude-sonnet-5-5`, and the API key as the key. Save, and
+   press "Test".
+4. In AWS Budgets, set an alarm on the cost of Bedrock.
+
+The first part of the name of the model is an inference profile, and it
+decides where a request can run: `au.` names Australia, `eu.` the
+European Union, `us.` the United States, and `global.` any region. Read
+the regions of the profile in the documentation of AWS, or with the AWS
+command line, rather than trust the name. The organisation reads the
+profile in the sentence of the place, and a change of it asks each
+organisation again. Rescord counts a tenth more for a profile of a
+geography.
+
+**Ollama, or another server of the OpenAI kind**, on a machine of the
+rescue. See the next section first.
+
+1. Give the machine enough memory for a context of 32,000 tokens: with
+   each request to Ollama, Rescord asks for a context of "Tokens of one
+   request, at most", 32,000 at first. Read the documentation of your
+   server for its context: one with a shorter context can cut the prompt
+   of Ruby. If your server can pass a request on to a cloud service, turn
+   that off.
+2. On `/root/ruby`, add a provider with the service "Ollama" or "An
+   OpenAI-compatible service", the address with its `/v1`, such as
+   `http://10.0.0.5:11434/v1`, and the model. Ollama has no key field.
+   Another server that asks for a key needs an address that starts with
+   `https://`, unless it is this machine: a key never goes over plain
+   HTTP.
+3. Press "Test".
+
+The records go to that machine and nowhere else. The page of the
+organisation says "the model at the address 10.0.0.5, which a root user of
+this server set", or "this server" for a model on the machine of
+Rescord. The request between the two machines is plain HTTP with the
+records of the rescue in it: put both on a private network, such as
+WireGuard or the private network of the host, never on the internet,
+and let only that network reach the port of the model.
+
+A hosted provider of the OpenAI kind bills. Give its two prices in the
+form of the provider, or its use counts as 0 and the allowance of an
+organisation is never used. An open model at a hosted provider is still a
+hosted provider, in the country of that provider.
+
+### A model on a machine of your own
+
+A model that a rescue runs itself keeps the records at home, and is
+slower and less sure than a hosted model. Before you offer one, run the
+evaluation set of Ruby against it: a list of questions about a made-up
+rescue, each answer checked by code (ADR 0069). From a checkout of the
+source of the same version of Rescord, with a database for development:
+
+```sh
+cd platform
+mix rescord.ruby.eval --kind ollama --model <model> --base-url http://10.0.0.5:11434/v1
+```
+
+The task says where the records go and asks before the first request. It
+ends with the status 1 when a group of questions is below its bar. Offer
+only a model that passed. Ruby only reads with every service in this
+version.
+
+### What it costs
+
+A hosted service bills each request by its tokens. Rescord counts the
+tokens of each reply, prices them from its own table (from the prices
+that Anthropic published, read in November 2026), and shows the use of the
+month on the settings of Ruby of each organisation, with "about" beside
+each sum: the bill of the service is the truth.
+
+Nobody has counted a real month yet, so these are estimates, from the
+size of the tools and of a usual answer, before any real count. A
+question with one tool call costs about 2.5 US cents with Claude Opus
+5.5, 1.3 cents with Sonnet 5.5, and less than a tenth of a cent with
+Haiku 5.5, when somebody on the server asked Ruby in the last hour: the
+service then reads the instructions and the tools from its cache. The
+first question after a quiet hour writes them to the cache again, and
+costs about four times as much. If half of 300 questions in a month came
+after a quiet hour, a small rescue would pay about 19 dollars with Opus,
+9 with Sonnet, and 50 cents with Haiku. Watch the use on the settings of
+Ruby in the first month. A model on a machine of your own costs nothing
+per question.
+
+### The limits
+
+- **The spend limit at the service**, for the workspace or the account
+  of the key. It holds whatever Rescord counts. Set it.
+- **The allowance of an organisation** for a month, and the share of one
+  member, in its settings of Ruby. Past either, Ruby answers again the
+  next month, and a member still reads their conversations.
+- **The rate**: 6 messages of one person in a minute, and 120 in 24
+  hours, in all the organisations of the server together.
+- **The size of a conversation**: the tokens of one request, at most, in
+  the form of the provider. A conversation past it takes no more
+  messages, and the member starts a new one.
+
+### The key of a provider
+
+The key is encrypted in the database with `RESCORD_KEY_SECRET`. No page
+shows it again: only its last four characters and the day that it was
+set. It is in no file, no log and no history of Rescord.
 
 - To change it, type the new key into the field of the provider and save.
   Then revoke the old key at the service: Rescord cannot do that.
 - To remove a provider deletes its key from Rescord.
-- Set a spend limit at the service too, for the account or the workspace
-  of the key. It holds whatever Rescord counts.
 - A backup of the database holds the key in its encrypted form. Without
-  `RESCORD_KEY_SECRET` nobody opens it.
+  `RESCORD_KEY_SECRET` nobody opens it. A server that lost that secret
+  needs each key typed again (see "Change the secret of the keys").
+
+### What to tell the people of a rescue
+
+A rescue that turns Ruby on with a hosted provider tells its people in
+its privacy notice. These paragraphs are a start. They are not legal
+advice, and the terms of the service are what hold.
+
+With Anthropic:
+
+> We use an assistant in our record system to help our members find
+> records. When a member asks it a question, the records that answer the
+> question, which can include notes that name a person, are sent to
+> Anthropic, a company in the United States, and processed there or in
+> another country.
+
+With Claude on Amazon Bedrock in Australia:
+
+> We use an assistant in our record system to help our members find
+> records. When a member asks it a question, the records that answer the
+> question, which can include notes that name a person, are processed by
+> Amazon Web Services in Australia.
+
+With a model on a machine of the rescue:
+
+> We use an assistant in our record system. It runs on our own computer,
+> and no record leaves it.
+
+### Turn it off
+
+- **For one organisation**: an administrator turns Ruby off in its
+  settings of Ruby. Nothing more is sent, and the page of Ruby is gone
+  for its members.
+- **For one role**: take the power "Ask Ruby, the assistant, when the
+  organisation has it on" from the role.
+- **For the server**: take the tick "An organisation can choose this
+  provider" from each provider, or remove the provider, which also
+  deletes its key from Rescord. Ruby is then off for each organisation
+  that used it. When you tick a provider again, Ruby is on again at once
+  for each organisation that had agreed to its place.
+
+The conversations stay in the database until their days are over, and
+then Rescord deletes them, also while Ruby is off. While Ruby is off, a
+member cannot open or remove them. The conversations of a person who
+leaves the organisation go at the next tidy, within the hour. The counts
+of the use hold no word of a conversation, and stay.
 
 ## Notifications on devices and on ntfy
 

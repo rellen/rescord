@@ -84,7 +84,7 @@ defmodule RescordWeb.ConditionsLive do
   defp location_rows(rows, organisation) do
     Enum.map(rows, fn
       %{location: nil, count: count} ->
-        %{label: "No place", count: count}
+        %{label: "No location", count: count}
 
       %{location: location, count: count} ->
         %{

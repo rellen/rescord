@@ -63,7 +63,9 @@ defmodule Rescord.Usage.Features do
     # The virus scan of the PDFs is a setting of the server (issue 37).
     scan: :server,
     tasks: :tasks,
-    transfers: :transfers
+    transfers: :transfers,
+    # The faults of the server: a root user resolves and mutes them (ADR 0125).
+    faults: :server
   }
 
   @resources %{

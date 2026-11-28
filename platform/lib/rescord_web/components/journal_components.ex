@@ -501,7 +501,7 @@ defmodule RescordWeb.JournalComponents do
     cond do
       Map.has_key?(authors, entry.author_id) -> authors[entry.author_id]
       entry.author_id == user.id -> to_string(user.email)
-      true -> "a person who is not a member now"
+      true -> "a former member"
     end
   end
 

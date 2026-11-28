@@ -114,7 +114,7 @@ defmodule RescordWeb.ReportsLive do
           <.icon name={Icons.section(:residents)} /> Register of residents
         </h2>
         <p>
-          Each resident in care on one day, with its facts, its place and the identifiers that it has.
+          Each resident in care on one day, with its facts, its location and the identifiers that it has.
         </p>
         <form id="register" action={~p"/o/#{@organisation.short_name}/reports/register.pdf"}>
           <.input
@@ -198,7 +198,7 @@ defmodule RescordWeb.ReportsLive do
 
       <section aria-labelledby="housing-heading">
         <h2 id="housing-heading"><.icon name={Icons.section(:housing)} /> Housing</h2>
-        <p>Each location with who lives there now, for a walk through the refuge.</p>
+        <p>Each location with who lives there now, for a walk through the housing.</p>
         <p>
           <a
             id="housing"

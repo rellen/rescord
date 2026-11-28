@@ -620,4 +620,91 @@ defmodule RescordWeb.InsightPagesTest do
       |> assert_has(region("Spending in AUD"))
     end
   end
+
+  describe "the story of a resident (ADR 0128)" do
+    test "has the lanes of its housing, conditions, medication and journal", context do
+      admin = [actor: context.administrator, tenant: context.organisation]
+      today = context.today
+      barn = Rescord.Locations.add_location!(%{name: "Barn"}, admin)
+
+      biscuit =
+        resident!(context.lists, context.options, %{
+          name: "Biscuit",
+          arrived_on: Date.add(today, -20)
+        })
+
+      {:ok, _} = Rescord.Locations.settle({:resident, biscuit.id}, barn.id, context.options)
+
+      write = fn facts ->
+        entry =
+          Journal.write_entry!(Map.put(facts, :resident_id, biscuit.id), context.options)
+
+        {:ok, with_facts} = Journal.entry_with_facts(entry.id, context.options)
+        with_facts
+      end
+
+      write.(%{
+        kind: :diagnosis,
+        condition_id: context.lists.condition.respiratory_infection,
+        onset_on: Date.add(today, -5)
+      })
+
+      meloxicam =
+        write.(%{
+          kind: :prescription,
+          medication: "Meloxicam",
+          dose: "0.2 mL each day",
+          starts_on: Date.add(today, -5),
+          ends_on: Date.add(today, -1)
+        })
+
+      write.(%{
+        kind: :dose,
+        prescription_id: meloxicam.prescription.id,
+        happened_at: DateTime.add(DateTime.utc_now(), -2, :day)
+      })
+
+      for {value, back} <- [{"0.61", 10}, {"0.70", 1}] do
+        write.(%{
+          kind: :measurement,
+          measure_kind_id: context.lists.measure_kind.weight,
+          value: value,
+          unit_id: context.lists.unit.kg,
+          happened_at: DateTime.add(DateTime.utc_now(), -back, :day)
+        })
+      end
+
+      context.conn
+      |> visit(~p"/o/#{context.organisation.short_name}/residents/#{biscuit.id}")
+      |> click_link("Open the story")
+      |> assert_has(heading("The story of Biscuit", level: 1))
+      |> assert_has(main(),
+        text: "21 days from #{Locale.date(Date.add(today, -20))} to today: 1 location"
+      )
+      |> assert_has(list("The locations") |> link("Barn"))
+      |> assert_has(list("The locations"), text: "since #{Locale.date(today)}")
+      |> assert_has(list("The conditions") |> link("Respiratory infection"))
+      |> assert_has(list("The conditions"),
+        text: "Since #{Locale.date(Date.add(today, -5))}, and it goes on."
+      )
+      |> assert_has(list("The courses of medication") |> link("Meloxicam"))
+      |> assert_has(list("The courses of medication"),
+        text:
+          "0.2 mL each day, #{Locale.date(Date.add(today, -5))} to #{Locale.date(Date.add(today, -1))}. 1 dose given."
+      )
+      |> assert_has(list("The journal") |> link("Journal"))
+      |> assert_has(list("The journal"), text: "5 entries")
+      |> assert_has(region("Weight") |> figure(~r/2 measurements/))
+    end
+
+    test "says what has no record yet", context do
+      sage = resident!(context.lists, context.options, %{name: "Sage"})
+
+      context.conn
+      |> visit(~p"/o/#{context.organisation.short_name}/residents/#{sage.id}/story")
+      |> assert_has(main(), text: "No location is recorded for this time.")
+      |> assert_has(main(), text: "No condition is recorded for this time.")
+      |> assert_has(main(), text: "No course of medication runs in this time.")
+    end
+  end
 end

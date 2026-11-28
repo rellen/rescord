@@ -353,4 +353,41 @@ defmodule Rescord.LocationsTest do
       assert Locations.room(options) == {:ok, nil}
     end
   end
+
+  describe "where a resident lived over a time (ADR 0128)" do
+    test "has each time in a location, with its group or on its own", context do
+      options = context.options
+      group = Residents.form_group!(%{resident_ids: [context.fern.id]}, options)
+      start = DateTime.utc_now()
+
+      {:ok, _} = Locations.settle({:group, group.id}, context.east.id, options)
+      {:ok, own} = Locations.settle({:resident, context.fern.id}, context.west.id, options)
+      :ok = Locations.finish_placement(own, options)
+      stop = DateTime.utc_now()
+
+      {:ok, times} = Locations.homes_between(context.fern.id, start, stop, options)
+
+      assert Enum.map(times, & &1.location.name) == ["East 1", "West 1", "East 1"]
+      [east, west, again] = times
+      assert east.to == west.from
+      assert west.to == again.from
+      assert again.to == stop
+
+      # Before the group had a placement, Fern lived nowhere.
+      assert DateTime.after?(east.from, start)
+    end
+
+    test "is empty for a resident that the actor cannot read", context do
+      root = context.root
+      other = organisation!(root, "Other refuge")
+      {_, outsider} = member!(other, :administrator, root)
+      now = DateTime.utc_now()
+
+      assert {:ok, []} =
+               Locations.homes_between(context.fern.id, DateTime.add(now, -1, :day), now,
+                 actor: outsider,
+                 tenant: context.organisation
+               )
+    end
+  end
 end

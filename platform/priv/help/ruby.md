@@ -10,6 +10,6 @@ A member whose role has the power "Ask Ruby, the assistant, when the organisatio
 2. Under an answer, "Was this answer right?" takes "Yes" or "No". After "No", say what was wrong if you like, tick the box to send it to the administrators, and press "Save what was wrong".
 3. In a conversation, "Change the name" renames it, and "Remove this conversation" deletes it for good.
 
-"All your conversations" opens "Your conversations". Rescord removes a conversation some days after its last message, 90 at first; that page says how many. The administrators can read what you ask Ruby. When the allowance of the month, or your share of it, is used, Ruby answers again the next month.
+"All your conversations" opens "Your conversations". Rescord removes a conversation some days after its last message, 90 at first; that page says how many. The administrators can read what you ask Ruby. "How Ruby works", at the start of Ruby, says where your questions go and what Rescord keeps. When the allowance of the month, or your share of it, is used, Ruby answers again the next month.
 
 A member whose role has the power "Change the settings of the organisation" keeps the settings of Ruby, under "The settings of Ruby" on the page "Settings".

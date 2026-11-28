@@ -129,7 +129,7 @@ defmodule RescordWeb.GroupComponents do
             :if={@home}
             navigate={~p"/o/#{@organisation.short_name}/housing/#{@home.location_id}"}
           >{@home.location.name}</.link>
-          <span :if={is_nil(@home)}>No place in the housing yet</span>
+          <span :if={is_nil(@home)}>No location in the housing yet</span>
         </:item>
         <:item title="How they are related">
           {Residents.words(@group) || "No relation is recorded"}

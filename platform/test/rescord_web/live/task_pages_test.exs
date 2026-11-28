@@ -44,6 +44,7 @@ defmodule RescordWeb.TaskPagesTest do
     {:ok,
      root: root,
      organisation: organisation,
+     administrator: administrator,
      member: member,
      other: other,
      lists: lists,
@@ -485,6 +486,51 @@ defmodule RescordWeb.TaskPagesTest do
       {:ok, [dose, _prescription]} = Journal.entries(context.biscuit.id, context.options)
       assert dose.kind == :dose
       assert dose.author_id == context.other.id
+    end
+
+    test "is done only by a role that can write in the journal", context do
+      prescription =
+        Journal.write_entry!(
+          %{
+            resident_id: context.biscuit.id,
+            kind: :prescription,
+            medication: "A sample antibiotic",
+            dose: "0.2 mL two times each day"
+          },
+          context.options
+        )
+        |> Ash.load!(:prescription, context.options)
+        |> Map.fetch!(:prescription)
+
+      due_at = today_at(context, "10:00")
+
+      dose =
+        plan!(context, %{
+          title: "Medicate Biscuit",
+          prescription_id: prescription.id,
+          due_at: due_at
+        })
+
+      plan!(context, %{title: "Weigh Biscuit", due_at: due_at})
+
+      admin = [actor: context.administrator, tenant: context.organisation]
+      {:ok, feeder} = Accounts.define_role(%{name: "Feeder", powers: [:tasks]}, admin)
+      {membership, feeder_user} = member!(context.organisation, :member, context.administrator)
+      {:ok, _member} = Accounts.set_member_role(membership, feeder.id, admin)
+
+      build_conn()
+      |> sign_in(feeder_user)
+      |> visit(context.path)
+      |> assert_has(tasks() |> button("Done with the task Weigh Biscuit"))
+      |> refute_has(tasks() |> button("Done with the task #{dose.title}"))
+      |> within(task_row(dose.title), fn row ->
+        assert_has(row, "[data-hint]", text: "Only a member who can write in the journal")
+      end)
+
+      {:error, _forbidden} =
+        Tasks.complete_task(dose, actor: feeder_user, tenant: context.organisation)
+
+      assert {:ok, %{state: :due}} = Tasks.task(dose.id, context.options)
     end
   end
 

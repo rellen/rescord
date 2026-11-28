@@ -235,6 +235,15 @@ release (ADR 0047).
     empty column to the messages of Ruby, for the time at which a member
     sent an answer that was not right to the administrators. It changes
     no row.
+  - `20261128160706_add_faults`, in the database: adds the tables of the
+    faults of the server, of their samples, of their settings and of the
+    history of the settings (ADR 0125). All are empty until the server
+    has a fault. It changes no row.
+- After the upgrade, each warning, error and crash of the server is kept
+  in the fault store, at `/root/faults` (ADR 0125). A root user who asked
+  for the alerts of the sanity checks also gets an alert of a new fault.
+  Nothing leaves the server until a root user turns on the sender in the
+  format of Sentry there.
 - After the upgrade, the sanity checks run by themselves each hour
   (issue 38, ADR 0114). Their first run can find faults that were there
   before the upgrade: read them at `/root/health`.
@@ -421,6 +430,24 @@ release (ADR 0047).
 
 ### Added
 
+- Faults (ADR 0125, issue 42). Each warning and error that the code
+  reports, and each process that crashes, is a fault that goes to each
+  reporter that a root user turns on at `/root/faults`. A fault holds the
+  place in the code, the kind and the safe reason of the error, the
+  frames with no value of a variable, the ids of the organisation and the
+  request, and the route template of the request or page, such as
+  `/o/:organisation/residents/:id`: never its path or query string.
+  Reporting is pluggable (`Rescord.Faults.Reporter`, `docs/faults.md`),
+  and two reporters ship:
+  - the fault store, on by default: one row for each place and kind, with
+    a count and the last 5 times, resolve and mute, and an alert to the
+    root users who watch the server when a fault is new or comes back;
+  - a sender in the format of Sentry, off by default, for Sentry,
+    GlitchTip or another receiver of the envelope, with its DSN encrypted
+    and a button that sends a test. `docs/self-hosting.md` names it in
+    "What leaves the server".
+- The log has the field `route`, the template of the route of a request
+  or a page (ADR 0125).
 - An organisation can give each member a share of Ruby for a month, on
   the settings page of Ruby: "Share of one member for a month, in US
   dollars" (ADR 0117, issue 41). A member who has used their share is
@@ -505,6 +532,12 @@ release (ADR 0047).
   most. The words give the sum and the spending a resident a day, and tables
   give each category and the ten residents with the most. Only a member
   whose role manages the expenses can open it.
+- The tenth insight, "The story of a resident" (issue 36, ADR 0128): on the
+  page of a resident, "Open the story" shows lanes on one time line from its
+  arrival to today: a bar for each time in a location, with its group or on
+  its own, each condition, each course of medication with its doses, and a
+  dot for each journal entry, with each measurement as a line chart of the
+  same days below.
 - Sanity checks (issue 38, ADR 0114): a job runs checks of the data and of
   the server each hour, in transactions that cannot write, and keeps what
   each found: a level, a count and some ids, never a value of a row. A
@@ -743,7 +776,9 @@ release (ADR 0047).
   the allowance of a month in US dollars and the days that a
   conversation is kept. Who turns Ruby on agrees to that place, and
   Rescord keeps the sentence and the time. When a root user changes the
-  address or the region of a provider, or stops offering it, Ruby is off
+  address or the region of a provider, or the inference profile of a
+  model of Amazon Bedrock (such as `au.` to `global.`), which decides
+  where a request runs, or stops offering it, Ruby is off
   for each organisation that agreed to the old place, until a person
   there reads the new one and agrees. A server with no offered provider
   shows no switch. The allowance counts the cost of each answer.
@@ -807,6 +842,13 @@ release (ADR 0047).
 - On a wide screen, the page of Ruby shows the last conversations of the
   member beside the open one, with a link to all of them. A phone does
   not have the room, and keeps "Your conversations" behind its link.
+- A page "How Ruby works" (`/o/<organisation>/ruby/how-it-works`), which
+  the start of Ruby links to, tells a member in plain words what Ruby
+  does, where their questions go (the place that the administrator agreed
+  to), what Rescord keeps and for how long, and how Ruby is turned off.
+  The section "The assistant, Ruby" of `docs/self-hosting.md` now has the
+  steps for each service, what goes to the service, the cost, the limits,
+  words for the privacy notice of a rescue, and how to turn Ruby off.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.
@@ -972,6 +1014,15 @@ release (ADR 0047).
 
 ### Changed
 
+- The pages use the words of the glossary in AGENTS.md in more places:
+  location, not place, on the stock forms, the housing, the groups, the
+  conditions and the reports; the organisation or the housing, not the
+  refuge, for the organisation itself; "A former member" in the tasks,
+  routines, inventory, journal and timeline. The export page lists each
+  kind of record that the export holds, and says that the files are not
+  in it. The privacy settings name no country: the help under the years
+  of the money records says that the law differs from one country to
+  another (ADR 0108).
 - `docs/self-hosting.md` has a section "What leaves the server": each
   connection that a server of Rescord opens, when, what goes through it,
   and where it is set or turned on, and what does not leave by itself.
@@ -980,7 +1031,9 @@ release (ADR 0047).
   person with a screen reader can go from entry to entry by the
   headings. Before, the kind was only bold text. The card of a condition
   is named by its condition too, and the two lists on the page of a
-  resident are named "Conditions now" and "Earlier conditions" (issue 33).
+  resident are named "Conditions now" and "Earlier conditions". On the
+  root page, the forms "New organisation" and "Make a user a root user"
+  are named by their headings (issue 33).
 - Each warning and error that Rescord writes goes through one function,
   `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
   safe reason of ADR 0077 (issue 42, F1). A job that returns an error now
@@ -1244,6 +1297,10 @@ release (ADR 0047).
 
 ### Fixed
 
+- A task that names a prescription shows Done only to a role that can
+  write in the journal, since completing it writes the dose there as the
+  member. A role with the tasks power alone read Done and got an error;
+  it now reads why it cannot mark the dose done.
 - Failures that wrote nothing to the log now write a line (issue 42, F0):
   a secret of the notifications that does not open, a notification that
   gives up after its last try, a file that a record names and that the

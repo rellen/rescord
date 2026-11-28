@@ -259,7 +259,7 @@ defmodule RescordWeb.HousingPagesTest do
 
       context.conn
       |> visit(fern)
-      |> assert_has(stay, text: "The resident has no place in the housing.")
+      |> assert_has(stay, text: "The resident has no location in the housing.")
 
       {:ok, _} = Locations.settle({:group, group.id}, context.east.id, context.options)
 

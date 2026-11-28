@@ -12,6 +12,13 @@ defmodule Rescord.Log.Fault do
   The `fingerprint` groups the faults that are the same fault: the place in
   the code and the kind of the error, never the words, which can hold an id
   or a count.
+
+  `Rescord.Faults.Handler` adds the id of the organisation and of the
+  request, and the `route`: the template of the route of the request or
+  the page, such as `/o/:organisation/residents/:id`, never its path or
+  its query string. `count` is how many times the fault came since the
+  last report of it: more than 1 when `Rescord.Faults.Collector` held some
+  back.
   """
 
   @enforce_keys [:level, :fingerprint, :site, :kind, :reason, :words]
@@ -25,8 +32,10 @@ defmodule Rescord.Log.Fault do
     :at,
     :organisation,
     :request_id,
+    :route,
     source: :code,
-    frames: []
+    frames: [],
+    count: 1
   ]
 
   @type frame :: %{
@@ -46,8 +55,10 @@ defmodule Rescord.Log.Fault do
           at: DateTime.t() | nil,
           organisation: String.t() | nil,
           request_id: String.t() | nil,
+          route: String.t() | nil,
           source: :code | :crash,
-          frames: [frame]
+          frames: [frame],
+          count: pos_integer
         }
 
   @frames 20

@@ -118,6 +118,9 @@ defmodule RescordWeb.Router do
       live "/root/privacy", RootPrivacyLive
       # The sanity checks of the server (ADR 0115).
       live "/root/health", RootHealthLive
+      # The faults of the server, and where they go (ADR 0125).
+      live "/root/faults", RootFaultsLive, :index
+      live "/root/faults/:id", RootFaultsLive, :show
       # The channels of the notifications: Web Push and ntfy (ADR 0106).
       live "/root/push", RootPushLive
       # The virus scan of the PDFs (issue 37).
@@ -142,6 +145,7 @@ defmodule RescordWeb.Router do
       live "/o/:organisation/settings/ruby", RubySettingsLive
       live "/o/:organisation/ruby", RubyLive, :start
       live "/o/:organisation/ruby/conversations", RubyConversationsLive
+      live "/o/:organisation/ruby/how-it-works", RubyHowLive
       live "/o/:organisation/ruby/:conversation_id", RubyLive, :conversation
       live "/o/:organisation/export", ExportLive
       live "/o/:organisation/reports", ReportsLive
@@ -184,6 +188,7 @@ defmodule RescordWeb.Router do
       live "/o/:organisation/residents/:id/measurements", MeasurementsLive
       live "/o/:organisation/residents/:id/photos", PhotosLive
       live "/o/:organisation/residents/:id/timeline", TimelineLive
+      live "/o/:organisation/residents/:id/story", StoryLive
     end
   end
 

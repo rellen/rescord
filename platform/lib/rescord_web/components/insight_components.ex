@@ -31,7 +31,7 @@ defmodule RescordWeb.InsightComponents do
           Residents in care
         </.link>
         <small>
-          How full is the refuge, against its room? The residents in care each day of the last
+          How full is the housing, against its room? The residents in care each day of the last
           year, and the arrivals and departures of each week.
         </small>
       </li>

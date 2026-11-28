@@ -263,7 +263,7 @@
  * with no sort keeps its header for a screen reader alone.
  */
 @media (width < 40rem) {
-  [data-key="thead_class"]:has([phx-click]) {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"]) {
     position: static;
     display: block;
     inline-size: auto;
@@ -273,7 +273,7 @@
     white-space: normal;
   }
 
-  [data-key="thead_class"]:has([phx-click]) > [data-key="header_row_class"] {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"]) > [data-key="header_row_class"] {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.25rem;
@@ -281,13 +281,13 @@
     border-block-end: 1px solid var(--border);
   }
 
-  [data-key="thead_class"]:has([phx-click]) [data-key="th_class"] {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"]) [data-key="th_class"] {
     display: block;
     padding: 0;
     border: none;
   }
 
-  [data-key="thead_class"]:has([phx-click]) [data-key="th_class"]:not(:has([phx-click])) {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"]) [data-key="th_class"]:not(:has([phx-click="toggle_sort"])) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

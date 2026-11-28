@@ -279,7 +279,7 @@ defmodule RescordWeb.InventoryComponents do
           field={@form[:location_id]}
           type="select"
           label="Where it is now"
-          prompt="No place in particular"
+          prompt="No location in particular"
           options={@places}
         />
         <.input
@@ -327,7 +327,7 @@ defmodule RescordWeb.InventoryComponents do
         <.input
           field={@form[:source]}
           type="select"
-          label="From which lot and place"
+          label="From which lot and location"
           options={@sources}
         />
         <.input
@@ -355,20 +355,20 @@ defmodule RescordWeb.InventoryComponents do
   def move_form(assigns) do
     ~H"""
     <details id="move">
-      <summary><.icon name={Icons.movement(:moved)} /> Stock moved to another place</summary>
+      <summary><.icon name={Icons.movement(:moved)} /> Stock moved to another location</summary>
       <.problems :if={@refused == :move} list={@problems} />
       <.form for={@form} id="move-form" phx-submit="move">
         <.input
           field={@form[:source]}
           type="select"
-          label="From which lot and place"
+          label="From which lot and location"
           options={@sources}
         />
         <.input
           field={@form[:to_location_id]}
           type="select"
-          label="To which place"
-          prompt="No place in particular"
+          label="To which location"
+          prompt="No location in particular"
           options={@places}
         />
         <.input
@@ -401,7 +401,7 @@ defmodule RescordWeb.InventoryComponents do
         <.input
           field={@form[:source]}
           type="select"
-          label="From which lot and place"
+          label="From which lot and location"
           options={@sources}
         />
         <.input
@@ -439,8 +439,8 @@ defmodule RescordWeb.InventoryComponents do
         <.input
           field={@form[:location_id]}
           type="select"
-          label="Place"
-          prompt="No place in particular"
+          label="Location"
+          prompt="No location in particular"
           options={@places}
         />
         <.input
@@ -678,8 +678,8 @@ defmodule RescordWeb.InventoryComponents do
     """
   end
 
-  def place_words(nil, _names), do: "no place in particular"
-  def place_words("", _names), do: "no place in particular"
+  def place_words(nil, _names), do: "no location in particular"
+  def place_words("", _names), do: "no location in particular"
   def place_words(id, names), do: Map.get(names, id, "a location that is not here now")
 
   defp when_words(instant, organisation) do
@@ -693,7 +693,7 @@ defmodule RescordWeb.InventoryComponents do
     cond do
       Map.has_key?(members, movement.author_id) -> members[movement.author_id]
       movement.author_id == user.id -> to_string(user.email)
-      true -> "A person who is not a member now"
+      true -> "A former member"
     end
   end
 

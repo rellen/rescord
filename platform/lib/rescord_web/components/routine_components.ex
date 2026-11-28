@@ -330,7 +330,7 @@ defmodule RescordWeb.RoutineComponents do
   def who(%{assignee_ids: ids}, members) do
     ids
     |> Enum.map(fn id ->
-      Enum.find_value(members, "A person who is not a member now", fn {email, user_id} ->
+      Enum.find_value(members, "A former member", fn {email, user_id} ->
         if user_id == id, do: email
       end)
     end)

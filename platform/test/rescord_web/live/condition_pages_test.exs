@@ -510,7 +510,7 @@ defmodule RescordWeb.ConditionPagesTest do
       assert count(session, by_condition(), "Respiratory infection") == "2"
       assert count(session, by_condition(), "Bumblefoot") == "1"
       assert count(session, by_location(), "Shed B") == "2"
-      assert count(session, by_location(), "No place") == "1"
+      assert count(session, by_location(), "No location") == "1"
 
       assert href(session, by_location() |> link("Shed B")) ==
                "/o/#{context.organisation.short_name}/housing/#{context.shed.id}"

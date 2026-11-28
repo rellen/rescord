@@ -208,8 +208,13 @@ defmodule RescordWeb.AccountComponents do
         </:col>
       </Cinder.collection>
 
-      <.form for={@organisation_form} id="new-organisation" phx-submit="create_organisation">
-        <h3>New organisation</h3>
+      <.form
+        for={@organisation_form}
+        id="new-organisation"
+        phx-submit="create_organisation"
+        aria-labelledby="new-organisation-heading"
+      >
+        <h3 id="new-organisation-heading">New organisation</h3>
         <.input field={@organisation_form[:name]} label="Name" required />
         <.input
           field={@organisation_form[:short_name]}
@@ -272,8 +277,8 @@ defmodule RescordWeb.AccountComponents do
         </li>
       </ul>
 
-      <.form for={@root_form} id="new-root" phx-submit="make_root">
-        <h3>Make a user a root user</h3>
+      <.form for={@root_form} id="new-root" phx-submit="make_root" aria-labelledby="new-root-heading">
+        <h3 id="new-root-heading">Make a user a root user</h3>
         <.input
           field={@root_form[:email]}
           type="email"

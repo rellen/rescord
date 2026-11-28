@@ -36,8 +36,8 @@ defmodule RescordWeb.TransferComponents do
               <td>{Transfers.other(partnership, @organisation).name}</td>
               <td data-label="Who asked">
                 {if partnership.from_organisation_id == @organisation.id,
-                  do: "This refuge",
-                  else: "That refuge"}
+                  do: @organisation.name,
+                  else: Transfers.other(partnership, @organisation).name}
               </td>
               <td><.badge state={partnership.state} /></td>
               <td>
@@ -163,7 +163,7 @@ defmodule RescordWeb.TransferComponents do
       </div>
 
       <div :if={@can_record?}>
-        <h3>The partner card of this refuge</h3>
+        <h3>The partner card of this organisation</h3>
         <p>
           Give this card to the refuge on the other server, by email or on paper. It holds no
           secret. Before the first file, read the fingerprint (the letters and numbers below) to

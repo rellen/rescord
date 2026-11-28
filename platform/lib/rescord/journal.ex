@@ -513,16 +513,19 @@ defmodule Rescord.Journal do
   `resident_id`, `resident` (the name), `medication`, `dose`, `route`,
   `starts_on`, `ends_on` and `given`, the instants of the doses given in
   those days; in the order of the names of the residents and the
-  medications. The reads are as the actor of `opts`.
+  medications. The reads are as the actor of `opts`, and `:resident` of
+  `opts` reads only the courses of one resident (ADR 0128).
   """
   @spec courses(Date.t(), Date.t(), keyword) :: {:ok, [map]} | {:error, term}
   def courses(%Date{} = first, %Date{} = last, opts \\ []) do
+    {resident_id, opts} = Keyword.pop(opts, :resident)
     {from, _} = Rescord.Accounts.day_range(opts[:tenant], first)
     {_, to} = Rescord.Accounts.day_range(opts[:tenant], last)
 
     with {:ok, prescriptions} <-
            Rescord.Journal.Prescription
            |> Ash.Query.filter(is_nil(ends_on) or ends_on >= ^first)
+           |> of_resident(resident_id)
            |> Ash.Query.load(entry: [resident: [:name, :status]])
            |> Ash.read(opts),
          courses = running(prescriptions, last, opts[:tenant]),
@@ -546,6 +549,11 @@ defmodule Rescord.Journal do
        end}
     end
   end
+
+  defp of_resident(query, nil), do: query
+
+  defp of_resident(query, resident_id),
+    do: Ash.Query.filter(query, entry.resident_id == ^resident_id)
 
   defp running(prescriptions, last, tenant) do
     for prescription <- prescriptions,

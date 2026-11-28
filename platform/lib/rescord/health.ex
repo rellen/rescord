@@ -216,6 +216,14 @@ defmodule Rescord.Health do
   @spec watching?(keyword) :: boolean
   def watching?(opts), do: Ash.read!(Rescord.Health.Watcher, opts) != []
 
+  @doc """
+  Alerts each root user who watches the server that it has a new fault
+  (`Rescord.Faults`, ADR 0125), on each of their channels. A watcher gets
+  the alerts of the checks and of the faults.
+  """
+  @spec alert_watchers(:faults) :: non_neg_integer
+  def alert_watchers(:faults), do: Rescord.Health.Alerts.alert(:faults)
+
   @doc "The root user `:actor` gets an alert when a check fails, or no more."
   @spec watch(boolean, keyword) :: :ok | {:error, term}
   def watch(true, opts) do
