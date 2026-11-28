@@ -140,5 +140,16 @@ defmodule RescordWeb.RubyMarkdownTest do
       assert linked("[Biscuit](resident:#{@id})", []) == "<p>Biscuit</p>"
       assert RubyMarkdown.html("[Biscuit](resident:#{@id})") == "<p>Biscuit</p>"
     end
+
+    test "goes to the page of a topic of the help that a tool returned, and no other" do
+      known = ["page:journal", "page:flying"]
+
+      assert linked("[Journal entries](page:journal)", known) ==
+               ~s(<p><a href="/o/wattle%20creek/residents">Journal entries</a></p>)
+
+      # A topic that no tool returned, and a topic that is not there.
+      assert linked("[Stock](page:stock)", known) == "<p>Stock</p>"
+      assert linked("[Flying](page:flying)", known) == "<p>Flying</p>"
+    end
   end
 end

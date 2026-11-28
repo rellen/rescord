@@ -1,0 +1,18 @@
+# Tasks of a day
+page: tasks
+powers: tasks
+
+Open "Tasks" in the menu. The page shows the tasks of today under "Tasks of the day", and "The day before", "The day after" and "Today" go to another day. On today, the overdue tasks of earlier days come first, each with its day. The filter "Who" has "Given to me" and "Open to anybody".
+
+To plan a task, for any day:
+
+1. Open "New task".
+2. Fill in "What to do", "Day" and "Time", and if you like "Kind", "For a resident", "For a group", "For a location" and "Note".
+3. Under "Who does it", tick one or more members, or none so that anybody can.
+4. Press "Plan the task".
+
+On a task that is due, "Take" adds you to the members it is for, and "Done" completes it. When one of its members completes a task, it is done for all of them. To skip a task, open "Skip", write why, and press "Skip the task". "Open again" makes a done or skipped task due again.
+
+"Sheet (PDF)" gives the tasks of the day on paper.
+
+A role with "Plan, take, complete and skip tasks" does this. A member whose role lacks it reads the page and changes nothing.

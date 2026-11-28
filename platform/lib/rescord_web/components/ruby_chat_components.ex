@@ -260,12 +260,14 @@ defmodule RescordWeb.RubyChatComponents do
   end
 
   # The records that a tool of this reply returned and that a link of its
-  # words goes to, as the page shows the words.
+  # words goes to, as the page shows the words. A page of the help is no record:
+  # its link in the words is enough.
   defp records(%{text: text, steps: steps}, organisation, known) when is_binary(text) do
     linked = RubyMarkdown.paths(text, organisation: organisation, known: known)
 
     for %{"refs" => refs} <- steps || [],
         %{"ref" => ref} = record <- refs,
+        not String.starts_with?(ref, "page:"),
         path = RubyMarkdown.path(ref, organisation),
         MapSet.member?(linked, path),
         uniq: true,

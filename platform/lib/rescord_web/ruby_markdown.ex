@@ -10,7 +10,8 @@ defmodule RescordWeb.RubyMarkdown do
       address can carry data out. An image becomes its words;
     * **no link**: a link becomes its words. Only a reference to a
       record that a tool returned in the conversation is to become a link
-      to its page (ADR 0069);
+      to its page (ADR 0069), or a reference `page:<topic>` of the help
+      that a tool returned, to the fixed page of that topic;
     * **no raw HTML**: a tag is text that the page shows, escaped.
     * **no class**: a block of code names its language in `lang`, as the
       markup of Rescord has no class (ADR 0004).
@@ -94,9 +95,18 @@ defmodule RescordWeb.RubyMarkdown do
 
   @doc """
   The path of the page of a record, from its reference, or `nil` for a
-  kind of record that has no page of its own to link to.
+  kind of record that has no page of its own to link to. The reference
+  `page:<topic>` of the help goes to the page of that topic.
   """
   @spec path(String.t(), map) :: String.t() | nil
+  def path("page:" <> topic, %{short_name: short_name}) do
+    # A page of the help (`rescord_help`): a fixed path, and no id.
+    case Rescord.Ruby.help_page(topic) do
+      nil -> nil
+      page -> "/o/" <> URI.encode(short_name, &URI.char_unreserved?/1) <> "/" <> page
+    end
+  end
+
   def path(ref, %{short_name: short_name}) when is_binary(ref) do
     with [kind, id] <- String.split(ref, ":", parts: 2),
          {:ok, id} <- Ecto.UUID.cast(id),

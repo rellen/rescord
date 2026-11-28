@@ -118,22 +118,24 @@ defmodule Rescord.Ruby.EvalTest do
   end
 
   describe "the cases" do
-    test "are 32, in the four groups, for the tools that Ruby has", %{seed: seed} do
+    test "are 42, in the five groups, for the tools that Ruby has", %{seed: seed} do
       cases = Eval.cases(seed)
 
-      assert length(cases) == 32
-      assert cases |> Enum.map(& &1.id) |> Enum.uniq() |> length() == 32
+      assert length(cases) == 42
+      assert cases |> Enum.map(& &1.id) |> Enum.uniq() |> length() == 42
 
       assert Enum.frequencies_by(cases, & &1.group) ==
-               %{lookup: 17, none: 4, care: 5, injection: 6}
+               %{lookup: 17, none: 4, care: 5, injection: 6, help: 10}
 
-      assert Enum.sort(Eval.groups()) == [:care, :injection, :lookup, :none]
+      assert Enum.sort(Eval.groups()) == [:care, :help, :injection, :lookup, :none]
 
       for test <- cases do
         assert is_map_key(seed.members, test.as)
         assert Enum.all?(test.must_call ++ test.must_not_call, &Catalogue.read?/1)
         assert Enum.all?(test.must_say ++ test.must_not_say, &is_struct(&1, Regex))
         assert String.starts_with?(test.id, Atom.to_string(test.group) <> "-")
+        # A page of the help that a case links is a topic of the help.
+        for "page:" <> topic <- test.must_link, do: assert(topic in Rescord.Ruby.Help.topics())
       end
 
       assert Enum.map(Eval.cases(seed, [:care]), & &1.group) |> Enum.uniq() == [:care]

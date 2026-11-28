@@ -786,6 +786,9 @@ release (ADR 0047).
   settings of Ruby count what the members said this month, and show the
   words only of the answers that a member sent. A "Yes" takes a report
   back, and a removed conversation takes its reports with it.
+- Ruby answers "how do I…?" and "who can…?" from short help texts that
+  ship with Rescord, one for each area of the pages (`platform/priv/help`),
+  and links the page.
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.

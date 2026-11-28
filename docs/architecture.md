@@ -878,7 +878,10 @@ code does not have yet is what its phase lands.
 - A tool is a line of `Rescord.Ruby.Catalogue`. A read that is a function
   of a domain is a digest in `Rescord.Ruby.Digests`. A tool names each
   record with a reference, and the page makes each link and each card
-  from the references, never from the words of the model.
+  from the references, never from the words of the model. The help of
+  the pages (`rescord_help`) names a page with the reference
+  `page:<topic>`, and the page of Ruby links it to the fixed path of that
+  topic.
 - A provider is a row of `Rescord.Ruby.Provider`, and the use of one
   organisation is a row of `Rescord.Ruby.Settings`. Each request goes
   through `Rescord.Ruby.LLM.Client`, which counts its tokens.

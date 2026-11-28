@@ -663,7 +663,8 @@ hand (ADR 0073). Read it before you write a migration. In short:
     `_text`. It holds no name and no email address of a member.
   - **The page draws what matters from data of the server**: a card, a
     link, a step. Never from the words of the model. `RubyMarkdown` drops
-    each image and each link that is no record of this conversation.
+    each image and each link that is no record of this conversation, and
+    no page of the help (`page:<topic>`) that a tool of it returned.
   - **Never send the event `{:tool_result, ...}` of the loop to a page**:
     it holds raw records. Send the outline that code made.
   - **No setting of Ruby is a variable of the environment or a line of
