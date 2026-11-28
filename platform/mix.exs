@@ -17,13 +17,30 @@ defmodule Rescord.MixProject do
       listeners: [Phoenix.CodeReloader],
       releases: releases(),
       # `mix hex.audit` runs in CI and fails on an advisory (ADR 0048).
-      # EEF-CVE-2026-117656 is in the Sign in with Apple code of assent 0.2,
-      # which ash_authentication 4.15 locks below 0.3. Rescord has no OAuth
-      # strategy and never calls that code. Take this out when
-      # ash_authentication allows assent 0.3.2 or later.
-      hex: [ignore_advisories: ["EEF-CVE-2026-117656"]],
+      hex: [ignore_advisories: ignored_advisories()],
       consolidate_protocols: Mix.env() != :dev
     ]
+  end
+
+  # Each advisory that does not reach Rescord, with its reason and the date
+  # when the ignore ends (ADR 0048, issue 52). After that date the audit fails
+  # again, on the next push and on the next Monday (`advisories.yml`), until
+  # somebody moves the dependency or writes a new date and a new reason.
+  @advisories [
+    %{
+      id: "EEF-CVE-2026-117656",
+      until: ~D[2027-02-28],
+      reason:
+        "In the Sign in with Apple code of assent 0.2, which ash_authentication " <>
+          "4.15 locks below 0.3. Rescord has no OAuth strategy and never calls " <>
+          "that code. Take this out when ash_authentication allows assent 0.3.2 or later."
+    }
+  ]
+
+  defp ignored_advisories do
+    today = Date.utc_today()
+
+    for %{id: id, until: until} <- @advisories, Date.compare(today, until) != :gt, do: id
   end
 
   # Configuration for the OTP application.

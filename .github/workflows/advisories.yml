@@ -1,0 +1,42 @@
+# A weekly check of the Hex packages for advisories and retirements
+# (issue 52, H6). CI runs `mix hex.audit` on each push (ADR 0048), but an
+# advisory that Hex learns of between two pushes waits for the next push.
+# This run finds it each Monday.
+#
+# It reports only, and changes nothing. A red run is an advisory or a
+# retirement that came since the last push, or an ignore of mix.exs whose
+# date has passed: move the dependency, or write why the advisory does not
+# reach Rescord, with a new date. It runs each Monday at 14:30 UTC, and by
+# hand from the Actions page.
+name: Advisories
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 14 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Advisories and retirements of the Hex packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/devenv
+
+      - uses: ./.github/actions/mix-cache
+
+      - name: Fetch the dependencies
+        run: devenv shell -- bash -c 'cd platform && mix deps.get'
+
+      - name: Check the dependencies for advisories and retirements
+        run: devenv shell -- bash -c 'cd platform && mix hex.audit'
