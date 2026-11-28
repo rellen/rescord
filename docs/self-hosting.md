@@ -22,8 +22,8 @@ install Rescord, each setting, and how to back up and upgrade.
 ## What leaves the server
 
 Rescord sends nothing to its makers, and calls no service that you did not
-set up: it has no analytics, no reports of errors to anybody, and no check
-for a new version. These are all the connections that a server of Rescord
+set up: it has no analytics, no report of a fault to anybody that you did
+not name, and no check for a new version. These are all the connections that a server of Rescord
 opens, and what goes through each one.
 
 **Always**, because Rescord needs them:
@@ -43,6 +43,7 @@ opens, and what goes through each one.
 | The push services of the browsers: Apple, Google, Mozilla, Microsoft | Each notification to a device | The name of the organisation, one sentence, and the address of the page of notifications | `/root/push` (see "Web Push") |
 | A server of ntfy | Each notification on ntfy | The same as Web Push | `/root/push` (see "ntfy") |
 | The address of the usage counts | Each hour, in the mode "Count, and send each day" | The counts of each full day, and a random id of the server | `/root/usage` (see "Usage counts") |
+| The receiver of the DSN of the faults: a Sentry, GlitchTip or another receiver of the envelope of Sentry | Each fault, at most 10 of one place and kind in a minute, and the test of the page | The place in the code, the kind and the safe reason of the error, its frames with no value, the route template of its page, and the ids of the organisation and the request: never a path, a query string, a name or what a person typed | `/root/faults` (see "The faults") |
 
 **What does not leave by itself:**
 
@@ -462,7 +463,51 @@ level, and the words:
   page, which is the data of the rescue. Set it, look, and set `info`
   again.
 
-Rescord sends its log and its errors to no other service.
+Rescord sends its log to no other service. Its faults go where the page
+of the faults says: see "The faults".
+
+## The faults
+
+Each warning and each error of Rescord, and each process that crashed, is
+also a fault (ADR 0125). A fault holds where in the code it was, the kind
+of the error, its safe reason, the frames of its stack with no value of a
+variable, the ids of the organisation and of the request, and the route
+template of its page, such as `/o/:organisation/residents/:id`. It never
+holds the path or the query string of a request, as a link can carry a
+token, and never a name, an address or what a person typed.
+
+`/root/faults` shows the faults, one row for each place and kind, with how
+many times it came, when, and its last 5 times. A root user resolves a
+fault, which opens again when it comes back, or mutes one, which still
+counts. A fault that did not come back for 30 days goes; the page sets the
+days.
+
+A new fault, or a resolved one that comes back, sends an alert to each
+root user who asked for the alerts of the sanity checks at `/root/health`:
+"The server has a new fault.", with a link to `/root/faults`, and nothing
+of the fault. At most one an hour for each person and channel. The page
+of the faults turns these alerts off.
+
+**Where the faults go.** Each fault goes to each reporter that a root user
+turned on at `/root/faults`:
+
+- **The fault store**, on at the start: the database of your server.
+  Nothing leaves it.
+- **The sender in the format of Sentry**, off at the start: an envelope of
+  Sentry to one DSN, such as one of a Sentry of your own or of GlitchTip,
+  or of sentry.io. It sends the fields of the fault above and nothing
+  more: no request, no header, no address, no user, no name of the
+  server. Give the DSN at `/root/faults` and press "Send a test". The DSN
+  is encrypted in the database with `RESCORD_KEY_SECRET`. It goes only to
+  an address with `https://`, or to this machine. A hosted receiver keeps
+  the faults in its own country, which may not be the country of the
+  rescue: the ids of an organisation and a request are in each one.
+
+A fault past 10 of the same place and kind in a minute is counted and not
+sent, so that a fault in a loop sends one report a minute. A reporter that
+fails or is slow stops no other one. `docs/faults.md` says how a reporter
+is added to the code.
+
 
 ## The metrics
 

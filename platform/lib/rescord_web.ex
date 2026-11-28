@@ -50,9 +50,10 @@ defmodule RescordWeb do
       Rescord.Mail,
       Rescord.Privacy,
       Rescord.Health,
+      Rescord.Faults,
       Rescord.Storage.Scan
     ],
-    exports: [Endpoint, Telemetry, Usage],
+    exports: [Endpoint, LogRoute, Telemetry, Usage],
     check: [aliases: true, apps: [:ash]]
 
   def static_paths,

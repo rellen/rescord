@@ -7,6 +7,14 @@ config :rescord, Oban, testing: :manual
 config :rescord, Rescord.Usage.Counter, auto?: false
 # A send of the usage counts goes to a stub of `Req.Test`.
 config :rescord, Rescord.Usage.Sender, req_options: [plug: {Req.Test, Rescord.Usage.Sender}]
+
+# A test starts a collector of the faults of its own (ADR 0125), and a send
+# of a fault goes to a stub of `Req.Test`.
+config :rescord, Rescord.Faults.Collector, start?: false
+
+config :rescord, Rescord.Faults.Reporters.Sentry,
+  req_options: [plug: {Req.Test, Rescord.Faults.Reporters.Sentry}]
+
 # A message of a channel of the notifications goes to a stub too (ADR 0106).
 config :rescord, Rescord.Notifications.Channel,
   req_options: [plug: {Req.Test, Rescord.Notifications.Channel}]

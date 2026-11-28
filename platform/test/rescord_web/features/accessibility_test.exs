@@ -99,12 +99,15 @@ defmodule RescordWeb.Features.AccessibilityTest do
       Rescord.UsageFixtures.usage!(root)
       # A result of each scope, so that the page of the checks has its tables.
       Rescord.Health.run_check(Rescord.Health.Checks.Clock)
+      # A fault, so that the page of the faults has its table, and a page of one.
+      fault = Rescord.FaultsFixtures.fault!("A page did not open")
 
       session = sign_in_with_link(session, address)
 
       found =
         Enum.flat_map(
-          ~w(/root /root/ruby /root/usage /root/health),
+          ~w(/root /root/ruby /root/usage /root/health /root/faults) ++
+            ["/root/faults/#{fault.id}"],
           &problems(visit(session, &1), &1)
         )
 

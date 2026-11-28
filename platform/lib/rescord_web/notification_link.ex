@@ -5,7 +5,9 @@ defmodule RescordWeb.NotificationLink do
   route (ADR 0009): `config :rescord, :notifications_page_url` names
   `page/1`, and `Rescord.Notifications.Message` calls it. An alert of the
   sanity checks opens `/root/health`: `config :rescord, :health_page_url`
-  names `health/0`, and `Rescord.Health.Alerts` calls it.
+  names `health/0`, and `Rescord.Health.Alerts` calls it. An alert of a new
+  fault opens `/root/faults`: `config :rescord, :faults_page_url` names
+  `faults/0`.
   """
 
   use RescordWeb, :verified_routes
@@ -15,4 +17,7 @@ defmodule RescordWeb.NotificationLink do
 
   @doc "The address of the page of the sanity checks, which an alert opens (ADR 0114)."
   def health, do: url(~p"/root/health")
+
+  @doc "The address of the page of the faults, which an alert of a new fault opens (ADR 0125)."
+  def faults, do: url(~p"/root/faults")
 end

@@ -64,6 +64,9 @@ config :rescord, Oban,
       {"23 * * * *", Rescord.Usage.Workers.Send},
       # A transfer whose job is gone after the lifeline is `failed` (ADR 0100).
       {"41 * * * *", Rescord.Transfers.Workers.FailStoppedCopies},
+      # The faults that did not come back for the days of the settings go,
+      # each night (ADR 0125).
+      {"29 3 * * *", Rescord.Faults.Workers.Prune},
       # The old notifications go, each night (issue 29, ADR 0106).
       {"41 3 * * *", Rescord.Notifications.Workers.Prune},
       # The holds of the money records that ended, the old closed requests,
@@ -201,7 +204,8 @@ config :rescord,
     Rescord.Notifications,
     Rescord.Privacy,
     Rescord.Health,
-    Rescord.Storage.Scan
+    Rescord.Storage.Scan,
+    Rescord.Faults
   ],
   # The module of the web layer that words the reports (ADR 0076).
   report_wording: RescordWeb.ReportWords,
@@ -301,6 +305,7 @@ config :rescord, :sign_in_page_url, {RescordWeb.SignInLink, :page}
 # organisation, which a notification on a device opens (issue 29).
 config :rescord, :notifications_page_url, {RescordWeb.NotificationLink, :page}
 config :rescord, :health_page_url, {RescordWeb.NotificationLink, :health}
+config :rescord, :faults_page_url, {RescordWeb.NotificationLink, :faults}
 
 # The sender of each email. A release sets its own in config/runtime.exs.
 config :rescord, :mail_from, {"Rescord", "rescord@localhost"}
@@ -316,7 +321,7 @@ config :phoenix, :filter_parameters, ["password", "token", "api_key", "auth", "e
 # together.
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
-  metadata: [:request_id, :user, :organisation, :job, :worker, :queue, :attempt]
+  metadata: [:request_id, :user, :organisation, :job, :worker, :queue, :attempt, :route]
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason

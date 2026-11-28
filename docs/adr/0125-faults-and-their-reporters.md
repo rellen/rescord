@@ -4,7 +4,7 @@ Status: accepted. The maintainer chose on 28 November 2026, after a
 review of the log and a comparison of error trackers: a fault store of
 Rescord's own, and a sender in the Sentry envelope format, behind a
 behaviour of reporters that an installation turns on and off. Issue 42
-holds the design. F0 and F1 are built; F2 and F3 follow.
+holds the design. F0 to F3 are built.
 
 ## Context
 
@@ -83,3 +83,31 @@ is encrypted with AshCloak.
 - `require Rescord.Log` is needed in a module that calls `failure/4`,
   which is a macro, so that it knows its place in the code.
 - No new dependency, and nothing in the environment.
+- `Rescord.Faults.Handler` is a handler of `:logger` at `warning`, added
+  at the start. It reads only `rescord_fault`, `crash_reason`,
+  `organisation`, `request_id` and `route` of the metadata, and drops a
+  route that is no template. `RescordWeb.LogRoute` sets `route` from the
+  events of the router and of the pages, and clears it at the start of
+  each request, as a process of Bandit serves the requests of a
+  connection in turn. The text of the log shows `route` too.
+- `Rescord.Faults.Collector` drops a fault when 1,000 wait, and gives a
+  fingerprint 10 reports a minute: the rest is counted, and goes in the
+  next report as its `count`. Each reporter runs in a task under
+  `Rescord.Faults.Tasks` (50 at most), with the metadata `rescord_faults:
+  :internal`, so that a reporter that fails makes no fault of its own.
+- The store keeps one row for each fingerprint with its last 5 samples,
+  and a job deletes a fault that did not come for the days of the
+  settings (30 at the start) each night. A new fault, or a resolved one
+  that comes back, alerts the root users who watch the server through
+  `Rescord.Health.alert_watchers/1`, at most once an hour for each person
+  and channel. A muted fault counts, and alerts nobody.
+- The sender writes the envelope by hand: `exception` with the kind, the
+  words and the reason, and the frames with no argument; `transaction`
+  and the tag `route` with the template; the tags `site`, `source`,
+  `organisation` and `request_id`; and the level, the fingerprint and the
+  release. No `request`, `user`, `server_name`, `contexts` or `extra`.
+  `Rescord.Faults.Reporters.SentryTest` holds it from a request with a
+  token in its query to the body that leaves.
+- A test starts a collector of its own: `config :rescord,
+  Rescord.Faults.Collector, start?: false` in `config/test.exs`. It is
+  no setting of a server.

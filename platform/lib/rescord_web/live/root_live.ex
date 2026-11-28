@@ -25,6 +25,7 @@ defmodule RescordWeb.RootLive do
      |> assign(providers: Ruby.providers!(actor: socket.assigns.current_user))
      |> assign(usage_mode: Rescord.Usage.settings(actor: socket.assigns.current_user).mode)
      |> assign(health: Rescord.Health.summary(actor: socket.assigns.current_user))
+     |> assign(faults: Rescord.Faults.open_count(actor: socket.assigns.current_user))
      |> assign_roots()}
   end
 
@@ -141,6 +142,9 @@ defmodule RescordWeb.RootLive do
       </p>
       <p id="health-line">
         Sanity checks: {RescordWeb.HealthWords.summary(@health)}. <a href={~p"/root/health"}>See what the checks found</a>.
+      </p>
+      <p id="faults-line">
+        Faults: {RescordWeb.FaultWords.summary(@faults)}. <a href={~p"/root/faults"}>See the faults, and where they go</a>.
       </p>
 
       <.organisations

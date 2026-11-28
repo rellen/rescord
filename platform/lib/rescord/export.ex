@@ -120,7 +120,14 @@ defmodule Rescord.Export do
     Rescord.Notifications.Settings =>
       "The channels of the notifications are a setting of the server, with its keys (ADR 0106).",
     Rescord.Storage.Scan.Settings =>
-      "The virus scan of the PDFs is a setting of the server (issue 37, ADR 0113)."
+      "The virus scan of the PDFs is a setting of the server (issue 37, ADR 0113).",
+    Rescord.Faults.Fault =>
+      "A fault is a failure of the code of the server, for its root users (ADR 0125), and no " <>
+        "record of the rescue.",
+    Rescord.Faults.Sample =>
+      "A sample is one time that a fault of the server came (ADR 0125), and no record of the rescue.",
+    Rescord.Faults.Settings =>
+      "Where the faults go is a setting of the server, with its DSN (ADR 0125)."
   }
 
   @typedoc "An export: the name of the file and the bytes of the ZIP."

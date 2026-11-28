@@ -25,7 +25,7 @@ defmodule Rescord.Log do
 
   alias Rescord.Log.{Fault, Jobs, Translator}
 
-  @context [:user, :organisation, :job, :worker, :queue, :attempt]
+  @context [:user, :organisation, :job, :worker, :queue, :attempt, :route]
 
   # The fields of an exception that say what failed. `Shoddy.Terms.shape/2`
   # keeps one only when its value is an atom, which code wrote, or a failure
@@ -44,7 +44,8 @@ defmodule Rescord.Log do
 
   @doc """
   Sets fields of the log for this process: the id of the user, the id of the
-  organisation, and what a job is. It keeps a field only when its value is
+  organisation, what a job is, and the route template of a request or a
+  page (`RescordWeb.LogRoute`). It keeps a field only when its value is
   an id, a number or an atom.
 
       Rescord.Log.context(user: user.id, organisation: organisation.id)
@@ -58,6 +59,12 @@ defmodule Rescord.Log do
 
   defp plain?(value) when is_binary(value) or is_integer(value), do: true
   defp plain?(value), do: is_atom(value) and not is_nil(value)
+
+  @doc "Takes fields of the log off this process, such as the `route` of the request before."
+  @spec forget([atom]) :: :ok
+  def forget(keys) when is_list(keys) do
+    for(key <- keys, key in @context, do: {key, nil}) |> Logger.metadata()
+  end
 
   @doc """
   Reports a failure: the one way for the code of Rescord to write a warning

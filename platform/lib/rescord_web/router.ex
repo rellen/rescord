@@ -118,6 +118,9 @@ defmodule RescordWeb.Router do
       live "/root/privacy", RootPrivacyLive
       # The sanity checks of the server (ADR 0115).
       live "/root/health", RootHealthLive
+      # The faults of the server, and where they go (ADR 0125).
+      live "/root/faults", RootFaultsLive, :index
+      live "/root/faults/:id", RootFaultsLive, :show
       # The channels of the notifications: Web Push and ntfy (ADR 0106).
       live "/root/push", RootPushLive
       # The virus scan of the PDFs (issue 37).

@@ -25,6 +25,8 @@ defmodule Rescord do
       Images,
       Images.Limit,
       Log,
+      # What a reporter of faults gets (ADR 0125).
+      Log.Fault,
       Mailer,
       Metrics,
       RateLimit,

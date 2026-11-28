@@ -59,27 +59,51 @@ defmodule Rescord.Health.Alerts do
   end
 
   @doc """
-  Sends the alert to one person on one channel, if the person still
-  watches and is a root user, and the server and the person have the
-  channel. Answers as `Rescord.Notifications.Channel.deliver/3` does.
+  Alerts each root user who watches, on each channel, about `about`: a
+  new fault of the server (`Rescord.Faults`, ADR 0125). Returns how many
+  jobs it started. The message is a pointer, as the alert of the checks
+  is: it names no fault.
   """
-  @spec deliver(Ecto.UUID.t(), atom) :: :ok | {:retry, atom}
-  def deliver(user_id, key) do
+  @spec alert(:faults) :: non_neg_integer
+  def alert(:faults = about) do
+    jobs =
+      for user_id <- watchers(),
+          channel <- Channel.all(),
+          do:
+            Rescord.Health.Workers.Alert.new(%{
+              user_id: user_id,
+              channel: channel.key(),
+              about: about
+            })
+
+    jobs |> Oban.insert_all() |> length()
+  end
+
+  @doc """
+  Sends the alert about `about` (`:health`, or `:faults`) to one person on
+  one channel, if the person still watches and is a root user, and the
+  server and the person have the channel. Answers as
+  `Rescord.Notifications.Channel.deliver/3` does.
+  """
+  @spec deliver(Ecto.UUID.t(), atom, :health | :faults) :: :ok | {:retry, atom}
+  def deliver(user_id, key, about \\ :health) do
     settings = Rescord.Notifications.settings_for_job()
 
     with true <- user_id in watchers(),
          channel when is_atom(channel) and not is_nil(channel) <-
            Enum.find(Channel.all(), &(&1.key() == key)),
          true <- channel.ready?(settings) do
-      channel.deliver(message(), user_id, settings)
+      channel.deliver(message(about), user_id, settings)
     else
       _nothing_to_send -> :ok
     end
   end
 
-  @doc "The message of an alert."
-  @spec message() :: Message.t()
-  def message do
+  @doc "The message of an alert about the checks, or about the faults."
+  @spec message(:health | :faults) :: Message.t()
+  def message(about \\ :health)
+
+  def message(:health) do
     {module, function} = Application.fetch_env!(:rescord, :health_page_url)
 
     %Message{
@@ -87,6 +111,17 @@ defmodule Rescord.Health.Alerts do
       body: "A sanity check of the server found a fault.",
       url: apply(module, function, []),
       tag: "health"
+    }
+  end
+
+  def message(:faults) do
+    {module, function} = Application.fetch_env!(:rescord, :faults_page_url)
+
+    %Message{
+      title: "Rescord",
+      body: "The server has a new fault.",
+      url: apply(module, function, []),
+      tag: "faults"
     }
   end
 

@@ -77,6 +77,7 @@ defmodule RescordWeb.Features.PhoneTest do
     })
 
     Rescord.UsageFixtures.usage!(root)
+    fault = Rescord.FaultsFixtures.fault!("A page with a long name did not open for a member")
 
     session = sign_in_with_link(session, address)
 
@@ -85,6 +86,8 @@ defmodule RescordWeb.Features.PhoneTest do
       "/root/ruby",
       "/root/usage",
       "/root/health",
+      "/root/faults",
+      "/root/faults/#{fault.id}",
       "/root/ruby/new",
       "/root/ruby/new?kind=openai_compatible",
       "/root/ruby/#{provider.id}"

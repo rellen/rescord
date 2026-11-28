@@ -9,7 +9,7 @@ defmodule Rescord.Application do
   # boundary of its own, outside the core (ADR 0009).
   use Boundary,
     top_level?: true,
-    deps: [Rescord, Rescord.Accounts, Rescord.Ruby, Rescord.Usage, RescordWeb]
+    deps: [Rescord, Rescord.Accounts, Rescord.Faults, Rescord.Ruby, Rescord.Usage, RescordWeb]
 
   @impl true
   def start(_type, _args) do
@@ -20,6 +20,12 @@ defmodule Rescord.Application do
     # The crash reports hold no message of a process, and a job that fails
     # writes a line (ADR 0077).
     :ok = Rescord.Log.attach()
+
+    # Each warning, error and crash is a fault, which goes to each reporter
+    # that a root user turned on, with the route template of its request
+    # (ADR 0125).
+    :ok = Rescord.Faults.Handler.attach()
+    :ok = RescordWeb.LogRoute.attach()
 
     # The usage counts (ADR 0098): the actions of Ash, and the pages and the
     # files of the web layer. A handler does nothing in the mode `off`.
@@ -44,6 +50,10 @@ defmodule Rescord.Application do
          Application.fetch_env!(:rescord, :ash_domains),
          Application.fetch_env!(:rescord, Oban)
        )},
+      # The collector of the faults and the tasks of its reporters (ADR 0125).
+      # It starts after Oban, as a new fault alerts through a job.
+      {Task.Supervisor, name: Rescord.Faults.Tasks, max_children: 50},
+      collector(),
       # AshAuthentication removes the tokens that have expired (ADR 0018).
       {AshAuthentication.Supervisor, otp_app: :rescord},
       # The tasks of the requests for a sign-in link (ADR 0019). The limit stops
@@ -62,8 +72,11 @@ defmodule Rescord.Application do
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Rescord.Supervisor]
-    Supervisor.start_link(children, opts)
+    Supervisor.start_link(Enum.reject(children, &is_nil/1), opts)
   end
+
+  # A test starts a collector of its own.
+  defp collector, do: if(Rescord.Faults.Collector.start?(), do: Rescord.Faults.Collector)
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

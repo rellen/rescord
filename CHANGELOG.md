@@ -235,6 +235,15 @@ release (ADR 0047).
     empty column to the messages of Ruby, for the time at which a member
     sent an answer that was not right to the administrators. It changes
     no row.
+  - `20261128160706_add_faults`, in the database: adds the tables of the
+    faults of the server, of their samples, of their settings and of the
+    history of the settings (ADR 0125). All are empty until the server
+    has a fault. It changes no row.
+- After the upgrade, each warning, error and crash of the server is kept
+  in the fault store, at `/root/faults` (ADR 0125). A root user who asked
+  for the alerts of the sanity checks also gets an alert of a new fault.
+  Nothing leaves the server until a root user turns on the sender in the
+  format of Sentry there.
 - After the upgrade, the sanity checks run by themselves each hour
   (issue 38, ADR 0114). Their first run can find faults that were there
   before the upgrade: read them at `/root/health`.
@@ -421,6 +430,24 @@ release (ADR 0047).
 
 ### Added
 
+- Faults (ADR 0125, issue 42). Each warning and error that the code
+  reports, and each process that crashes, is a fault that goes to each
+  reporter that a root user turns on at `/root/faults`. A fault holds the
+  place in the code, the kind and the safe reason of the error, the
+  frames with no value of a variable, the ids of the organisation and the
+  request, and the route template of the request or page, such as
+  `/o/:organisation/residents/:id`: never its path or query string.
+  Reporting is pluggable (`Rescord.Faults.Reporter`, `docs/faults.md`),
+  and two reporters ship:
+  - the fault store, on by default: one row for each place and kind, with
+    a count and the last 5 times, resolve and mute, and an alert to the
+    root users who watch the server when a fault is new or comes back;
+  - a sender in the format of Sentry, off by default, for Sentry,
+    GlitchTip or another receiver of the envelope, with its DSN encrypted
+    and a button that sends a test. `docs/self-hosting.md` names it in
+    "What leaves the server".
+- The log has the field `route`, the template of the route of a request
+  or a page (ADR 0125).
 - An organisation can give each member a share of Ruby for a month, on
   the settings page of Ruby: "Share of one member for a month, in US
   dollars" (ADR 0117, issue 41). A member who has used their share is

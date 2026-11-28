@@ -216,7 +216,12 @@ defmodule Rescord.ChangesTest do
           Rescord.Health.Result,
           # The root users who asked for the alerts of the checks: no page
           # of another person shows them (ADR 0114).
-          Rescord.Health.Watcher
+          Rescord.Health.Watcher,
+          # The faults of the server, which only the root page of the faults
+          # shows, and their settings (ADR 0125).
+          Rescord.Faults.Fault,
+          Rescord.Faults.Sample,
+          Rescord.Faults.Settings
         ]
     end
 
