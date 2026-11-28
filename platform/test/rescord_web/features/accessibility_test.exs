@@ -24,6 +24,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
     * the menu of a phone closes when the Tab key leaves it.
     * a person weighs a group and marks chosen tasks done with the keyboard
       (issue 39).
+    * the keyboard shortcuts work, stay out of a field, and stay off for a
+      person who turned them off (issue 40).
 
   axe-core finds only a part of the problems of a page. A new kind of
   control still needs a person who uses it with the keyboard.
@@ -116,7 +118,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
   end
 
   @tag browser_context_opts: [viewport: @phone, has_touch: true]
-  test "a form with its errors, the open menu, an open filter and a notice keep the rules",
+  test "a form with its errors, the open menu, an open filter, a notice and the shortcuts keep the rules",
        %{conn: session, home: home} = context do
     session = sign_in_as_administrator(session, context, "states")
 
@@ -154,7 +156,16 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_has("#flash-info")
       |> problems("a notice")
 
-    found = errors ++ menu ++ filter ++ notice
+    # The list of the keyboard shortcuts (issue 40).
+    shortcuts =
+      session
+      |> visit("#{home}/tasks")
+      |> assert_connected()
+      |> click_button("Keyboard shortcuts")
+      |> assert_has("dialog#shortcuts[open]")
+      |> problems("the list of the shortcuts")
+
+    found = errors ++ menu ++ filter ++ notice ++ shortcuts
     assert found == [], Enum.join(found, "\n\n")
   end
 
@@ -365,6 +376,52 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> press(":focus", "Enter")
     |> assert_has("[role=status]", text: "Marked 2 tasks done.")
     |> assert_has("#day-heading:focus")
+  end
+
+  # The shortcuts (issue 40): `n` opens the form of a new record, Escape
+  # closes it, `g` then `r` goes to the residents, `/` goes to the search,
+  # and `?` opens the list.
+  @tag browser_context_opts: [viewport: @wide]
+  test "the keyboard shortcuts open a form, close it, go to a page and open the list",
+       %{conn: session, home: home} = context do
+    session
+    |> sign_in_as_administrator(context, "keys.on")
+    |> visit("#{home}/tasks")
+    |> assert_connected()
+    |> press("body", "n")
+    |> assert_has("details[open] form :focus")
+    # A letter in a field is typed, and is no shortcut.
+    |> press(":focus", "g")
+    |> assert_has("details[open] form :focus")
+    |> press(":focus", "Escape")
+    |> assert_has("summary:focus", text: "New task")
+    |> refute_has("summary:focus + form")
+    |> press("body", "?")
+    |> assert_has("dialog#shortcuts[open] button:focus", text: "Close")
+    |> press(":focus", "Escape")
+    |> refute_has("dialog#shortcuts[open]")
+    |> press("body", "g")
+    |> press("body", "r")
+    |> assert_has("h1", text: "Residents")
+    |> press("body", "/")
+    |> assert_has("input[data-key=search_input_class]:focus")
+  end
+
+  @tag browser_context_opts: [viewport: @wide]
+  test "the letter shortcuts do nothing for a person who turned them off",
+       %{conn: session, home: home} = context do
+    session = sign_in_as_administrator(session, context, "keys.off")
+    user = Rescord.Accounts.user_by_email!("keys.off@wattle-creek.example.org", authorize?: false)
+    {:ok, _off} = Rescord.Accounts.set_keyboard_shortcuts(user, false, actor: user)
+
+    session
+    |> visit("#{home}/tasks")
+    |> assert_connected()
+    |> assert_has("main[data-shortcuts=off]")
+    |> press("body", "n")
+    |> refute_has("details[open] form :focus")
+    |> press("body", "?")
+    |> refute_has("dialog#shortcuts[open]")
   end
 
   @tag browser_context_opts: [viewport: @phone]

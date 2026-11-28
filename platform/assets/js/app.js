@@ -37,6 +37,7 @@ import {
 // A <details> stays open when LiveView draws the page again (ADR 0031).
 import {keepDetailsOpen} from "shoddy_phoenix/priv/static/shoddy_phoenix.js"
 // The focus of the keyboard stays in its place when the page changes (ADR 0090).
+import {listen as listenForShortcuts} from "./shortcuts"
 import {follow as followFocus, listen as listenForNewPages, restore as restoreFocus, watch as watchFocus} from "./focus"
 // The button that copies the address of a calendar feed (ADR 0074).
 import {listen as listenForCopies} from "./copy"
@@ -82,6 +83,7 @@ listenForNewPages()
 listenToMenus()
 listenToForms()
 watchForms()
+listenForShortcuts()
 
 // The bar at the top of a page that loads, on a live navigation and on a
 // form that sends. The stylesheet draws it while the root element has

@@ -250,7 +250,9 @@ defmodule RescordWeb.MeasurementComponents do
   def record_form(assigns) do
     ~H"""
     <details id="record" open={@again?}>
-      <summary><.icon name="plus" /> Record a measurement</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n">
+        <.icon name="plus" /> Record a measurement
+      </summary>
       <.form for={@form} id="measurement" phx-change="choose" phx-submit="record">
         <.input
           field={@form[:measure_kind_id]}
@@ -302,7 +304,9 @@ defmodule RescordWeb.MeasurementComponents do
   def group_record_form(assigns) do
     ~H"""
     <details id="record" open={@open?}>
-      <summary><.icon name="plus" /> Record for the group</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n">
+        <.icon name="plus" /> Record for the group
+      </summary>
       <.form
         for={@record.form}
         id="group-measurement"

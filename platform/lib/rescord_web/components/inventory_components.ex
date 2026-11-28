@@ -819,7 +819,7 @@ defmodule RescordWeb.InventoryComponents do
   def new_item(assigns) do
     ~H"""
     <details id="new-item">
-      <summary><.icon name="plus" /> New item</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New item</summary>
       <.form for={@form} id="item" phx-submit="add">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input

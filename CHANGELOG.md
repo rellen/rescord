@@ -239,6 +239,10 @@ release (ADR 0047).
     faults of the server, of their samples, of their settings and of the
     history of the settings (ADR 0125). All are empty until the server
     has a fault. It changes no row.
+  - `20261128161341_keyboard_shortcuts`, in the database: adds the setting
+    of the keyboard shortcuts to the users (issue 40). Each user that is
+    there has them on, and can turn them off on the page of their
+    notifications. It changes no other value.
 - After the upgrade, each warning, error and crash of the server is kept
   in the fault store, at `/root/faults` (ADR 0125). A root user who asked
   for the alerts of the sanity checks also gets an alert of a new fault.
@@ -448,6 +452,13 @@ release (ADR 0047).
     "What leaves the server".
 - The log has the field `route`, the template of the route of a request
   or a page (ADR 0125).
+- Keyboard shortcuts (ADR 0129, issue 40): `?` shows the list, `/` goes to the
+  search, `n` opens the form of a new record, `g` then a letter goes to a part
+  of the organisation, and `[` and `]` go to the day before and after on the
+  tasks. Escape closes an open form. The letters work only outside a field,
+  each control that has one says it to a screen reader, and each person can
+  turn them off on the page of their notifications. The list is in a dialog
+  (button "Keyboard shortcuts" in the footer) and in the colophon.
 - An organisation can give each member a share of Ruby for a month, on
   the settings page of Ruby: "Share of one member for a month, in US
   dollars" (ADR 0117, issue 41). A member who has used their share is

@@ -313,7 +313,12 @@ defmodule RescordWeb.TasksLive do
           {TaskWords.day(@day)}{if @day == @today, do: ", today"}
         </:subtitle>
         <:actions>
-          <.link patch={day_path(assigns, Date.add(@day, -1))} data-variant="secondary">
+          <.link
+            patch={day_path(assigns, Date.add(@day, -1))}
+            data-variant="secondary"
+            data-shortcut="["
+            aria-keyshortcuts="["
+          >
             <.icon name="chevron-left" /> The day before
           </.link>
           <.link
@@ -323,7 +328,12 @@ defmodule RescordWeb.TasksLive do
           >
             <.icon name="calendar" /> Today
           </.link>
-          <.link patch={day_path(assigns, Date.add(@day, 1))} data-variant="secondary">
+          <.link
+            patch={day_path(assigns, Date.add(@day, 1))}
+            data-variant="secondary"
+            data-shortcut="]"
+            aria-keyshortcuts="]"
+          >
             The day after <.icon name="chevron-right" />
           </.link>
           <.link

@@ -23,7 +23,7 @@ defmodule RescordWeb.TaskComponents do
   def new_task(assigns) do
     ~H"""
     <details id="new-task">
-      <summary><.icon name="plus" /> New task</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New task</summary>
       <.problems :if={@refused_form?} list={@problems} />
       <.form for={@form} id="task" phx-submit="plan">
         <.input field={@form[:title]} type="text" label="What to do" maxlength="120" required />

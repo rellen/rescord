@@ -101,6 +101,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}"}
+                data-shortcut="g h"
                 aria-current={current(@section, :home)}
               >
                 <.icon name={Icons.section(:home)} /> {@organisation.name}
@@ -109,6 +110,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}/tasks"}
+                data-shortcut="g t"
                 aria-current={current(@section, :tasks)}
               >
                 <.icon name={Icons.section(:tasks)} /> {gettext("Tasks")}
@@ -117,6 +119,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}/residents"}
+                data-shortcut="g r"
                 aria-current={current(@section, :residents)}
               >
                 <.icon name={Icons.section(:residents)} /> {gettext("Residents")}
@@ -125,6 +128,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}/groups"}
+                data-shortcut="g g"
                 aria-current={current(@section, :groups)}
               >
                 <.icon name={Icons.section(:groups)} /> {gettext("Groups")}
@@ -141,6 +145,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}/inventory"}
+                data-shortcut="g i"
                 aria-current={current(@section, :inventory)}
               >
                 <.icon name={Icons.section(:inventory)} /> {gettext("Inventory")}
@@ -149,6 +154,7 @@ defmodule RescordWeb.Layouts do
             <li>
               <.link
                 navigate={~p"/o/#{@organisation.short_name}/expenses"}
+                data-shortcut="g e"
                 aria-current={current(@section, :expenses)}
               >
                 <.icon name={Icons.section(:expenses)} /> {gettext("Expenses")}
@@ -214,15 +220,22 @@ defmodule RescordWeb.Layouts do
       </nav>
     </header>
 
-    <main id="main" tabindex="-1" {@rest}>
+    <main id="main" tabindex="-1" data-shortcuts={shortcuts(@current_user)} {@rest}>
       {render_slot(@inner_block)}
     </main>
 
-    <.site_footer version={@current_user && version()} />
+    <.site_footer version={@current_user && version()} shortcuts />
+
+    <RescordWeb.Shortcuts.dialog />
 
     <.flash_group flash={@flash} />
     """
   end
+
+  # The letter shortcuts are on for a visitor and by default, and off for a
+  # person who turned them off (issue 40).
+  defp shortcuts(%{keyboard_shortcuts?: false}), do: "off"
+  defp shortcuts(_user), do: "on"
 
   @doc """
   Renders the landmarks around a page that knows no person: the skip link,
@@ -268,6 +281,10 @@ defmodule RescordWeb.Layouts do
     default: nil,
     doc: "the version of Rescord, for a person who is signed in"
 
+  attr :shortcuts, :boolean,
+    default: false,
+    doc: "the page has the dialog of the keyboard shortcuts (issue 40): a button opens it"
+
   def site_footer(assigns) do
     ~H"""
     <footer>
@@ -275,6 +292,17 @@ defmodule RescordWeb.Layouts do
         <ul>
           <li><a href={~p"/colophon"}>{gettext("Colophon")}</a></li>
           <li><a href={~p"/colophon#accessibility"}>{gettext("Accessibility")}</a></li>
+          <li :if={@shortcuts}>
+            <button
+              type="button"
+              data-opens="shortcuts"
+              data-shortcut="?"
+              aria-keyshortcuts="?"
+              aria-haspopup="dialog"
+            >
+              {gettext("Keyboard shortcuts")}
+            </button>
+          </li>
           <li><a href="https://github.com/rellen/rescord">{gettext("Source code")}</a></li>
         </ul>
       </nav>

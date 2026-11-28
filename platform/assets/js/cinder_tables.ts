@@ -37,6 +37,8 @@
 //     says the new count after a filter, a search or a change of page.
 //   - the checkbox that chooses a row (issue 39) says which row it is, from
 //     the first link of the row, and the one in the header chooses all.
+//   - the search of the first collection of a page is the place of the
+//     shortcut "/" (issue 40, `shortcuts.ts`).
 //
 // `RescordWeb.CinderTest` holds the selectors and the two icon classes below
 // to the markup that Cinder renders.
@@ -201,6 +203,9 @@ function region(): HTMLElement {
   return made;
 }
 
+// The search of a collection.
+const SEARCH = 'input[data-key="search_input_class"]';
+
 // Cinder draws the checkboxes of the rows with no name.
 const CHOOSE = 'input[data-key="selection_checkbox_class"]';
 
@@ -250,6 +255,12 @@ export function enhance(root: ParentNode = document): void {
   root.querySelectorAll(OPENER).forEach(markOpener);
   root.querySelectorAll(PAGES).forEach(markPages);
   root.querySelectorAll(COLLECTION).forEach(markCollection);
+
+  const search = document.querySelector(SEARCH);
+  if (search && !search.hasAttribute("data-shortcut")) {
+    search.setAttribute("data-shortcut", "/");
+    search.setAttribute("aria-keyshortcuts", "/");
+  }
 }
 
 /**

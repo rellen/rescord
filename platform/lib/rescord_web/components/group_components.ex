@@ -51,7 +51,7 @@ defmodule RescordWeb.GroupComponents do
   def new_group(assigns) do
     ~H"""
     <details id="new-group">
-      <summary><.icon name="plus" /> New group</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New group</summary>
       <.form for={@form} id="group" phx-submit="form">
         <.input field={@form[:name]} type="text" label="Name, if the group has one" maxlength="80" />
         <.input
