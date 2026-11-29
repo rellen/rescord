@@ -29,16 +29,20 @@ defmodule RescordWeb.Inbox do
     {:cont, socket}
   end
 
-  # The page may listen to the notifications too, so the change goes on.
-  defp handle_info(%Changes.Change{domain: Notifications}, socket),
-    do: {:cont, Phoenix.Component.assign(socket, :inbox, count(socket))}
+  # The page may listen to the notifications too, so the change goes on. A
+  # count that fails keeps the number that the header has: the next change
+  # counts again, and a number in the header never stops the page.
+  defp handle_info(%Changes.Change{domain: Notifications}, socket) do
+    case Notifications.count_unread(options(socket)) do
+      {:ok, count} -> {:cont, Phoenix.Component.assign(socket, :inbox, count)}
+      {:error, _error} -> {:cont, socket}
+    end
+  end
 
   defp handle_info(_message, socket), do: {:cont, socket}
 
-  defp count(socket) do
-    Notifications.unread_count(
-      actor: socket.assigns.current_user,
-      tenant: socket.assigns.organisation
-    )
-  end
+  defp count(socket), do: Notifications.unread_count(options(socket))
+
+  defp options(socket),
+    do: [actor: socket.assigns.current_user, tenant: socket.assigns.organisation]
 end

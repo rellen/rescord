@@ -83,14 +83,25 @@ defmodule Rescord.Notifications do
   @doc "How many notifications of the actor are new, in the organisation of `opts`."
   @spec unread_count(keyword) :: non_neg_integer
   def unread_count(opts) do
+    {:ok, count} = count_unread(opts)
+    count
+  end
+
+  @doc """
+  How many notifications of the actor are new, as `{:ok, count}`, or the
+  error of the read: `unread_count/1` for a caller that keeps what it had
+  when the read fails, such as the count of the site header.
+  """
+  @spec count_unread(keyword) :: {:ok, non_neg_integer} | {:error, term}
+  def count_unread(opts) do
     case Keyword.get(opts, :actor) do
       %{id: user_id} ->
         Notification
         |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at))
-        |> Ash.count!(opts)
+        |> Ash.count(opts)
 
       _nobody ->
-        0
+        {:ok, 0}
     end
   end
 

@@ -1427,6 +1427,9 @@ release (ADR 0047).
 
 ### Fixed
 
+- A page of an organisation no longer stops when the count of new
+  notifications in its header cannot be read: the header keeps the number
+  it had, and counts again at the next change.
 - A task that names a prescription shows Done only to a role that can
   write in the journal, since completing it writes the dose there as the
   member. A role with the tasks power alone read Done and got an error;
