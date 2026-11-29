@@ -313,7 +313,7 @@ defmodule RescordWeb.TaskPagesTest do
         for title <- ["Hay", "Pellets", "Water"],
             do: plan!(context, %{title: title, due_at: at})
 
-      {:ok, tasks: tasks, day_path: context.path <> "?day=#{date}"}
+      {:ok, tasks: tasks, day: date, day_path: context.path <> "?day=#{date}"}
     end
 
     defp pick(session, task) do
@@ -351,11 +351,11 @@ defmodule RescordWeb.TaskPagesTest do
       |> assert_has("tr[data-item-id='#{hay.id}'] input[type=checkbox][disabled]")
 
       for task <- [hay, pellets] do
-        {:ok, task} = Tasks.task_of_day(context.today, task.id, context.options)
+        {:ok, task} = Tasks.task_of_day(context.day, task.id, context.options)
         assert task.state == :done
       end
 
-      {:ok, water} = Tasks.task_of_day(context.today, water.id, context.options)
+      {:ok, water} = Tasks.task_of_day(context.day, water.id, context.options)
       assert water.state == :due
     end
 
@@ -386,7 +386,7 @@ defmodule RescordWeb.TaskPagesTest do
       |> press_chosen(1)
       |> assert_has(status(), text: "Marked 1 task done.")
 
-      {:ok, hay} = Tasks.task_of_day(context.today, hay.id, context.options)
+      {:ok, hay} = Tasks.task_of_day(context.day, hay.id, context.options)
       assert hay.finished_by_id == context.other.id
     end
   end
