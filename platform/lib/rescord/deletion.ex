@@ -25,6 +25,28 @@ defmodule Rescord.Deletion do
   or new, each file with mode 0600. There is no dump: the image has a
   `pg_dump` that cannot read PostgreSQL 18 (ADR 0050).
 
+  ## The deletion
+
+  `delete/3` takes the organisation out of the database in one transaction
+  (`Ash.transact/3`), under one correlation id (ADR 0101):
+
+    1. it locks the row of the organisation, reads the plan again, and
+       refuses when its code is not the code of the dry run, or when a job
+       of the organisation runs;
+    2. it deletes each other job of the organisation;
+    3. it deletes each partnership, and each transfer but those that the
+       partner on this server accepted, which lose the id of the
+       organisation and keep its name (`from_name`, `to_name`);
+    4. it deletes the partners on other servers, the refuge keys and the
+       samples of the faults, with their versions, and takes the id off
+       the faults;
+    5. it erases the account of each person who was a member there alone
+       and is no root user (`Rescord.Accounts.alone_in/1`,
+       `Rescord.Privacy.forget_account/2`);
+    6. it drops the schema `org_<id>`, deletes the versions of the
+       organisation, and runs the action `destroy` of the organisation.
+       `health_results` cascades.
+
   ## The shared tables
 
   `shared_tables/0` names each table of the schema `public` that holds
@@ -37,9 +59,11 @@ defmodule Rescord.Deletion do
 
   use Boundary,
     top_level?: true,
-    deps: [Rescord, Rescord.Accounts, Rescord.Export]
+    deps: [Rescord, Rescord.Accounts, Rescord.Export, Rescord.Privacy]
 
-  alias Rescord.{Accounts, Repo, Storage}
+  require Logger
+
+  alias Rescord.{Accounts, Correlation, Privacy, Repo, Storage}
   alias Rescord.Accounts.{Member, Organisation}
 
   # The transfers between the organisation ($1) and another refuge. Those
@@ -176,6 +200,11 @@ defmodule Rescord.Deletion do
   """
   @spec shared_tables() :: %{String.t() => String.t()}
   def shared_tables, do: Map.new(@shared, fn {table, _goes, _stays, words} -> {table, words} end)
+
+  @doc false
+  # Each shared table with the conditions of its rows that go and that
+  # stay, for the tests.
+  def tables, do: @shared
 
   @doc "Each table of the schema `public` that holds no row of an organisation, with why."
   @spec other_tables() :: %{String.t() => String.t()}
@@ -381,6 +410,117 @@ defmodule Rescord.Deletion do
       {:ok, files} -> {:ok, Enum.filter(files, &(under?(&1, id) and not marker?(&1, id)))}
       {:error, reason} -> {:error, "the list of the store: #{Storage.reason_words(reason)}"}
     end
+  end
+
+  @doc """
+  Deletes `organisation` from the database, as the root user `actor`, in
+  one transaction (see the moduledoc). `code` is the code of the dry run,
+  which the plan inside the transaction must still give; `nil` skips the
+  check, for `bin/reapply-deletions`, which also has no actor and runs with
+  no policy.
+
+  Returns the counts of what went, or `{:error, :changed}`,
+  `{:error, :running}`, or the error of a step: then nothing changed.
+  """
+  @spec delete(Ash.Resource.record(), Ash.Resource.record() | nil, String.t() | nil) ::
+          {:ok, %{accounts: non_neg_integer, transfers_kept: non_neg_integer}}
+          | {:error, :changed | :running | term}
+  def delete(%Organisation{} = organisation, actor, code) do
+    options = Correlation.start(if actor, do: [actor: actor], else: [authorize?: false])
+
+    Organisation
+    |> Ash.transact(fn -> delete_in_transaction(organisation, code, options) end)
+    |> case do
+      {:ok, {:ok, counts}} -> log_deletion(organisation, actor, counts)
+      {:ok, {:refused, reason}} -> {:error, reason}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp log_deletion(organisation, actor, counts) do
+    Logger.notice(
+      "The organisation #{organisation.id} was deleted from the database" <>
+        if(actor, do: " by the root user #{actor.id}", else: " again after a restore"),
+      organisation_id: organisation.id
+    )
+
+    {:ok, counts}
+  end
+
+  defp delete_in_transaction(organisation, code, options) do
+    id = organisation.id
+    uuid = Ecto.UUID.dump!(id)
+
+    Repo.query!("SELECT id FROM organisations WHERE id = $1 FOR UPDATE", [uuid])
+
+    # A refusal changed nothing, and ends the transaction with no error.
+    with {:ok, plan} <- plan(organisation),
+         :ok <- same_code(plan, code),
+         :ok <- if(running?(plan), do: {:refused, :running}, else: :ok) do
+      users = Accounts.alone_in(organisation)
+
+      # The jobs first: one can name a transfer that goes.
+      Repo.query!("DELETE FROM oban_jobs j WHERE j.state <> 'executing' AND #{@jobs}", [uuid])
+
+      for sql <- [
+            "DELETE FROM partnerships_versions WHERE version_source_id IN " <>
+              "(SELECT id FROM partnerships WHERE #{@mine})",
+            "DELETE FROM partnerships WHERE #{@mine}",
+            "DELETE FROM transfers_versions WHERE version_source_id IN " <>
+              "(SELECT id FROM transfers WHERE #{@mine} AND NOT #{@kept})",
+            "DELETE FROM transfers WHERE #{@mine} AND NOT #{@kept}"
+          ],
+          do: Repo.query!(sql, [uuid])
+
+      %{num_rows: sent} =
+        Repo.query!(
+          "UPDATE transfers SET from_organisation_id = NULL, from_name = $2 " <>
+            "WHERE from_organisation_id = $1 AND #{@kept}",
+          [uuid, organisation.name]
+        )
+
+      %{num_rows: received} =
+        Repo.query!(
+          "UPDATE transfers SET to_organisation_id = NULL, to_name = $2 " <>
+            "WHERE to_organisation_id = $1 AND #{@kept}",
+          [uuid, organisation.name]
+        )
+
+      for sql <- [
+            "DELETE FROM remote_partners_versions WHERE version_source_id IN " <>
+              "(SELECT id FROM remote_partners WHERE organisation_id = $1)",
+            "DELETE FROM remote_partners WHERE organisation_id = $1",
+            "DELETE FROM refuge_keys WHERE organisation_id = $1",
+            "DELETE FROM fault_samples WHERE organisation_id = $1",
+            "UPDATE faults SET last_organisation_id = NULL WHERE last_organisation_id = $1"
+          ],
+          do: Repo.query!(sql, [uuid])
+
+      with :ok <- forget_accounts(users, options) do
+        # The schema takes its foreign keys to the users with it.
+        Repo.query!(~s|DROP SCHEMA "org_#{id}" CASCADE|)
+        Repo.query!("DELETE FROM organisations_versions WHERE version_source_id = $1", [uuid])
+
+        case Accounts.destroy_organisation(organisation, options) do
+          :ok -> {:ok, %{accounts: length(users), transfers_kept: sent + received}}
+          {:error, error} -> {:error, error}
+        end
+      end
+    end
+  end
+
+  defp same_code(_plan, nil), do: :ok
+
+  defp same_code(plan, code),
+    do: if(code(plan) == code, do: :ok, else: {:refused, :changed})
+
+  defp forget_accounts(users, options) do
+    Enum.reduce_while(users, :ok, fn user, :ok ->
+      case Privacy.forget_account(user, options) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   @doc "Whether a job of the plan runs now: then the deletion refuses."

@@ -330,6 +330,7 @@ defmodule Rescord.Release do
     load_app()
     {:ok, _apps} = Application.ensure_all_started(:req)
     start_repo()
+    start_pubsub()
 
     with {:ok, root} <- deletion_root(Keyword.get(opts, :as)),
          {:ok, target} <- deletion_target(name),
@@ -348,10 +349,46 @@ defmodule Rescord.Release do
         code ->
           with :ok <- same_code(plan, code),
                :ok <- export_first(plan, root, opts) do
-            IO.puts("\nThis version of Rescord stops after the export: nothing was deleted.")
-            :error
+            delete_database(plan, root, code)
           end
       end
+    end
+  end
+
+  # A deletion that stopped after its commit has left the database.
+  defp delete_database(%{organisation: nil}, _root, _code), do: :ok
+
+  defp delete_database(plan, root, code) do
+    case Rescord.Deletion.delete(plan.organisation, root, code) do
+      {:ok, counts} ->
+        IO.puts(
+          "\nThe organisation is out of the database: its schema, its rows in the shared " <>
+            "tables and its jobs. Accounts erased: #{counts.accounts}. Transfers that stay " <>
+            "with a partner on this server: #{counts.transfers_kept}. Its files are still in " <>
+            "the store under #{plan.id}/: this version does not delete them."
+        )
+
+        :ok
+
+      {:error, :changed} ->
+        IO.puts(
+          "\nThe data changed after the dry run, and nothing was deleted. Run the dry run " <>
+            "again, and give its new code with an empty directory for the export."
+        )
+
+        :error
+
+      {:error, :running} ->
+        IO.puts(
+          "\nA job of the organisation runs now, and nothing was deleted. Run the command " <>
+            "again when it has ended."
+        )
+
+        :error
+
+      {:error, error} ->
+        IO.puts("\nNothing was deleted: #{Exception.message(Ash.Error.to_ash_error(error))}")
+        :error
     end
   end
 
@@ -572,6 +609,16 @@ defmodule Rescord.Release do
     end
 
     case Rescord.Repo.start_link(pool_size: 2) do
+      {:ok, _pid} -> :ok
+      {:error, {:already_started, _pid}} -> :ok
+    end
+  end
+
+  # The deletion of an organisation tells the pages of the server after its
+  # commit (ADR 0096). No page of this node listens, but the action needs
+  # the PubSub.
+  defp start_pubsub do
+    case Phoenix.PubSub.Supervisor.start_link(name: Rescord.Changes.pubsub()) do
       {:ok, _pid} -> :ok
       {:error, {:already_started, _pid}} -> :ok
     end

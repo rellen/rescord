@@ -620,6 +620,18 @@ release (ADR 0047).
   or new directory of `--export-to`, each file readable by its owner
   alone. `--no-export` leaves it out. An export that fails stops the
   command. This version stops after the export, and deletes nothing yet.
+- The deletion of an organisation from the database (issue 50,
+  ADR 0138): after the export, `bin/delete-organisation` takes the
+  organisation out in one transaction. It refuses while a job of the
+  organisation runs, or when the data changed after the dry run. It
+  drops the schema of the organisation and deletes its jobs, its
+  partnerships, its partners on other servers, its keys of the
+  transfers, the samples of its faults, its history and its row. A
+  transfer that a partner on this server accepted stays with that
+  partner, with the name of the refuge that left. The account of each
+  person who was a member there alone, and is no root user, is erased as
+  an erasure on request erases one (ADR 0105); each other account stays,
+  and nobody gets an email. Its files stay in the store in this version.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

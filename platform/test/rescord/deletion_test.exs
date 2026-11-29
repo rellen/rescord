@@ -38,7 +38,8 @@ defmodule Rescord.DeletionTest do
         options
       )
 
-    {:ok, root: root, wattle: wattle, admin: admin, options: options, photo: photo}
+    {:ok,
+     root: root, wattle: wattle, admin: admin, options: options, photo: photo, biscuit: biscuit}
   end
 
   defp tables do
@@ -243,6 +244,186 @@ defmodule Rescord.DeletionTest do
 
       assert output =~ "The code 00000000 is not the code of this dry run"
       refute output =~ "No export"
+    end
+  end
+
+  describe "the deletion" do
+    alias Rescord.{Accounts, Transfers}
+
+    # Wattle Creek has a partner on this server, Banksia Rise, with an
+    # accepted transfer each way and one that waits, a partner on another
+    # server, its keys, and a job that waits.
+    setup context do
+      banksia = organisation!(context.root, "Banksia Rise")
+      {_, banksia_admin} = member!(banksia, :administrator, context.root)
+      send_invitations()
+
+      {:ok, asked} =
+        Transfers.ask_partner(context.wattle, banksia.short_name, actor: context.admin)
+
+      Transfers.accept_partner!(asked, actor: banksia_admin)
+
+      biscuit = context.biscuit
+      sent = send!(context.wattle, banksia, biscuit, context.admin, [:photos])
+      assert %{success: 1} = Oban.drain_queue(queue: :transfers)
+
+      sent =
+        Transfers.accept_transfer!(Ash.get!(Transfers.Transfer, sent.id, authorize?: false),
+          actor: banksia_admin
+        )
+
+      waiting = send!(context.wattle, banksia, biscuit, context.admin, [])
+
+      pepper =
+        resident!(lists!(banksia, context.root), [actor: banksia_admin, tenant: banksia], %{
+          name: "Pepper"
+        })
+
+      received = send!(banksia, context.wattle, pepper, banksia_admin, [])
+      received = Transfers.accept_transfer!(received, actor: context.admin)
+
+      third = organisation!(context.root, "Third Refuge")
+      {card, _print} = Transfers.card(third)
+      {:ok, _remote} = Transfers.record_remote_partner(context.wattle, card, actor: context.admin)
+
+      # A member here and at Banksia Rise keeps the account.
+      {_, both} = member!(context.wattle, :member, context.admin)
+      member!(banksia, :member, banksia_admin, to_string(both.email))
+
+      {:ok,
+       banksia: banksia,
+       banksia_admin: banksia_admin,
+       sent: sent,
+       waiting: waiting,
+       received: received,
+       both: both}
+    end
+
+    defp send!(from, to, resident, actor, parts) do
+      Transfers.send_transfer!(
+        %{organisation_id: from.id, partner_id: to.id, resident_id: resident.id, parts: parts},
+        actor: actor
+      )
+    end
+
+    defp count(sql, id) do
+      %{rows: [[count]]} = Repo.query!(sql, [Ecto.UUID.dump!(id)])
+      count
+    end
+
+    defp delete!(context) do
+      {:ok, plan} = Deletion.plan(context.wattle)
+
+      capture_io(fn ->
+        assert :ok =
+                 Release.delete_organisation(context.wattle.short_name,
+                   as: to_string(context.root.email),
+                   delete: Deletion.code(plan),
+                   export?: false
+                 )
+      end)
+    end
+
+    test "takes the schema and each row of the shared tables", context do
+      id = context.wattle.id
+
+      assert count(
+               "SELECT count(*) FROM oban_jobs WHERE strpos(args::text, $1::uuid::text) > 0",
+               id
+             ) > 0
+
+      output = delete!(context)
+      assert output =~ "The organisation is out of the database"
+      assert output =~ "Transfers that stay with a partner on this server: 2."
+
+      assert count(
+               "SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'org_' || $1::uuid::text",
+               id
+             ) == 0
+
+      refute ("org_" <> id) in Repo.all_tenants()
+
+      for {table, where, _stays, _words} <- Deletion.tables(), where do
+        assert count(~s|SELECT count(*) FROM "#{table}" WHERE #{where}|, id) == 0, table
+      end
+
+      for sql <- [
+            "SELECT count(*) FROM organisations_versions WHERE version_source_id = $1",
+            "SELECT count(*) FROM refuge_keys WHERE organisation_id = $1",
+            "SELECT count(*) FROM remote_partners WHERE organisation_id = $1",
+            "SELECT count(*) FROM partnerships WHERE $1 IN (from_organisation_id, to_organisation_id)",
+            "SELECT count(*) FROM transfers WHERE $1 IN (from_organisation_id, to_organisation_id)",
+            "SELECT count(*) FROM oban_jobs WHERE strpos(args::text, $1::uuid::text) > 0"
+          ] do
+        assert count(sql, id) == 0, sql
+      end
+
+      assert {:ok, nil} = Transfers.transfer(context.waiting.id, actor: context.banksia_admin)
+    end
+
+    test "keeps the transfers that the partner accepted, with the name of the refuge", context do
+      delete!(context)
+
+      sent = Ash.get!(Transfers.Transfer, context.sent.id, authorize?: false)
+      assert sent.state == :accepted
+      assert is_nil(sent.from_organisation_id)
+      assert sent.from_name == "Wattle Creek"
+      assert sent.to_organisation_id == context.banksia.id
+
+      received = Ash.get!(Transfers.Transfer, context.received.id, authorize?: false)
+      assert is_nil(received.to_organisation_id)
+      assert received.to_name == "Wattle Creek"
+
+      # The partner reads both, and its copy of the files.
+      assert {:ok, [_, _]} = Transfers.transfers_of(context.banksia, actor: context.banksia_admin)
+      file = sent.snapshot |> Rescord.Transfers.Snapshot.files() |> hd()
+
+      assert {:ok, _file, _bytes} =
+               Transfers.transfer_file(context.banksia, sent.id, file["id"],
+                 actor: context.banksia_admin
+               )
+
+      assert {:ok, []} = Transfers.partnerships_of(context.banksia, actor: context.banksia_admin)
+    end
+
+    test "erases the accounts of the people who were members there alone", context do
+      delete!(context)
+
+      kim = Accounts.user_by_email!("kim@example.org", authorize?: false)
+      assert is_nil(kim)
+
+      [erased] =
+        Repo.query!("SELECT id FROM users WHERE email IS NULL AND erased_at IS NOT NULL").rows
+
+      assert Ecto.UUID.load!(hd(erased)) == context.admin.id
+
+      assert Accounts.user_by_email!(to_string(context.both.email), authorize?: false)
+      assert Accounts.user_by_email!(to_string(context.root.email), authorize?: false).root?
+    end
+
+    test "refuses while a job of the organisation runs, and changes nothing", context do
+      Repo.query!(
+        "UPDATE oban_jobs SET state = 'executing' WHERE strpos(args::text, $1::uuid::text) > 0",
+        [Ecto.UUID.dump!(context.wattle.id)]
+      )
+
+      {:ok, plan} = Deletion.plan(context.wattle)
+      assert Deletion.running?(plan)
+
+      assert {:error, :running} =
+               Deletion.delete(context.wattle, context.root, Deletion.code(plan))
+
+      assert ("org_" <> context.wattle.id) in Repo.all_tenants()
+    end
+
+    test "refuses when the data changed after the dry run, and changes nothing", context do
+      {:ok, plan} = Deletion.plan(context.wattle)
+      member!(context.wattle, :member, context.admin)
+
+      assert {:error, :changed} =
+               Deletion.delete(context.wattle, context.root, Deletion.code(plan))
+
+      assert ("org_" <> context.wattle.id) in Repo.all_tenants()
     end
   end
 

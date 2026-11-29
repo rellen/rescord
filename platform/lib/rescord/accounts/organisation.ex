@@ -11,7 +11,9 @@ defmodule Rescord.Accounts.Organisation do
   The short name is the part of the path that names the organisation:
   `/o/wattle-creek`. It has small letters, digits and hyphens.
 
-  Only a root user reads or changes an organisation through its actions.
+  Only a root user reads or changes an organisation through its actions,
+  and only `Rescord.Deletion` destroys one (ADR 0138), after it took its
+  schema and its other data.
   Another user reaches the organisations that they belong to through
   `Rescord.Accounts.organisations_for/1`, which looks for their member.
 
@@ -38,6 +40,8 @@ defmodule Rescord.Accounts.Organisation do
 
   paper_trail do
     belongs_to_actor :user, Rescord.Accounts.User, domain: Rescord.Accounts
+    # The deletion deletes the history before the row (ADR 0138).
+    create_version_on_destroy? false
   end
 
   actions do
@@ -117,6 +121,14 @@ defmodule Rescord.Accounts.Organisation do
 
     update :rename do
       accept [:name]
+    end
+
+    # The last step of the deletion of an organisation (ADR 0138), which
+    # `Rescord.Deletion` runs after it took the schema and the rows of the
+    # shared tables. Only a root user runs it: no other policy names it.
+    destroy :destroy do
+      description "Deletes the row of an organisation, as the last step of its deletion"
+      primary? true
     end
 
     # The export of the data of an organisation (ADR 0054). The action reads

@@ -580,7 +580,16 @@ defmodule Rescord.Privacy do
     |> Ash.create()
   end
 
-  defp forget_account(user, options) do
+  @doc """
+  Erases the account of the user `user` with the options `options` (their
+  actor and correlation id), and nothing in an organisation: the email of
+  the user and of its versions, its tokens, its devices and its topic of
+  ntfy, and each job whose arguments hold the email (ADR 0105). The
+  deletion of an organisation runs it for each person who was a member
+  there alone (ADR 0138), in its transaction, after its own check.
+  """
+  @spec forget_account(Accounts.User.t(), keyword) :: :ok | {:error, term}
+  def forget_account(user, options) do
     internal = internal(Keyword.delete(options, :tenant))
     email = to_string(user.email)
 

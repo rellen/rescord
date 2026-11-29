@@ -66,6 +66,7 @@ defmodule Rescord.Accounts do
       define :organisations, action: :read
       define :create_organisation, action: :create
       define :rename_organisation, action: :rename
+      define :destroy_organisation, action: :destroy
       define :set_organisation_time_zone, action: :set_time_zone, args: [:time_zone]
       define :set_organisation_locale, action: :set_locale, args: [:locale]
       define :new_notice_id, action: :new_notice_id
