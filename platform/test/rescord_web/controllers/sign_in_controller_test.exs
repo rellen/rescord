@@ -13,6 +13,7 @@ defmodule RescordWeb.SignInControllerTest do
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
   import ExUnit.CaptureLog
   import Rescord.AccountsFixtures
@@ -42,7 +43,11 @@ defmodule RescordWeb.SignInControllerTest do
   defp answer(conn),
     do: {conn.status, Plug.Conn.get_resp_header(conn, "location"), conn.resp_body}
 
-  defp signed_in?(conn), do: html_response(get(conn, ~p"/"), 200) =~ "You are signed in as"
+  # The title of a page, as a person reads it first.
+  defp title(html), do: text(html, main() |> heading(level: 1))
+
+  defp home(conn), do: conn |> get(~p"/") |> html_response(200)
+  defp signed_in?(conn), do: text(home(conn), main()) =~ "You are signed in as"
 
   describe "a request for a link" do
     test "sends an email with a link to an address that has an account", %{conn: conn} do
@@ -150,7 +155,7 @@ defmodule RescordWeb.SignInControllerTest do
       end
 
       conn = ask(conn, %{"email" => unique_address()})
-      assert html_response(conn, 429) =~ "Too many requests"
+      assert conn |> html_response(429) |> title() == "Too many requests"
     end
 
     test "the addresses of one IPv6 network of 64 bits share one count (ADR 0115)", %{conn: conn} do
@@ -164,7 +169,9 @@ defmodule RescordWeb.SignInControllerTest do
       end
 
       conn = %{conn | remote_ip: address.(21)}
-      assert html_response(ask(conn, %{"email" => unique_address()}), 429) =~ "Too many requests"
+
+      assert conn |> ask(%{"email" => unique_address()}) |> html_response(429) |> title() ==
+               "Too many requests"
 
       other =
         {0x2001, 0xDB8, rem(div(number, 65_536), 65_536), rem(number + 1, 65_536), 0, 0, 0, 1}
@@ -192,7 +199,10 @@ defmodule RescordWeb.SignInControllerTest do
                  ~p"/sign-in/sent"
       end
 
-      assert html_response(ask(behind_proxy.(first), %{"email" => unique_address()}), 429)
+      assert behind_proxy.(first)
+             |> ask(%{"email" => unique_address()})
+             |> html_response(429)
+             |> title() == "Too many requests"
 
       assert redirected_to(ask(behind_proxy.(second), %{"email" => unique_address()})) ==
                ~p"/sign-in/sent"
@@ -219,7 +229,9 @@ defmodule RescordWeb.SignInControllerTest do
     test "signs nobody in when a program only opens it", %{conn: conn, token: token} do
       for _ <- 1..2 do
         conn = get(conn, ~p"/sign-in/link?#{[token: token]}")
-        assert html_response(conn, 200) =~ "Press the button"
+        html = html_response(conn, 200)
+        assert title(html) == "Sign in to Rescord"
+        assert has?(html, main() |> button("Sign in"))
         assert Plug.Conn.get_resp_header(conn, "referrer-policy") == ["no-referrer"]
         refute signed_in?(recycle(conn))
       end
@@ -234,17 +246,19 @@ defmodule RescordWeb.SignInControllerTest do
 
       signed_in = post(conn, ~p"/sign-in/link", %{"token" => token})
       assert redirected_to(signed_in) == ~p"/"
-      assert html_response(get(recycle(signed_in), ~p"/"), 200) =~ to_string(user.email)
+
+      assert text(home(recycle(signed_in)), banner() |> navigation("Site")) =~
+               to_string(user.email)
 
       again = post(build_conn(), ~p"/sign-in/link", %{"token" => token})
-      assert html_response(again, 422) =~ "This link does not work"
+      assert again |> html_response(422) |> title() == "This link does not work"
       refute signed_in?(recycle(again))
     end
 
     test "does not work with another token", %{conn: conn} do
       for token <- ["", "not a token", nil] do
         conn = post(conn, ~p"/sign-in/link", %{"token" => token})
-        assert html_response(conn, 422) =~ "This link does not work"
+        assert conn |> html_response(422) |> title() == "This link does not work"
       end
     end
   end
