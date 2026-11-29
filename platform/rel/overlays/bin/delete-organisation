@@ -1,0 +1,85 @@
+#!/bin/sh
+# Deletes an organisation and all its data (issue 50, ADR 0138). A root
+# user of this server runs it, and names themself with --as:
+#
+#   bin/delete-organisation wattle-creek --as root@example.org
+#   bin/delete-organisation wattle-creek --as root@example.org --export-to /var/tmp/wc --delete 3f9a61c0
+#
+# With no --delete, it is a dry run: it changes nothing, prints what goes
+# and what stays, with counts and no name of a person or a resident, and
+# ends with a code. --delete takes that code, so the data must not have
+# changed since the dry run. It also needs --export-to DIR, an empty or
+# new directory for the export of the data and the files, or --no-export.
+#
+# A second run with the id of the organisation in place of its short name
+# finishes a deletion that stopped after its commit.
+#
+# It exits with 1 when it refuses or fails, and with 2 for an argument
+# that it does not know.
+set -eu
+
+usage() {
+  echo "Give the short name or the id of the organisation and a root user:" >&2
+  echo "  bin/delete-organisation wattle-creek --as root@example.org" >&2
+  echo "  bin/delete-organisation wattle-creek --as root@example.org --export-to DIR --delete CODE" >&2
+  echo "  bin/delete-organisation wattle-creek --as root@example.org --no-export --delete CODE" >&2
+  exit 2
+}
+
+[ "$#" -ge 1 ] || usage
+case "$1" in -*) usage ;; esac
+name=$1
+shift
+
+as=""
+code=""
+export_to=""
+no_export=false
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --as)
+      [ "$#" -ge 2 ] || usage
+      as=$2
+      shift 2
+      ;;
+    --delete)
+      [ "$#" -ge 2 ] || usage
+      code=$2
+      shift 2
+      ;;
+    --export-to)
+      [ "$#" -ge 2 ] || usage
+      export_to=$2
+      shift 2
+      ;;
+    --no-export)
+      no_export=true
+      shift
+      ;;
+    *) usage ;;
+  esac
+done
+
+[ -n "$as" ] || usage
+
+cd -P -- "$(dirname -- "$0")"
+RESCORD_DELETE_NAME="$name" RESCORD_DELETE_AS="$as" RESCORD_DELETE_CODE="$code" \
+  RESCORD_DELETE_EXPORT_TO="$export_to" RESCORD_DELETE_NO_EXPORT="$no_export" \
+  exec ./rescord eval '
+  present = fn name ->
+    case System.fetch_env!(name) do
+      "" -> nil
+      value -> value
+    end
+  end
+
+  case Rescord.Release.delete_organisation(System.fetch_env!("RESCORD_DELETE_NAME"),
+         as: System.fetch_env!("RESCORD_DELETE_AS"),
+         delete: present.("RESCORD_DELETE_CODE"),
+         export_to: present.("RESCORD_DELETE_EXPORT_TO"),
+         export?: System.fetch_env!("RESCORD_DELETE_NO_EXPORT") != "true"
+       ) do
+    :ok -> :ok
+    :error -> System.halt(1)
+  end'

@@ -108,6 +108,33 @@ defmodule Rescord.Storage do
   end
 
   @doc """
+  The key of the marker that the deletion of the organisation with the id
+  `organisation_id` leaves in the store (ADR 0138): the one key under the
+  id of an organisation that no record names.
+
+      iex> Rescord.Storage.deletion_marker_key("8f0c")
+      "8f0c/deleted"
+  """
+  @spec deletion_marker_key(String.t()) :: key
+  def deletion_marker_key(organisation_id), do: key(organisation_id, ["deleted"])
+
+  @doc """
+  Whether `name` is the key of the marker of a deleted organisation.
+
+      iex> Rescord.Storage.deletion_marker?("8f0c/deleted")
+      true
+      iex> Rescord.Storage.deletion_marker?("8f0c/photos/deleted")
+      false
+  """
+  @spec deletion_marker?(String.t()) :: boolean
+  def deletion_marker?(name) when is_binary(name) do
+    case String.split(name, "/") do
+      [id, "deleted"] -> segment?(id)
+      _other -> false
+    end
+  end
+
+  @doc """
   Whether `name` has the shape of a key that `key/2` makes: two segments or
   more, each an id or a word.
 

@@ -1,0 +1,494 @@
+defmodule Rescord.Deletion do
+  @moduledoc """
+  The deletion of an organisation and all its data (issue 50, ADR 0138).
+  `Rescord.Release.delete_organisation/2` runs it, and
+  `bin/delete-organisation` runs that. There is no page.
+
+  ## The dry run
+
+  `plan/1` reads what a deletion would take, and changes nothing: the rows
+  of each table of the schema of the organisation, its members and the
+  accounts that go with it, the rows of each shared table that go and that
+  stay, its files in the store, its jobs, its partners on this server with
+  the transfers that stay with them, and its partners on other servers.
+  `code/1` is the first 8 hex digits of the SHA-256 of the id and of each
+  count, so a record that changes after the dry run changes the code, and
+  the deletion refuses.
+
+  The plan holds counts and short names of organisations, and no name of a
+  person or a resident.
+
+  ## The shared tables
+
+  `shared_tables/0` names each table of the schema `public` that holds
+  rows of an organisation, with how the deletion takes them, and
+  `other_tables/0` each table that holds none, with why.
+  `Rescord.DeletionTest` holds each table of the database to one of the
+  two, so a new shared table needs a decision, as `Rescord.Export.excluded/0`
+  does for the export.
+  """
+
+  use Boundary,
+    top_level?: true,
+    deps: [Rescord, Rescord.Accounts]
+
+  alias Rescord.{Accounts, Repo, Storage}
+  alias Rescord.Accounts.{Member, Organisation}
+
+  # The transfers between the organisation ($1) and another refuge. Those
+  # that the other refuge of this server accepted stay with it (ADR 0042).
+  @mine "(from_organisation_id = $1 OR to_organisation_id = $1)"
+  @kept "(state = 'accepted' AND from_organisation_id IS NOT NULL AND to_organisation_id IS NOT NULL)"
+
+  @shared [
+    {"organisations", "id = $1", nil,
+     "The row of the organisation goes with the action destroy, last."},
+    {"organisations_versions", "version_source_id = $1", nil,
+     "The history of the organisation goes before its row."},
+    {"health_results", "organisation_id = $1", nil,
+     "What the sanity checks found in the organisation goes with its row: the foreign key cascades."},
+    {"partnerships", @mine, nil,
+     "Each partnership of the organisation goes, and the partner no longer lists it."},
+    {"partnerships_versions", "version_source_id IN (SELECT id FROM partnerships WHERE #{@mine})",
+     nil, "The history of each partnership goes with it."},
+    {"transfers", "#{@mine} AND NOT #{@kept}", "#{@mine} AND #{@kept}",
+     "A transfer that the partner on this server accepted stays with the partner, with the " <>
+       "name of the organisation in from_name or to_name and no id of it. Each other one goes."},
+    {"transfers_versions",
+     "version_source_id IN (SELECT id FROM transfers WHERE #{@mine} AND NOT #{@kept})",
+     "version_source_id IN (SELECT id FROM transfers WHERE #{@mine} AND #{@kept})",
+     "The history of a transfer goes with it, and stays with a transfer that stays."},
+    {"remote_partners", "organisation_id = $1", nil,
+     "Each partner on another server of the organisation goes."},
+    {"remote_partners_versions",
+     "version_source_id IN (SELECT id FROM remote_partners WHERE organisation_id = $1)", nil,
+     "The history of each partner on another server goes with it."},
+    {"refuge_keys", "organisation_id = $1", nil,
+     "The key pairs of the transfers between servers go, with their private keys."},
+    {"fault_samples", "organisation_id = $1", nil,
+     "Each sample of a fault that came in the organisation goes (ADR 0125)."},
+    {"faults", nil, "last_organisation_id = $1",
+     "A fault of the server stays with its count, and loses the id of the organisation."},
+    {"oban_jobs", nil, nil,
+     "Each job whose arguments hold the id of the organisation, or of a transfer that goes, " <>
+       "goes. The deletion refuses while such a job runs. The jobs are counted by worker."}
+  ]
+
+  @other %{
+    "users" =>
+      "A user names no organisation. An account whose only memberships were in the " <>
+        "organisation is erased as ADR 0105 erases one, and keeps its row with no email.",
+    "users_versions" =>
+      "The history of a user names no organisation. An erased account has its email redacted here.",
+    "tokens" => "A token of a sign-in names a user. An erased account loses its tokens.",
+    "push_subscriptions" => "A device names a user. An erased account loses its devices.",
+    "ntfy_topics" => "A topic of ntfy names a user. An erased account loses its topic.",
+    "usage_counts" => "The usage counts hold no organisation (ADR 0098).",
+    "usage_settings" => "A setting of the server.",
+    "usage_settings_versions" => "The history of a setting of the server.",
+    "ruby_providers" => "A provider of the assistant is a setting of the server.",
+    "ruby_providers_versions" => "The history of a setting of the server.",
+    "notification_settings" => "A setting of the server.",
+    "notification_settings_versions" => "The history of a setting of the server.",
+    "privacy_instance_settings" => "A setting of the server.",
+    "privacy_instance_settings_versions" => "The history of a setting of the server.",
+    "scan_settings" => "A setting of the server.",
+    "scan_settings_versions" => "The history of a setting of the server.",
+    "fault_settings" => "A setting of the server.",
+    "fault_settings_versions" => "The history of a setting of the server.",
+    "health_watchers" => "A root user who asked for the alerts of the sanity checks.",
+    "oban_peers" => "The nodes of Oban, with no organisation.",
+    "schema_migrations" => "The migrations of the database.",
+    "base_breeds" => "A base list that each organisation shares.",
+    "base_coats" => "A base list that each organisation shares.",
+    "base_colours" => "A base list that each organisation shares.",
+    "base_conditions" => "A base list that each organisation shares.",
+    "base_expense_categories" => "A base list that each organisation shares.",
+    "base_group_kinds" => "A base list that each organisation shares.",
+    "base_identifier_kinds" => "A base list that each organisation shares.",
+    "base_item_categories" => "A base list that each organisation shares.",
+    "base_location_kinds" => "A base list that each organisation shares.",
+    "base_measure_kinds" => "A base list that each organisation shares.",
+    "base_procedure_kinds" => "A base list that each organisation shares.",
+    "base_size_classes" => "A base list that each organisation shares.",
+    "base_species" => "A base list that each organisation shares.",
+    "base_task_kinds" => "A base list that each organisation shares.",
+    "base_temperaments" => "A base list that each organisation shares.",
+    "base_units" => "A base list that each organisation shares."
+  }
+
+  # The jobs of the organisation: their arguments hold its id, or the id of
+  # a transfer that goes with it.
+  @jobs """
+  (strpos(j.args::text, $1::uuid::text) > 0
+   OR EXISTS (SELECT 1 FROM transfers t
+              WHERE (t.from_organisation_id = $1 OR t.to_organisation_id = $1)
+                AND NOT (t.state = 'accepted' AND t.from_organisation_id IS NOT NULL
+                         AND t.to_organisation_id IS NOT NULL)
+                AND strpos(j.args::text, t.id::text) > 0))
+  """
+
+  @waiting ~w(available scheduled retryable)
+
+  @typedoc """
+  What a deletion takes. `organisation` is `nil` when the database holds no
+  organisation with the id, and only files are left (a deletion that
+  stopped after its commit).
+  """
+  @type t :: %__MODULE__{
+          id: String.t(),
+          organisation: Ash.Resource.record() | nil,
+          schema: [{String.t(), non_neg_integer}],
+          members: non_neg_integer,
+          former: non_neg_integer,
+          accounts: non_neg_integer,
+          shared: [{String.t(), goes :: non_neg_integer, stays :: non_neg_integer}],
+          files: %{count: non_neg_integer, bytes: non_neg_integer},
+          jobs: [{String.t(), :waiting | :running | :finished, non_neg_integer}],
+          partners: [{String.t(), non_neg_integer}],
+          remote_partners: non_neg_integer
+        }
+
+  defstruct [
+    :id,
+    :organisation,
+    schema: [],
+    members: 0,
+    former: 0,
+    accounts: 0,
+    shared: [],
+    files: %{count: 0, bytes: 0},
+    jobs: [],
+    partners: [],
+    remote_partners: 0
+  ]
+
+  @doc """
+  Each table of the schema `public` that holds rows of an organisation,
+  with the words of how a deletion takes them.
+  """
+  @spec shared_tables() :: %{String.t() => String.t()}
+  def shared_tables, do: Map.new(@shared, fn {table, _goes, _stays, words} -> {table, words} end)
+
+  @doc "Each table of the schema `public` that holds no row of an organisation, with why."
+  @spec other_tables() :: %{String.t() => String.t()}
+  def other_tables, do: @other
+
+  @doc """
+  The organisation that `name` names, by its short name or its id: the
+  record, `{:gone, id}` for an id that names no organisation and whose
+  files are still in the store or that has a marker of a deletion, or
+  `:none`.
+  """
+  @spec find(String.t()) :: {:ok, Ash.Resource.record()} | {:gone, String.t()} | :none
+  def find(name) when is_binary(name) do
+    case Ecto.UUID.cast(name) do
+      {:ok, id} -> find_id(id)
+      :error -> find_short_name(name)
+    end
+  end
+
+  defp find_id(id) do
+    case Ash.get(Organisation, id, authorize?: false, error?: false) do
+      {:ok, %Organisation{} = organisation} ->
+        {:ok, organisation}
+
+      _none ->
+        case Storage.files() do
+          {:ok, files} -> if Enum.any?(files, &under?(&1, id)), do: {:gone, id}, else: :none
+          {:error, _reason} -> :none
+        end
+    end
+  end
+
+  defp find_short_name(name) do
+    case Accounts.organisation_by_short_name(name, authorize?: false) do
+      {:ok, %Organisation{} = organisation} -> {:ok, organisation}
+      _none -> :none
+    end
+  end
+
+  @doc """
+  What the deletion of `organisation`, or of what is left of the id
+  `{:gone, id}`, takes. It reads the database and the list of the store,
+  and changes nothing. `{:error, reason}` when the store gives no list.
+  """
+  @spec plan(Ash.Resource.record() | {:gone, String.t()}) :: {:ok, t} | {:error, term}
+  def plan({:gone, id}) do
+    with {:ok, files} <- files_of(id) do
+      {:ok, %__MODULE__{id: id, files: files}}
+    end
+  end
+
+  def plan(%Organisation{id: id} = organisation) do
+    with {:ok, files} <- files_of(id) do
+      members =
+        Member
+        |> Ash.Query.for_read(:with_former)
+        |> Ash.read!(tenant: organisation, authorize?: false)
+
+      {:ok,
+       %__MODULE__{
+         id: id,
+         organisation: organisation,
+         schema: schema_counts(id),
+         members: Enum.count(members, &is_nil(&1.archived_at)),
+         former: Enum.count(members, &(not is_nil(&1.archived_at))),
+         accounts: length(Accounts.alone_in(organisation)),
+         shared: shared_counts(id),
+         files: files,
+         jobs: job_counts(id),
+         partners: partners(id),
+         remote_partners:
+           count("SELECT count(*) FROM remote_partners WHERE organisation_id = $1", id)
+       }}
+    end
+  end
+
+  @doc """
+  The code of a plan: the first 8 hex digits of the SHA-256 of the id and
+  of each count, in a fixed order.
+  """
+  @spec code(t) :: String.t()
+  def code(%__MODULE__{} = plan) do
+    counts =
+      Enum.flat_map(plan.schema, fn {table, rows} -> [table, rows] end) ++
+        [plan.members, plan.former, plan.accounts] ++
+        Enum.flat_map(plan.shared, fn {table, goes, stays} -> [table, goes, stays] end) ++
+        [plan.files.count, plan.files.bytes] ++
+        Enum.flat_map(plan.jobs, fn
+          {worker, state, jobs} when state in [:waiting, :running] -> [worker, state, jobs]
+          _finished -> []
+        end) ++
+        Enum.flat_map(plan.partners, fn {short_name, stays} -> [short_name, stays] end) ++
+        [plan.remote_partners]
+
+    :sha256
+    |> :crypto.hash(Enum.map_join([plan.id | counts], ":", &to_string/1))
+    |> Base.encode16(case: :lower)
+    |> binary_part(0, 8)
+  end
+
+  @doc "Whether a job of the plan runs now: then the deletion refuses."
+  @spec running?(t) :: boolean
+  def running?(%__MODULE__{jobs: jobs}), do: Enum.any?(jobs, &match?({_, :running, _}, &1))
+
+  @doc """
+  The dry run in lines of text, with the code at the end. It holds counts,
+  the short names of the partners and the names of the organisation, and no
+  name of a person or a resident.
+  """
+  @spec format(t) :: String.t()
+  def format(%__MODULE__{organisation: nil} = plan) do
+    """
+    No organisation of this database has the id #{plan.id}. A deletion of it stopped after its commit, or a run before this one finished.
+
+    Files in the store under #{plan.id}/: #{files_words(plan.files)}. The deletion deletes them, and writes the marker #{Storage.deletion_marker_key(plan.id)}.
+
+    The code of this dry run: #{code(plan)}
+    """
+  end
+
+  def format(%__MODULE__{} = plan) do
+    organisation = plan.organisation
+
+    [
+      "The organisation #{organisation.name} (#{organisation.short_name}), with the id #{plan.id}.",
+      "",
+      "In its schema org_#{plan.id}, which goes:",
+      schema_lines(plan.schema),
+      "",
+      "Members: #{plan.members} now, and #{plan.former} former.",
+      "Accounts that go, of people who are a member of no other organisation and no root user: " <>
+        "#{plan.accounts}.",
+      "Each other account stays, and no email goes to anybody.",
+      "",
+      "In the shared tables:",
+      lines(plan.shared, &shared_line/1, "  no row"),
+      "",
+      "Files in the store under #{plan.id}/: #{files_words(plan.files)}. They go.",
+      "",
+      "Jobs of the organisation:",
+      lines(plan.jobs, fn {worker, state, jobs} -> "  #{worker}: #{jobs} #{state}" end, "  none"),
+      if(running?(plan),
+        do: "A job of the organisation runs now: the deletion refuses until it ends."
+      ),
+      "",
+      "Partners on this server, by short name, and the transfers that stay with each:",
+      lines(plan.partners, fn {short_name, stays} -> "  #{short_name}: #{stays}" end, "  none"),
+      "Partners on other servers: #{plan.remote_partners}. Rescord cannot tell them; " <>
+        "the transfer files that they imported stay there.",
+      "",
+      backups(plan.id),
+      "",
+      cannot_reach(),
+      "",
+      "The code of this dry run: #{code(plan)}"
+    ]
+    |> List.flatten()
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n")
+  end
+
+  @doc "What stays in the backups after a deletion (ADR 0050, ADR 0138), in lines."
+  @spec backups(String.t()) :: [String.t()]
+  def backups(id) do
+    [
+      "What stays in the backups:",
+      "  Each dump from before holds the organisation until it is older than",
+      "  RESCORD_BACKUP_KEEP_DAYS.",
+      "  The files of a backup directory, in files/#{id}/, stay until",
+      "  someone deletes them. With RESCORD_BACKUP_DIR set and writable, the deletion",
+      "  deletes them there; otherwise it prints the path.",
+      "  A bucket of S3 keeps old versions as long as its provider does.",
+      "  A restore with bin/restore deletes the organisation again (bin/reapply-deletions)."
+    ]
+  end
+
+  @doc "What a deletion cannot reach (ADR 0138), in lines."
+  @spec cannot_reach() :: [String.t()]
+  def cannot_reach do
+    [
+      "What Rescord cannot reach: the exports and the reports that people downloaded, transfer",
+      "files on other servers, hosted calendars that copied a feed, the provider of the assistant,",
+      "the mail provider, and the log, which holds ids only."
+    ]
+  end
+
+  defp lines([], _line, empty), do: [empty]
+  defp lines(items, line, _empty), do: Enum.map(items, line)
+
+  defp schema_lines(schema) do
+    {full, empty} = Enum.split_with(schema, fn {_table, rows} -> rows > 0 end)
+
+    Enum.map(full, fn {table, rows} -> "  #{table}: #{rows(rows)}" end) ++
+      ["  #{tables(length(empty))} with no row"]
+  end
+
+  defp shared_line({table, goes, 0}), do: "  #{table}: #{go(goes)}"
+  defp shared_line({table, 0, stays}), do: "  #{table}: #{stay(stays)}"
+  defp shared_line({table, goes, stays}), do: "  #{table}: #{go(goes)}, #{stay(stays)}"
+
+  defp go(1), do: "1 row goes"
+  defp go(count), do: "#{count} rows go"
+  defp stay(1), do: "1 row stays"
+  defp stay(count), do: "#{count} rows stay"
+
+  defp tables(1), do: "1 other table"
+  defp tables(count), do: "#{count} other tables"
+
+  defp rows(1), do: "1 row"
+  defp rows(count), do: "#{count} rows"
+
+  defp files_words(%{count: 1, bytes: bytes}), do: "1 file (#{Storage.size_words(bytes)})"
+
+  defp files_words(%{count: count, bytes: bytes}),
+    do: "#{count} files (#{Storage.size_words(bytes)})"
+
+  # Each table of the schema of the organisation, with its rows. A temporal
+  # table has a row for each version.
+  defp schema_counts(id) do
+    schema = "org_" <> id
+
+    %{rows: tables} =
+      Repo.query!(
+        """
+        SELECT table_name FROM information_schema.tables
+        WHERE table_schema = $1 AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations'
+        ORDER BY table_name
+        """,
+        [schema]
+      )
+
+    for [table] <- tables do
+      %{rows: [[rows]]} = Repo.query!(~s|SELECT count(*) FROM "#{schema}"."#{table}"|)
+      {table, rows}
+    end
+  end
+
+  defp shared_counts(id) do
+    for {table, goes, stays, _words} <- @shared,
+        goes || stays,
+        counts = {table, where_count(table, goes, id), where_count(table, stays, id)},
+        counts != {table, 0, 0},
+        do: counts
+  end
+
+  defp where_count(_table, nil, _id), do: 0
+
+  defp where_count(table, where, id),
+    do: count(~s|SELECT count(*) FROM "#{table}" WHERE #{where}|, id)
+
+  defp count(sql, id) do
+    %{rows: [[count]]} = Repo.query!(sql, [Ecto.UUID.dump!(id)])
+    count
+  end
+
+  defp job_counts(id) do
+    %{rows: rows} =
+      Repo.query!(
+        "SELECT j.worker, j.state, count(*) FROM oban_jobs j WHERE #{@jobs} GROUP BY 1, 2",
+        [Ecto.UUID.dump!(id)]
+      )
+
+    rows
+    |> Enum.map(fn [worker, state, count] -> {worker, job_state(state), count} end)
+    |> Enum.group_by(fn {worker, state, _count} -> {worker, state} end)
+    |> Enum.map(fn {{worker, state}, rows} ->
+      {worker, state, Enum.sum_by(rows, &elem(&1, 2))}
+    end)
+    |> Enum.sort()
+  end
+
+  defp job_state("executing"), do: :running
+  defp job_state(state) when state in @waiting, do: :waiting
+  defp job_state(_done), do: :finished
+
+  # Each other refuge of this server that a partnership or a transfer that
+  # stays names, by its short name, with the transfers that stay with it.
+  defp partners(id) do
+    uuid = Ecto.UUID.dump!(id)
+
+    other =
+      "CASE WHEN from_organisation_id = $1 THEN to_organisation_id ELSE from_organisation_id END"
+
+    %{rows: rows} =
+      Repo.query!(
+        """
+        SELECT o.short_name, count(t.id)
+        FROM (
+          SELECT #{other} AS other_id FROM partnerships WHERE #{@mine}
+          UNION
+          SELECT #{other} FROM transfers WHERE #{@mine} AND #{@kept}
+        ) AS p
+        JOIN organisations o ON o.id = p.other_id
+        LEFT JOIN transfers t
+          ON #{kept_of("t")}
+         AND ((t.from_organisation_id = $1 AND t.to_organisation_id = p.other_id)
+           OR (t.to_organisation_id = $1 AND t.from_organisation_id = p.other_id))
+        GROUP BY o.short_name
+        ORDER BY o.short_name
+        """,
+        [uuid]
+      )
+
+    Enum.map(rows, fn [short_name, stays] -> {short_name, stays} end)
+  end
+
+  defp kept_of(alias),
+    do:
+      "(#{alias}.state = 'accepted' AND #{alias}.from_organisation_id IS NOT NULL " <>
+        "AND #{alias}.to_organisation_id IS NOT NULL)"
+
+  # The files of the organisation in the store, without the marker of a
+  # deletion.
+  defp files_of(id) do
+    with {:ok, files} <- Storage.files() do
+      mine = Enum.filter(files, &(under?(&1, id) and not marker?(&1, id)))
+      {:ok, %{count: length(mine), bytes: Enum.sum_by(mine, &elem(&1, 1))}}
+    end
+  end
+
+  defp under?({name, _size}, id), do: String.starts_with?(name, id <> "/")
+  defp marker?({name, _size}, id), do: name == Storage.deletion_marker_key(id)
+end

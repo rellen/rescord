@@ -45,6 +45,10 @@ defmodule Rescord.Release do
   runs it. It refuses a short name that exists, so it never writes into a
   real refuge.
 
+  `delete_organisation/2` deletes an organisation and all its data, after
+  a dry run that changes nothing (`Rescord.Deletion`, ADR 0138).
+  `bin/delete-organisation` runs it.
+
   `reapply_erasures/0` erases again each person whom a marker of the store
   names and whom the database does not show as erased: after the restore
   of a dump from before an erasure (ADR 0105). `bin/restore` runs it, and
@@ -56,6 +60,7 @@ defmodule Rescord.Release do
     deps: [
       Rescord,
       Rescord.Accounts,
+      Rescord.Deletion,
       Rescord.Expenses,
       Rescord.Health,
       Rescord.Images.Workers.Complete,
@@ -307,6 +312,89 @@ defmodule Rescord.Release do
 
       {:error, fault} ->
         IO.puts(Compare.format_fault(fault, store))
+        :error
+    end
+  end
+
+  @doc """
+  Deletes the organisation that `name` names, by its short name or its id,
+  and all its data (`Rescord.Deletion`, ADR 0138). `as:` is the address of
+  a root user of this server, and any other address is refused.
+
+  With no `delete:`, it is a dry run: it prints what goes and what stays,
+  with counts and no name of a person or a resident, and the code of the
+  dry run, and changes nothing. `delete:` takes that code.
+  """
+  @spec delete_organisation(String.t(), keyword) :: :ok | :error
+  def delete_organisation(name, opts) when is_binary(name) and is_list(opts) do
+    load_app()
+    {:ok, _apps} = Application.ensure_all_started(:req)
+    start_repo()
+
+    with {:ok, _root} <- deletion_root(Keyword.get(opts, :as)),
+         {:ok, target} <- deletion_target(name),
+         {:ok, plan} <- deletion_plan(target) do
+      IO.puts(Rescord.Deletion.format(plan))
+
+      case Keyword.get(opts, :delete) do
+        nil ->
+          IO.puts(
+            "\nThis was a dry run: nothing changed. To delete, run the command again with " <>
+              "--delete #{Rescord.Deletion.code(plan)}, and --export-to DIR or --no-export."
+          )
+
+          :ok
+
+        _code ->
+          IO.puts("\nThis version of Rescord makes the dry run only: nothing changed.")
+          :error
+      end
+    end
+  end
+
+  defp deletion_root(address) when is_binary(address) do
+    case Rescord.Accounts.user_by_email(address, authorize?: false) do
+      {:ok, %{root?: true} = root} ->
+        {:ok, root}
+
+      _no_root ->
+        IO.puts(
+          "#{address} is no root user of this server. Give the address of a root user with --as."
+        )
+
+        :error
+    end
+  end
+
+  defp deletion_root(_none) do
+    IO.puts("Give the address of a root user of this server with --as.")
+    :error
+  end
+
+  defp deletion_target(name) do
+    case Rescord.Deletion.find(name) do
+      :none ->
+        IO.puts("No organisation of this server has the short name or the id #{name}.")
+        :error
+
+      found ->
+        {:ok, found}
+    end
+  end
+
+  defp deletion_plan(target) do
+    target = with {:ok, organisation} <- target, do: organisation
+
+    case Rescord.Deletion.plan(target) do
+      {:ok, plan} ->
+        {:ok, plan}
+
+      {:error, reason} ->
+        IO.puts(
+          "Rescord cannot list the files of the store: #{Rescord.Storage.reason_words(reason)}. " <>
+            "Nothing changed."
+        )
+
         :error
     end
   end

@@ -5,7 +5,8 @@
 # second one. `rescord-check` passes each check with the Postfix of the
 # machine, and its test email arrives (ADR 0049). The backup service backs
 # up a root user and a file; with the database and the file gone,
-# `rescord-restore` puts both back (ADR 0050).
+# `rescord-restore` puts both back (ADR 0050). The dry run of
+# `rescord-delete-organisation` changes nothing (ADR 0138).
 self:
 { ... }:
 {
@@ -49,6 +50,15 @@ self:
     # The sample refuge (issue 51), and no second one with the same short name.
     machine.succeed("rescord-seed demo first@rescord.test | grep 'is at /o/demo'")
     machine.fail("rescord-seed demo first@rescord.test")
+
+    # The dry run of the deletion of an organisation (ADR 0138) changes
+    # nothing and ends with its code; an address that is no root user is
+    # refused.
+    planned = machine.succeed("rescord-delete-organisation demo --as first@rescord.test")
+    for line in ["The organisation", "This was a dry run: nothing changed.", "The code of this dry run: "]:
+        assert line in planned, f"{line!r} is not in the dry run:\n{planned}"
+    machine.fail("rescord-delete-organisation demo --as nobody@rescord.test")
+    machine.fail("rescord-delete-organisation demo")
 
     machine.wait_for_unit("postfix.service")
     report = machine.succeed("rescord-check root@localhost")

@@ -604,6 +604,15 @@ release (ADR 0047).
   standard unit of the kind, the typed value in it: "4.2 kg is 4,200 g."
   (issue 43, ADR 0136). Nothing is filled in. The form of a group says
   "Last:" in place of "Newest:" for each resident.
+- A dry run of the deletion of an organisation (issue 50, ADR 0138):
+  `bin/delete-organisation wattle-creek --as root@example.org`
+  (`rescord-delete-organisation` on NixOS) prints what a deletion would
+  take, and changes nothing: the rows of each table of the organisation,
+  its members and the accounts that would go with it, the rows of the
+  shared tables that would go and stay, its files and their size, its
+  jobs, and its partners. It prints counts and no name of a person or a
+  resident, and ends with a code that a deletion will need. Only a root
+  user of the server can run it. This version deletes nothing yet.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

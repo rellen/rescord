@@ -741,6 +741,36 @@ defmodule Rescord.Accounts do
         do: {organisation, Enum.max_by(rows, & &1.archived_at, DateTime)}
   end
 
+  @doc """
+  The users whose member rows, current or former, are all in the
+  organisation `organisation`, and who are not root users: the accounts
+  that the deletion of the organisation erases (ADR 0138). A row that an
+  erasure left in another organisation does not count, because it holds
+  no data of the person. A user whose account is erased already is not
+  one of them. It reads each schema, with no actor.
+  """
+  @spec alone_in(Ash.Resource.record()) :: [User.t()]
+  def alone_in(%Organisation{} = organisation) do
+    user_ids =
+      Member
+      |> Ash.Query.for_read(:with_former)
+      |> Ash.read!(tenant: organisation, authorize?: false)
+      |> Enum.map(& &1.user_id)
+      |> Enum.uniq()
+
+    others = Enum.reject(all_organisations(), &(&1.id == organisation.id))
+
+    User
+    |> Ash.Query.filter(id in ^user_ids and is_nil(erased_at) and root? == false)
+    |> Ash.read!(authorize?: false)
+    |> Enum.reject(fn user ->
+      Enum.any?(others, fn other ->
+        Enum.any?(rows_of_user(user.id, other), &is_nil(&1.erased_at))
+      end)
+    end)
+    |> Enum.sort_by(& &1.id)
+  end
+
   defp rows_of_user(user_id, organisation) do
     Member
     |> Ash.Query.for_read(:with_former)
