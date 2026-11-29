@@ -3,15 +3,17 @@ defmodule RescordWeb.PrivacyPagesTest do
   Holds the pages of privacy (ADR 0105): a member asks for the erasure of
   their data, an administrator records a request, erases from it, extends
   or refuses one, and keeps the settings; a member sees only their own
-  requests; only a root user erases an administrator.
+  requests; only a root user erases an administrator. The tests find what
+  a person finds (ADR 0107).
 
   Each test creates an organisation, so the tests do not run beside others
   (see `Rescord.Accounts.OrganisationTest`).
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
-  import Phoenix.LiveViewTest
+  import Phoenix.LiveViewTest, only: [render_async: 1]
   import Rescord.AccountsFixtures
   import Rescord.StorageFixtures
 
@@ -36,22 +38,33 @@ defmodule RescordWeb.PrivacyPagesTest do
      path: ~p"/o/#{organisation.short_name}/privacy"}
   end
 
-  defp open(conn, user, path) do
-    {:ok, view, _html} = conn |> sign_in(user) |> live(path)
-    {view, render_async(view)}
+  defp open(conn, user, path), do: conn |> sign_in(user) |> visit(path) |> loaded()
+  defp loaded(session), do: unwrap(session, &render_async/1)
+
+  defp part(name), do: main() |> region(name)
+  defp ask, do: "Ask Wattle Creek to erase my data"
+  defp today(context), do: Date.to_iso8601(Accounts.today(context.organisation))
+
+  # Fills the fields of a part of the page by their labels, and sends it.
+  defp send_in(session, name, fields, button) do
+    session
+    |> within(part(name), fn form ->
+      fields
+      |> Enum.reduce(form, fn {label, words}, form -> fill_in(form, label, with: words) end)
+      |> click_button(button)
+    end)
+    |> loaded()
   end
 
   test "a member asks for the erasure of their data, and sees only their own requests", context do
-    {view, html} = open(context.conn, context.member, context.path)
-
-    assert html =~ "Your data"
-    refute html =~ "Requests that wait"
-    refute html =~ "Record a request"
-
-    view |> element("#ask") |> render_click()
-
-    assert has_element?(view, "#own-requests tbody tr")
-    refute has_element?(view, "#ask")
+    context.conn
+    |> open(context.member, context.path)
+    |> refute_has(part("Your data") |> table(nil))
+    |> refute_has(part("Requests that wait"))
+    |> refute_has(part("Record a request"))
+    |> click(part("Your data") |> details(ask()) |> button(ask()))
+    |> assert_has(part("Your data") |> table(nil), text: "Waits")
+    |> refute_has(part("Your data") |> details(ask()))
 
     {:ok, [request]} = Privacy.requests(tenant: context.organisation, authorize?: false)
     assert request.user_id == context.member.id
@@ -60,42 +73,44 @@ defmodule RescordWeb.PrivacyPagesTest do
   end
 
   test "an administrator records a request, and erases from it", context do
-    path = context.path <> "?member=#{context.member_row.id}"
-    {view, html} = open(context.conn, context.administrator, path)
+    email = to_string(context.member.email)
+    erase = part("Erase")
 
-    assert html =~ "No request waits."
+    session =
+      context.conn
+      |> open(context.administrator, context.path <> "?member=#{context.member_row.id}")
+      |> assert_has(part("Requests that wait"), text: "No request waits.")
 
-    assert {:error, {:live_redirect, %{to: to}}} =
-             view
-             |> form("#record", %{
-               "request" => %{
-                 "member_id" => context.member_row.id,
-                 "how_received" => "email",
-                 "identity" => "Answered from the address of the account",
-                 "received_on" => Date.to_iso8601(Accounts.today(context.organisation))
-               }
-             })
-             |> render_submit()
+    assert value(session, part("Record a request") |> field("Whose data")) =~ email
 
-    {:ok, view, html} = context.conn |> sign_in(context.administrator) |> live(to)
-    assert html =~ "What goes"
-    assert html =~ "No money record needs their email."
-
+    session
+    |> within(part("Record a request"), fn form ->
+      form
+      |> select("How it came", option: "By email")
+      |> fill_in("How you checked who asked", with: "Answered from the address of the account")
+      |> fill_in("The day it came", with: today(context))
+      |> click_button("Record the request")
+    end)
+    |> loaded()
+    |> assert_has(main() |> heading(level: 1), text: "A request to erase data")
+    |> assert_has(erase |> heading(level: 3), text: "What goes")
+    |> assert_has(erase, text: "No money record needs their email.")
     # The box must be ticked.
-    view |> form("#erase", %{"erase" => %{"kept" => ""}}) |> render_submit()
-    assert render(view) =~ "Tick the box"
-
-    view
-    |> form("#erase", %{"erase" => %{"comments" => "delete", "kept" => "", "sure" => "true"}})
-    |> render_submit()
-
-    assert render(view) =~ "Former member 1"
-    refute has_element?(view, "#erase")
+    |> within(erase, &click_button(&1, "Erase the data"))
+    |> assert_has(main() |> alert(), text: "Tick the box")
+    |> within(erase, fn form ->
+      form
+      |> choose("Delete their comments")
+      |> check("I understand that an erasure cannot be undone")
+      |> click_button("Erase the data")
+    end)
+    |> loaded()
+    |> assert_has(main(), text: "Former member 1")
+    |> refute_has(erase |> form(nil))
 
     assert Accounts.labels(actor: context.administrator, tenant: context.organisation)[
              context.member.id
-           ] ==
-             "Former member 1"
+           ] == "Former member 1"
   end
 
   test "an administrator extends and refuses a request", context do
@@ -106,39 +121,23 @@ defmodule RescordWeb.PrivacyPagesTest do
         tenant: context.organisation
       )
 
-    {view, _html} = open(context.conn, context.administrator, context.path <> "/#{request.id}")
-    today = Accounts.today(context.organisation)
+    extend = fn months ->
+      [
+        {"The new day it is due", Date.to_iso8601(Date.shift(request.due_on, month: months))},
+        {"Why", "Many requests"},
+        {"The day you told the person", today(context)}
+      ]
+    end
 
-    view
-    |> form("#extend-form", %{
-      "extend" => %{
-        "extended_to" => Date.to_iso8601(Date.shift(request.due_on, month: 3)),
-        "extension_reason" => "Many requests",
-        "told_of_extension_on" => Date.to_iso8601(today)
-      }
-    })
-    |> render_submit()
-
-    assert render(view) =~ "more than two months"
-
-    view
-    |> form("#extend-form", %{
-      "extend" => %{
-        "extended_to" => Date.to_iso8601(Date.shift(request.due_on, month: 1)),
-        "extension_reason" => "Many requests",
-        "told_of_extension_on" => Date.to_iso8601(today)
-      }
-    })
-    |> render_submit()
-
-    assert render(view) =~ "Many requests"
-
-    view
-    |> form("#refuse-form", %{"refuse" => %{"refusal_reason" => "Manifestly unfounded"}})
-    |> render_submit()
-
-    assert render(view) =~ "Refused"
-    refute has_element?(view, "#erase")
+    context.conn
+    |> open(context.administrator, context.path <> "/#{request.id}")
+    |> send_in("Extend", extend.(3), "Extend the request")
+    |> assert_has(main() |> alert(), text: "more than two months")
+    |> send_in("Extend", extend.(1), "Extend the request")
+    |> assert_has(main() |> definition("Extended, because"), text: "Many requests")
+    |> send_in("Refuse", [{"Why you refuse", "Manifestly unfounded"}], "Refuse the request")
+    |> assert_has(main() |> definition("State"), text: "Refused")
+    |> refute_has(part("Erase") |> form(nil))
   end
 
   test "only a root user erases an administrator", context do
@@ -152,45 +151,46 @@ defmodule RescordWeb.PrivacyPagesTest do
       )
 
     path = context.path <> "/#{request.id}"
-    {_view, html} = open(context.conn, context.administrator, path)
-    assert html =~ "Only a root user erases"
-    refute html =~ "Erase the data"
 
-    {_view, html} = open(context.conn, context.root, path)
-    assert html =~ "Erase the data"
+    context.conn
+    |> open(context.administrator, path)
+    |> assert_has(main(), text: "Only a root user erases")
+    |> refute_has(main() |> button("Erase the data"))
+
+    context.conn
+    |> open(context.root, path)
+    |> assert_has(part("Erase") |> button("Erase the data"))
   end
 
   test "an administrator saves the settings of privacy", context do
-    {view, _html} = open(context.conn, context.administrator, context.path)
+    context.conn
+    |> open(context.administrator, context.path)
+    |> send_in(
+      "Settings of privacy",
+      [
+        {"Years that the money records keep the email of an erased person", "5"},
+        {"Years that a closed request stays, as the proof of what was done", "3"},
+        {"Who answers about privacy", "Jo"},
+        {"Where a person writes about privacy", "privacy@example.org"},
+        {"The authority that a person can complain to", "OAIC"}
+      ],
+      "Save the settings"
+    )
+    |> assert_has(status(), text: "The settings of privacy are saved.")
 
-    view
-    |> form("#settings", %{
-      "settings" => %{
-        "money_years" => "5",
-        "pseudonymise_after_months" => "",
-        "closed_request_years" => "3",
-        "contact_name" => "Jo",
-        "contact_email" => "privacy@example.org",
-        "authority" => "OAIC",
-        "notice_text" => ""
-      }
-    })
-    |> render_submit()
-
-    assert render(view) =~ "The settings of privacy are saved."
     assert Privacy.settings(context.organisation).money_years == 5
   end
 
   test "the members page links each member to a request to erase, for an administrator",
        context do
-    {view, _html} =
-      open(context.conn, context.administrator, ~p"/o/#{context.organisation.short_name}/members")
+    members = ~p"/o/#{context.organisation.short_name}/members"
+    erase = main() |> link("Erase on request the data of #{context.member.email}")
 
-    assert has_element?(view, ~s(a[href$="privacy?member=#{context.member_row.id}"]))
+    session = open(context.conn, context.administrator, members)
+    assert href(session, erase) == context.path <> "?member=#{context.member_row.id}"
 
-    {view, _html} =
-      open(context.conn, context.member, ~p"/o/#{context.organisation.short_name}/members")
-
-    refute has_element?(view, ~s(a[href*="privacy?member="]))
+    context.conn
+    |> open(context.member, members)
+    |> refute_has(main() |> link(~r/^Erase on request/))
   end
 end

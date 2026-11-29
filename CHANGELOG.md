@@ -1090,8 +1090,9 @@ release (ADR 0047).
   reader tells the buttons apart. On the page of a resident, the lists
   "Names" and "Desex status" of its history are named by their headings.
   On the measurements of a resident, each card is named by its kind, and
-  on the measurements of a group the tiles are the list "Each resident"
-  (issue 33).
+  on the measurements of a group the tiles are the list "Each resident".
+  The facts of a request to erase data pair each term with its value, so a
+  screen reader reads them as pairs (issue 33).
 - Each warning and error that Rescord writes goes through one function,
   `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
   safe reason of ADR 0077 (issue 42, F1). A job that returns an error now
