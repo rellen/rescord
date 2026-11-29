@@ -18,6 +18,13 @@ defmodule Rescord.Deletion do
   The plan holds counts and short names of organisations, and no name of a
   person or a resident.
 
+  ## The export
+
+  `export/3` writes, before a deletion, the ZIP of ADR 0054 as of today and
+  a copy of each file of the organisation, into a directory that is empty
+  or new, each file with mode 0600. There is no dump: the image has a
+  `pg_dump` that cannot read PostgreSQL 18 (ADR 0050).
+
   ## The shared tables
 
   `shared_tables/0` names each table of the schema `public` that holds
@@ -30,7 +37,7 @@ defmodule Rescord.Deletion do
 
   use Boundary,
     top_level?: true,
-    deps: [Rescord, Rescord.Accounts]
+    deps: [Rescord, Rescord.Accounts, Rescord.Export]
 
   alias Rescord.{Accounts, Repo, Storage}
   alias Rescord.Accounts.{Member, Organisation}
@@ -267,6 +274,113 @@ defmodule Rescord.Deletion do
     |> :crypto.hash(Enum.map_join([plan.id | counts], ":", &to_string/1))
     |> Base.encode16(case: :lower)
     |> binary_part(0, 8)
+  end
+
+  @doc """
+  Writes the export of `organisation` into the directory `dir`, as the
+  root user `actor`: the ZIP of `Rescord.Export` as of today, and each file
+  of the organisation in the store under `dir/files/`, at its key with no
+  id. The directory must be empty or new. Each file gets the mode 0600,
+  and each directory 0700. `{:error, words}` says why it stopped; the
+  deletion then does not start.
+  """
+  @spec export(Ash.Resource.record(), Path.t(), Ash.Resource.record()) ::
+          {:ok, %{zip: Path.t(), files: non_neg_integer, bytes: non_neg_integer}}
+          | {:error, String.t()}
+  def export(%Organisation{} = organisation, dir, actor) when is_binary(dir) do
+    with :ok <- empty_dir(dir),
+         {:ok, %{filename: filename, zip: zip}} <- csv(organisation, actor),
+         zip_path = Path.join(dir, filename),
+         :ok <- write(zip_path, zip),
+         {:ok, files} <- copy_files(organisation.id, Path.join(dir, "files")) do
+      {:ok, %{zip: zip_path, files: length(files), bytes: Enum.sum_by(files, &elem(&1, 1))}}
+    end
+  end
+
+  defp empty_dir(dir) do
+    case File.ls(dir) do
+      {:ok, []} -> :ok
+      {:ok, _files} -> {:error, "the directory #{dir} is not empty"}
+      {:error, :enoent} -> make_dir(dir)
+      {:error, reason} -> {:error, "the directory #{dir}: #{Storage.reason_words(reason)}"}
+    end
+  end
+
+  defp make_dir(dir) do
+    with :ok <- File.mkdir_p(dir), :ok <- File.chmod(dir, 0o700) do
+      :ok
+    else
+      {:error, reason} -> {:error, "the directory #{dir}: #{Storage.reason_words(reason)}"}
+    end
+  end
+
+  defp csv(organisation, actor) do
+    case Rescord.Export.export(organisation, Accounts.today(organisation), actor: actor) do
+      {:ok, export} -> {:ok, export}
+      {:error, :forbidden} -> {:error, "the root user may not export"}
+      {:error, error} -> {:error, "the export of the data: #{Exception.message(error)}"}
+    end
+  end
+
+  # The file is made with the mode 0600 before a byte goes in.
+  defp write(path, bytes) do
+    with :ok <- File.mkdir_p(Path.dirname(path)),
+         :ok <- File.touch(path),
+         :ok <- File.chmod(path, 0o600),
+         :ok <- File.write(path, bytes) do
+      :ok
+    else
+      {:error, reason} -> {:error, "the file #{path}: #{Storage.reason_words(reason)}"}
+    end
+  end
+
+  defp copy_files(id, dir) do
+    with {:ok, files} <- store_files(id) do
+      Enum.reduce_while(files, {:ok, []}, fn {key, size}, {:ok, copied} ->
+        path = Path.join([dir | key |> String.split("/") |> tl()])
+
+        with {:ok, bytes} <- Storage.get(key),
+             :ok <- make_dirs(dir, Path.dirname(path)),
+             :ok <- write(path, bytes) do
+          {:cont, {:ok, [{key, size} | copied]}}
+        else
+          {:error, words} when is_binary(words) ->
+            {:halt, {:error, words}}
+
+          {:error, reason} ->
+            {:halt, {:error, "the file #{key}: #{Storage.reason_words(reason)}"}}
+        end
+      end)
+    end
+  end
+
+  # Each directory from `files_dir` down to `dir`, with the mode 0700.
+  defp make_dirs(files_dir, dir) do
+    base = Path.dirname(files_dir)
+
+    dir
+    |> Path.relative_to(base)
+    |> Path.split()
+    |> Enum.scan(&Path.join(&2, &1))
+    |> Enum.reduce_while(:ok, fn part, :ok ->
+      path = Path.join(base, part)
+
+      case File.mkdir(path) do
+        result when result in [:ok, {:error, :eexist}] ->
+          File.chmod(path, 0o700)
+          {:cont, :ok}
+
+        {:error, reason} ->
+          {:halt, {:error, "the directory #{path}: #{Storage.reason_words(reason)}"}}
+      end
+    end)
+  end
+
+  defp store_files(id) do
+    case Storage.files() do
+      {:ok, files} -> {:ok, Enum.filter(files, &(under?(&1, id) and not marker?(&1, id)))}
+      {:error, reason} -> {:error, "the list of the store: #{Storage.reason_words(reason)}"}
+    end
   end
 
   @doc "Whether a job of the plan runs now: then the deletion refuses."

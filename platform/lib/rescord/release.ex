@@ -331,7 +331,7 @@ defmodule Rescord.Release do
     {:ok, _apps} = Application.ensure_all_started(:req)
     start_repo()
 
-    with {:ok, _root} <- deletion_root(Keyword.get(opts, :as)),
+    with {:ok, root} <- deletion_root(Keyword.get(opts, :as)),
          {:ok, target} <- deletion_target(name),
          {:ok, plan} <- deletion_plan(target) do
       IO.puts(Rescord.Deletion.format(plan))
@@ -345,10 +345,66 @@ defmodule Rescord.Release do
 
           :ok
 
-        _code ->
-          IO.puts("\nThis version of Rescord makes the dry run only: nothing changed.")
-          :error
+        code ->
+          with :ok <- same_code(plan, code),
+               :ok <- export_first(plan, root, opts) do
+            IO.puts("\nThis version of Rescord stops after the export: nothing was deleted.")
+            :error
+          end
       end
+    end
+  end
+
+  defp same_code(plan, code) do
+    if code == Rescord.Deletion.code(plan) do
+      :ok
+    else
+      IO.puts(
+        "\nThe code #{code} is not the code of this dry run: the data changed since the dry " <>
+          "run, or the code is wrong. Nothing changed. Read the dry run above, and give its code."
+      )
+
+      :error
+    end
+  end
+
+  # A deletion that stopped after its commit has nothing left to export.
+  defp export_first(%{organisation: nil}, _root, _opts), do: :ok
+
+  defp export_first(plan, root, opts) do
+    case {Keyword.get(opts, :export_to), Keyword.get(opts, :export?, true)} do
+      {nil, true} ->
+        IO.puts("\nGive --export-to DIR for an export first, or --no-export. Nothing changed.")
+        :error
+
+      {dir, true} ->
+        export_to(plan, root, dir)
+
+      {nil, false} ->
+        IO.puts("\nNo export, as --no-export asks.")
+        :ok
+
+      {_dir, false} ->
+        IO.puts("\nGive --export-to DIR or --no-export, and not both. Nothing changed.")
+        :error
+    end
+  end
+
+  defp export_to(plan, root, dir) do
+    case Rescord.Deletion.export(plan.organisation, dir, root) do
+      {:ok, export} ->
+        IO.puts(
+          "\nThe export is in #{dir}: #{Path.basename(export.zip)}, and #{export.files} files " <>
+            "(#{Rescord.Storage.size_words(export.bytes)}) in files/. The law may make the refuge " <>
+            "keep its money records for some years (ADR 0105): the export holds them, with " <>
+            "the receipts. Give it to the refuge."
+        )
+
+        :ok
+
+      {:error, words} ->
+        IO.puts("\nThe export stopped, and nothing was deleted: #{words}.")
+        :error
     end
   end
 

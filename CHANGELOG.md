@@ -613,6 +613,13 @@ release (ADR 0047).
   jobs, and its partners. It prints counts and no name of a person or a
   resident, and ends with a code that a deletion will need. Only a root
   user of the server can run it. This version deletes nothing yet.
+- The export before the deletion of an organisation (issue 50,
+  ADR 0138): `bin/delete-organisation` with `--delete` and the code of
+  the dry run writes the export of the data as of today, the ZIP of
+  ADR 0054, and a copy of each file of the organisation into the empty
+  or new directory of `--export-to`, each file readable by its owner
+  alone. `--no-export` leaves it out. An export that fails stops the
+  command. This version stops after the export, and deletes nothing yet.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

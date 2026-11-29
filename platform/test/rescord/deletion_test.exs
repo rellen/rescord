@@ -24,7 +24,8 @@ defmodule Rescord.DeletionTest do
   @moduletag :tmp_dir
 
   setup %{tmp_dir: tmp_dir} do
-    disk_store!(tmp_dir)
+    # The exports of the tests go beside the store.
+    disk_store!(Path.join(tmp_dir, "store"))
     root = root!("root-#{System.unique_integer([:positive])}@example.org")
     wattle = organisation!(root, "Wattle Creek")
     {_, admin} = member!(wattle, :administrator, root, "kim@example.org")
@@ -157,6 +158,91 @@ defmodule Rescord.DeletionTest do
 
       assert output =~
                "No organisation of this server has the short name or the id no-such-refuge."
+    end
+  end
+
+  describe "the export first" do
+    defp delete(context, opts) do
+      {:ok, plan} = Deletion.plan(context.wattle)
+
+      capture_io(fn ->
+        send(
+          self(),
+          {:result,
+           Release.delete_organisation(
+             context.wattle.short_name,
+             [as: to_string(context.root.email), delete: Deletion.code(plan)] ++ opts
+           )}
+        )
+      end)
+    end
+
+    test "writes the ZIP and each file, with the mode 0600", context do
+      dir = Path.join(context.tmp_dir, "export")
+      output = delete(context, export_to: dir)
+
+      assert output =~ "The export is in #{dir}: rescord-#{context.wattle.short_name}-"
+      assert output =~ "and 3 files"
+      assert output =~ "the export holds them"
+
+      [zip] = Path.wildcard(Path.join(dir, "*.zip"))
+      assert {:ok, entries} = :zip.list_dir(String.to_charlist(zip))
+      assert Enum.any?(entries, &match?({:zip_file, ~c"rescord-" ++ _, _, _, _, _}, &1))
+
+      [_id | rest] = String.split(context.photo.key, "/")
+      photo = Path.join([dir, "files" | rest])
+      assert File.read!(photo) == Storage.get(context.photo.key) |> elem(1)
+
+      for path <- [zip, photo] do
+        assert %{mode: mode} = File.stat!(path)
+        assert Bitwise.band(mode, 0o777) == 0o600
+      end
+
+      assert Bitwise.band(File.stat!(Path.join(dir, "files")).mode, 0o777) == 0o700
+    end
+
+    test "refuses a directory that is not empty, and deletes nothing", context do
+      dir = Path.join(context.tmp_dir, "full")
+      File.mkdir_p!(dir)
+      File.write!(Path.join(dir, "other.txt"), "a file of someone")
+
+      output = delete(context, export_to: dir)
+
+      assert_received {:result, :error}
+
+      assert output =~
+               "The export stopped, and nothing was deleted: the directory #{dir} is not empty."
+
+      assert Rescord.Accounts.organisation_by_short_name!(context.wattle.short_name,
+               authorize?: false
+             )
+    end
+
+    test "needs --export-to or --no-export", context do
+      output = delete(context, [])
+      assert_received {:result, :error}
+
+      assert output =~
+               "Give --export-to DIR for an export first, or --no-export. Nothing changed."
+
+      output = delete(context, export_to: context.tmp_dir, export?: false)
+      assert_received {:result, :error}
+      assert output =~ "and not both"
+    end
+
+    test "refuses a code that is not the code of the dry run", context do
+      output =
+        capture_io(fn ->
+          assert :error =
+                   Release.delete_organisation(context.wattle.short_name,
+                     as: to_string(context.root.email),
+                     delete: "00000000",
+                     export?: false
+                   )
+        end)
+
+      assert output =~ "The code 00000000 is not the code of this dry run"
+      refute output =~ "No export"
     end
   end
 
