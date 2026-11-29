@@ -304,6 +304,12 @@ release (ADR 0047).
   - `20261130134623_add_saved_views`, in each organisation: adds the
     table of the saved views of the lists. It is empty until a member
     saves a view, and it changes no row.
+  - `20261130140132_keep_the_name_of_a_refuge_that_left`, in the
+    database: adds two empty columns to the transfers, for the name of a
+    refuge that left the server (issue 50, ADR 0138). When an
+    organisation is deleted, each transfer that its partner on this
+    server accepted stays with the partner under that name. It changes
+    no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -1300,6 +1306,10 @@ release (ADR 0047).
   stays above the cards. A change of the search, a filter, the sort, the
   page or the day clears the choice, and a task that another member
   finishes leaves it.
+- A transfer whose other refuge is no longer on this server names it
+  "Wattle Creek (no longer on this server)" on the transfers and on the
+  copy, with the name that the transfer keeps (issue 50, ADR 0138).
+  Before, such a page could not show.
 - A text field reaches the server when a person leaves it, not at each
   key (issue 48). The notes of a lost connection say that what a person
   typed stays on the page. The form of a comment is empty after a send

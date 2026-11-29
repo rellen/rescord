@@ -303,6 +303,22 @@ defmodule Rescord.Transfers.Transfer do
       description "The refuge that receives it, on this server, or none for an export"
     end
 
+    attribute :from_name, :string do
+      public? true
+      writable? false
+      constraints max_length: 100
+
+      description "The name of the refuge that sent it, after that refuge left this server (ADR 0138)"
+    end
+
+    attribute :to_name, :string do
+      public? true
+      writable? false
+      constraints max_length: 100
+
+      description "The name of the refuge that received it, after that refuge left this server (ADR 0138)"
+    end
+
     attribute :remote_partner_id, :uuid do
       public? true
       writable? false

@@ -372,6 +372,37 @@ defmodule RescordWeb.TransferPagesTest do
     end
   end
 
+  test "a copy from a refuge that left the server keeps its name", context do
+    partners!(context)
+
+    {:ok, transfer} =
+      Transfers.send_transfer(
+        %{
+          organisation_id: context.wattle.id,
+          partner_id: context.banksia.id,
+          resident_id: context.biscuit.id
+        },
+        actor: context.wattle_admin
+      )
+
+    Transfers.accept_transfer!(transfer, actor: context.banksia_admin)
+
+    # What the deletion of an organisation leaves (ADR 0138).
+    Rescord.Repo.query!(
+      "UPDATE transfers SET from_organisation_id = NULL, from_name = 'Wattle Creek' WHERE id = $1",
+      [Ecto.UUID.dump!(transfer.id)]
+    )
+
+    gone = "Wattle Creek (no longer on this server)"
+
+    context.banksia_member
+    |> visit_as(~p"/o/#{context.banksia.short_name}/transfers")
+    |> assert_has(biscuit(received()), text: gone)
+    |> click(biscuit(received()) |> link("Biscuit"))
+    |> assert_has(main(), text: "A copy from #{gone}")
+    |> assert_has(main() |> definition("Arrived at Wattle Creek"))
+  end
+
   # A store that refuses each file of a transfer.
   defmodule Refusing do
     @moduledoc false

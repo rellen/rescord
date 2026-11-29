@@ -1,5 +1,10 @@
 # ADR 0011: Each organisation has its own schema
 
+Amended by ADR 0138: an organisation is removed with the command
+`bin/delete-organisation`, which drops its schema and also deletes its
+rows in the shared tables, its jobs and its files, and not by a drop of
+the schema alone.
+
 Status: accepted (chosen by the maintainer)
 
 ## Context
@@ -58,6 +63,7 @@ resources (`docs/domain.md`, section 7).
 - An AshOban trigger on such a resource lists the tenants to run for
   (`list_tenants`). Oban's own table is shared.
 - A report across organisations needs one query for each schema.
-- To remove an organisation and its data, drop its schema.
+- To remove an organisation and its data, run `bin/delete-organisation`
+  (ADR 0138), which drops its schema with the rest of its data.
 - At 50 organisations the database holds about 2,200 tables. If the number
   of organisations reaches the high hundreds, read this decision again.

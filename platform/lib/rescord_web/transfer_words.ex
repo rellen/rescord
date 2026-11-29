@@ -32,6 +32,43 @@ defmodule RescordWeb.TransferWords do
   def part_of(_other), do: :error
 
   @doc """
+  The name of the other refuge of a transfer, for the refuge
+  `organisation`: a refuge of this server, a partner on another server, or
+  a refuge that left this server (ADR 0138), whose name the transfer keeps.
+
+      iex> RescordWeb.TransferWords.other(
+      ...>   %{from_organisation_id: nil, from_organisation: nil, remote_partner: nil,
+      ...>     to_organisation_id: "b", from_name: "Wattle Creek", to_name: nil},
+      ...>   %{id: "b"}
+      ...> )
+      "Wattle Creek (no longer on this server)"
+  """
+  def other(transfer, organisation) do
+    case Rescord.Transfers.other(transfer, organisation) do
+      %{name: name} when is_binary(name) -> name
+      _gone -> gone(left_name(transfer, organisation))
+    end
+  end
+
+  @doc """
+  The name of the refuge that sent a transfer, for the facts of its copy:
+  the refuge, the partner on another server, or the name that the transfer
+  keeps of a refuge that left this server (ADR 0138).
+  """
+  def sender(transfer) do
+    case transfer.from_organisation || transfer.remote_partner do
+      %{name: name} when is_binary(name) -> name
+      _gone -> transfer.from_name || "the refuge that sent it"
+    end
+  end
+
+  defp left_name(%{to_organisation_id: id} = transfer, %{id: id}), do: transfer.from_name
+  defp left_name(transfer, _organisation), do: transfer.to_name
+
+  defp gone(name) when is_binary(name), do: "#{name} (no longer on this server)"
+  defp gone(_none), do: "A refuge that is no longer on this server"
+
+  @doc """
   How far the files of a transfer that is sending got, such as
   `"120 of 300 files"` (ADR 0100).
 

@@ -385,7 +385,7 @@ defmodule RescordWeb.TransferComponents do
                 </span>
                 <small :if={transfer.note}>{transfer.note}</small>
               </td>
-              <td data-label="Refuge">{Transfers.other(transfer, @organisation).name}</td>
+              <td data-label="Refuge">{TransferWords.other(transfer, @organisation)}</td>
               <td data-label="Sent">
                 {TransferWords.time(DateTime.to_iso8601(transfer.sent_at), @organisation.time_zone)}
               </td>
@@ -524,7 +524,7 @@ defmodule RescordWeb.TransferComponents do
         copy: assigns.transfer.snapshot,
         facts: assigns.transfer.snapshot["facts"] || %{},
         zone: assigns.organisation.time_zone,
-        sender: (assigns.transfer.from_organisation || assigns.transfer.remote_partner).name
+        sender: TransferWords.sender(assigns.transfer)
       )
 
     ~H"""
@@ -533,7 +533,7 @@ defmodule RescordWeb.TransferComponents do
       <:crumb navigate={~p"/o/#{@organisation.short_name}/transfers"}>Transfers</:crumb>
       {@facts["name"] || "A resident with no name"}
       <:subtitle>
-        A copy from {Transfers.other(@transfer, @organisation).name}, as it was on {TransferWords.time(
+        A copy from {TransferWords.other(@transfer, @organisation)}, as it was on {TransferWords.time(
           @copy["taken_at"],
           @zone
         )}. It does not change.
