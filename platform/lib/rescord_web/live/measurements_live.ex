@@ -18,7 +18,7 @@ defmodule RescordWeb.MeasurementsLive do
   import RescordWeb.MeasurementComponents
 
   alias Rescord.{Accounts, Journal, Residents}
-  alias RescordWeb.MeasurementUnits
+  alias RescordWeb.{MeasurementUnits, MeasurementWords}
   alias Rescord.Journal.Series
 
   @impl true
@@ -145,7 +145,22 @@ defmodule RescordWeb.MeasurementsLive do
       form: typed_form(fields, as: :measurement, error: error),
       form_kind: kind_id,
       units: units,
-      unit_needed?: MeasurementUnits.needed?(socket.assigns.measurement_units, kind_id)
+      unit_needed?: MeasurementUnits.needed?(socket.assigns.measurement_units, kind_id),
+      value_hint: value_hint(socket, fields)
+    )
+  end
+
+  # The newest value of the kind and the typed value in its standard unit
+  # (issue 43), in the hint of Value.
+  defp value_hint(socket, fields) do
+    lists = socket.assigns.measurement_units
+    kind_id = fields["measure_kind_id"]
+
+    MeasurementWords.hint(
+      Enum.find(socket.assigns.series, &(&1.kind_id == kind_id)),
+      socket.assigns.organisation,
+      {fields["value"], MeasurementUnits.unit(lists, fields["unit_id"]),
+       MeasurementUnits.standard_unit(lists, kind_id)}
     )
   end
 
@@ -275,6 +290,7 @@ defmodule RescordWeb.MeasurementsLive do
         units={@units}
         unit_needed?={@unit_needed?}
         again?={@again?}
+        value_hint={@value_hint}
       />
 
       <p :if={@series == []}>

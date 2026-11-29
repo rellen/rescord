@@ -170,4 +170,32 @@ defmodule RescordWeb.MeasurementWordsTest do
     assert four.("0") == "0"
     assert four.("610") == "610"
   end
+
+  describe "the hint of a form (issue 43)" do
+    test "converts a typed value to the standard unit, rounded" do
+      assert MeasurementWords.conversion("4.2", %{label: "kg"}, %{label: "g"}) ==
+               "4.2 kg is 4,200 g."
+
+      assert MeasurementWords.conversion(" 1 ", %{label: "lb"}, %{label: "kg"}) ==
+               "1 lb is 0.4536 kg."
+    end
+
+    test "says nothing for the same unit, a text that is no number, or no conversion" do
+      assert MeasurementWords.conversion("4.2", %{label: "g"}, %{label: "g"}) == nil
+      assert MeasurementWords.conversion("4,2", %{label: "kg"}, %{label: "g"}) == nil
+      assert MeasurementWords.conversion("NaN", %{label: "kg"}, %{label: "g"}) == nil
+      assert MeasurementWords.conversion("", %{label: "kg"}, %{label: "g"}) == nil
+      assert MeasurementWords.conversion("4", %{label: "kg"}, %{label: "°C"}) == nil
+      assert MeasurementWords.conversion("4", %{label: "scoop"}, %{label: "g"}) == nil
+      assert MeasurementWords.conversion("4", nil, %{label: "g"}) == nil
+      assert MeasurementWords.conversion(nil, %{label: "kg"}, %{label: "g"}) == nil
+    end
+
+    test "the hint is nil with no series and no conversion" do
+      assert MeasurementWords.hint(nil, nil, {"4", nil, nil}) == nil
+
+      assert MeasurementWords.hint(nil, nil, {"4", %{label: "kg"}, %{label: "g"}}) ==
+               "4 kg is 4,000 g."
+    end
+  end
 end

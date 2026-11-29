@@ -1,8 +1,8 @@
 # ADR 0136: What a carer sees now, on the page of a resident
 
-Status: accepted. Parts 1 to 7 of issue 43. The maintainer changed
+Status: accepted. Issue 43 is built (parts 1 to 8). The maintainer changed
 judgement call 1 of the issue and kept the calls 2 to 13 as written (28
-November 2026). The later parts of the issue add their sections here.
+November 2026).
 
 ## Context
 
@@ -116,6 +116,22 @@ were on other pages, or far down this one.
     with a line; never for a resident that left. Its help line: "Rescord
     works these out from the records. A line goes when it is done." No
     migration.
+
+11. **The last value beside a measurement field** (part 8). In the measurement
+    forms of the page of the measurements and of the journal, the hint of
+    Value gives the newest value of the chosen kind: "Last: 610 g, 3 days
+    ago." ("today", "yesterday", up to 14 days ago, then the date). When
+    the unit of the form is not the standard unit of the kind, the hint
+    also gives the typed value in it: "4.2 kg is 4,200 g.",
+    with `Rescord.Units.convert/3` and four significant digits for the
+    page. Nothing is filled in. The words are in the hint that
+    `aria-describedby` names, not a live region, and Value is sent on
+    blur, so a screen reader does not speak at each key.
+    `RescordWeb.MeasurementWords.last/2` writes the first line and
+    `conversion/3` the second (`hint/3` joins them); the form of a group
+    (issue 39) uses `last/2` for the hint of each resident, which said
+    "Newest:" before. The journal page reads the series of the resident
+    only once its form is of a measurement.
 
 ## Consequences
 

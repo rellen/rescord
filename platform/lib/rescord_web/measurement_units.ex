@@ -66,4 +66,21 @@ defmodule RescordWeb.MeasurementUnits do
       _none -> nil
     end
   end
+
+  @doc "The unit of the lists with an id, retired or not, or `nil`."
+  @spec unit(t, term) :: map | nil
+  def unit(%__MODULE__{units: units}, id) when is_binary(id), do: Enum.find(units, &(&1.id == id))
+  def unit(%__MODULE__{}, _id), do: nil
+
+  @doc """
+  The standard unit of a kind, retired or not, or `nil`: the unit that the
+  hint of a form converts a typed value to (issue 43).
+  """
+  @spec standard_unit(t, term) :: map | nil
+  def standard_unit(%__MODULE__{} = lists, kind_id) do
+    case Map.get(lists.kinds, kind_id) do
+      %{standard_unit_id: id} -> unit(lists, id)
+      _none -> nil
+    end
+  end
 end

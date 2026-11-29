@@ -39,7 +39,7 @@ defmodule RescordWeb.JournalLive do
   import RescordWeb.JournalComponents
 
   alias Rescord.{Accounts, Journal, Lists, Residents, Tasks}
-  alias RescordWeb.JournalWords
+  alias RescordWeb.{JournalWords, MeasurementWords}
   alias RescordWeb.Widgets.Comments
 
   @lists [:condition, :measure_kind, :procedure_kind, :unit]
@@ -253,6 +253,7 @@ defmodule RescordWeb.JournalLive do
   defp assign_form(socket, fields, error \\ nil) do
     fields = text_fields(fields)
     kind = JournalWords.kind_of(fields["kind"]) || :general
+    socket = assign_series(socket, kind)
     measure_kind = fields["measure_kind_id"]
     units = socket.assigns.measurement_units
     standard = RescordWeb.MeasurementUnits.standard(units, measure_kind)
@@ -270,6 +271,7 @@ defmodule RescordWeb.JournalLive do
       measure_kind: measure_kind,
       units: RescordWeb.MeasurementUnits.options(units, measure_kind),
       unit_needed?: RescordWeb.MeasurementUnits.needed?(units, measure_kind),
+      value_hint: value_hint(socket, kind, fields),
       joins: joins(socket, kind, fields["condition_id"]),
       # A word of an allergy in the medication (ADR 0133): a warning only.
       allergy_warnings:
@@ -279,6 +281,35 @@ defmodule RescordWeb.JournalLive do
         )
     )
   end
+
+  # The measurements of the resident, read once the form is of a
+  # measurement: the hint of Value gives the newest of the chosen kind
+  # (issue 43). A written entry opens the page again, so they stay fresh.
+  defp assign_series(%{assigns: %{series: series}} = socket, _kind) when is_list(series),
+    do: socket
+
+  defp assign_series(socket, :measurement) do
+    case Journal.series(socket.assigns.resident.id, options(socket)) do
+      {:ok, series} -> assign(socket, series: series)
+      {:error, _error} -> assign(socket, series: [])
+    end
+  end
+
+  defp assign_series(socket, _kind), do: socket
+
+  defp value_hint(socket, :measurement, fields) do
+    units = socket.assigns.measurement_units
+    kind_id = fields["measure_kind_id"]
+
+    MeasurementWords.hint(
+      Enum.find(socket.assigns.series, &(&1.kind_id == kind_id)),
+      socket.assigns.organisation,
+      {fields["value"], RescordWeb.MeasurementUnits.unit(units, fields["unit_id"]),
+       RescordWeb.MeasurementUnits.standard_unit(units, kind_id)}
+    )
+  end
+
+  defp value_hint(_socket, _kind, _fields), do: nil
 
   # The ongoing condition of the resident that a diagnosis of the chosen
   # condition joins, or nil: the form then says so.
@@ -641,6 +672,7 @@ defmodule RescordWeb.JournalLive do
         lists={@lists}
         units={@units}
         unit_needed?={@unit_needed?}
+        value_hint={@value_hint}
         prescriptions={@prescriptions}
         uploads={@uploads}
         conditions={@conditions}

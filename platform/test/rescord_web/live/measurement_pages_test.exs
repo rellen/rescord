@@ -634,6 +634,35 @@ defmodule RescordWeb.MeasurementPagesTest do
       assert options_of(session, unit) == ["kg"]
     end
 
+    test "gives the last value of the kind under Value, and the typed value in the standard unit",
+         context do
+      typed = record() |> field("Value")
+      measure!(context, context.biscuit, :weight, "610", :g, 3)
+      standard!(context, :g)
+
+      session = open(context.conn, context.path)
+      assert description(session, typed) == ""
+
+      session = select(session, "What was measured", option: "Weight")
+      assert description(session, typed) == "Last: 610 g, 3 days ago."
+
+      session =
+        session
+        |> fill_in("Value", with: "4.2")
+        |> select("Unit", option: "kg")
+
+      assert description(session, typed) == "Last: 610 g, 3 days ago. 4.2 kg is 4,200 g."
+
+      # Nothing is filled in, and the standard unit needs no second line.
+      assert value(session, typed) == "4.2"
+      session = select(session, "Unit", option: "g")
+      assert description(session, typed) == "Last: 610 g, 3 days ago."
+
+      # A kind that the resident has no measurement of has no hint.
+      session = select(session, "What was measured", option: "Temperature")
+      assert description(session, typed) == ""
+    end
+
     test "records another unit of the same sort as the person typed it", context do
       standard!(context, :g)
 
@@ -959,7 +988,7 @@ defmodule RescordWeb.MeasurementPagesTest do
       # The first member in care, in the order of the group, with the newest value beside it.
       assert attribute(session, row_for("Anzac") |> field("Weight, in kg"), "autofocus") != nil
       assert attribute(session, row_for("Biscuit") |> field("Weight, in kg"), "autofocus") == nil
-      assert text(session, row_for("Biscuit")) =~ "Newest: 915 g"
+      assert text(session, row_for("Biscuit")) =~ "Last: 915 g"
 
       # With no save, the form is closed.
       refute open?(open(context.conn, context.group_path), group_record())

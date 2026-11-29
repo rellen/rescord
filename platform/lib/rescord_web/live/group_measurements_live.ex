@@ -355,17 +355,10 @@ defmodule RescordWeb.GroupMeasurementsLive do
   # The newest value of a resident of the kind of the form, in words, so a
   # typing mistake shows beside it.
   defp newest_words(assigns, resident) do
-    with %Series{} = series <-
-           Enum.find(
-             Map.get(assigns.series, resident.id, []),
-             &(&1.kind_id == assigns.record.kind_id)
-           ),
-         %{} = newest <- Series.newest(series) do
-      date = MeasurementWords.date_of(series, assigns.organisation)
-      "Newest: #{MeasurementWords.shown(series, newest)}, #{date.(newest.at)}"
-    else
-      _none -> nil
-    end
+    assigns.series
+    |> Map.get(resident.id, [])
+    |> Enum.find(&(&1.kind_id == assigns.record.kind_id))
+    |> MeasurementWords.last(assigns.organisation)
   end
 
   @impl true

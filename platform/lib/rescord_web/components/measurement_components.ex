@@ -247,6 +247,10 @@ defmodule RescordWeb.MeasurementComponents do
     default: false,
     doc: "the chosen kind has a standard unit, so a measurement needs a unit"
 
+  attr :value_hint, :string,
+    default: nil,
+    doc: "the newest value of the kind, and the typed value in its standard unit"
+
   attr :again?, :boolean,
     default: false,
     doc: "a measurement was just recorded: the form is open, and its value has the focus"
@@ -266,7 +270,14 @@ defmodule RescordWeb.MeasurementComponents do
           options={@kinds}
           required
         />
-        <.input field={@form[:value]} type="decimal" label="Value" required autofocus={@again?} />
+        <.input
+          field={@form[:value]}
+          type="decimal"
+          label="Value"
+          hint={@value_hint}
+          required
+          autofocus={@again?}
+        />
         <.input
           field={@form[:unit_id]}
           type="select"

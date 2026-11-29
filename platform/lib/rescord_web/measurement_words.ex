@@ -142,6 +142,69 @@ defmodule RescordWeb.MeasurementWords do
   end
 
   @doc """
+  The hint of the value of a measurement form (issue 43, ADR 0136): the
+  newest value of the chosen kind, `last/2`, and the typed value in the
+  standard unit, `conversion/3`, as one text. `nil` when there is neither.
+  `typed` is the text of the value, the unit of the form and the standard
+  unit of the kind, each a value of the list of units or `nil`.
+  """
+  @spec hint(Series.t() | nil, term, {term, map | nil, map | nil}) :: String.t() | nil
+  def hint(series, organisation, {value, unit, standard}) do
+    case Enum.reject([last(series, organisation), conversion(value, unit, standard)], &is_nil/1) do
+      [] -> nil
+      lines -> Enum.join(lines, " ")
+    end
+  end
+
+  @doc """
+  The newest value of a series, for a form that records another:
+  `Last: 610 g, 3 days ago.` A value of more than two weeks ago has its
+  date. `nil` with no series.
+  """
+  @spec last(Series.t() | nil, term) :: String.t() | nil
+  def last(%Series{} = series, organisation) do
+    case Series.newest(series) do
+      nil ->
+        nil
+
+      point ->
+        on = Rescord.Accounts.local_date(organisation, point.at)
+        days = Date.diff(Rescord.Accounts.today(organisation), on)
+        "Last: #{shown(series, point)}, #{days_ago(on, days)}."
+    end
+  end
+
+  def last(nil, _organisation), do: nil
+
+  defp days_ago(_on, 0), do: "today"
+  defp days_ago(_on, 1), do: "yesterday"
+  defp days_ago(_on, days) when days in 2..14, do: "#{days} days ago"
+  defp days_ago(on, _days), do: "on #{ResidentWords.date(on)}"
+
+  @doc """
+  A typed value in the standard unit of its kind, when the form has
+  another unit: `4.2 kg is 4,200 g.` Rounded to four significant digits.
+  `nil` when the text is not a number, the units are the same, or Rescord
+  does not convert the one to the other. The units are values of the list
+  of units.
+  """
+  @spec conversion(term, map | nil, map | nil) :: String.t() | nil
+  def conversion(text, %{} = unit, %{} = standard) when is_binary(text) do
+    with {%Decimal{} = value, ""} <- Decimal.parse(String.trim(text)),
+         {:ok, from} <- Rescord.Lists.known_unit(unit),
+         {:ok, to} <- Rescord.Lists.known_unit(standard),
+         true <- from != to,
+         {:ok, converted} <- Rescord.Units.convert(value, from, to) do
+      typed = UnitWords.quantity(%Quantity{value: value, unit: from})
+      "#{typed} is #{UnitWords.quantity(%Quantity{value: four_digits(converted), unit: to})}."
+    else
+      _no_conversion -> nil
+    end
+  end
+
+  def conversion(_text, _unit, _standard), do: nil
+
+  @doc """
   A function that writes an instant of a series for an organisation: the
   date, and the time of the day too when two points of the series are on
   one day.

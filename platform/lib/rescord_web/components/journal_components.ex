@@ -20,6 +20,10 @@ defmodule RescordWeb.JournalComponents do
     default: false,
     doc: "the chosen measure kind has a standard unit, so a measurement needs a unit"
 
+  attr :value_hint, :string,
+    default: nil,
+    doc: "the newest value of the measure kind, and the typed value in its standard unit"
+
   attr :prescriptions, :any, required: true
   attr :uploads, :any, required: true
   attr :conditions, :list, default: [], doc: "the conditions of the resident, as options"
@@ -105,6 +109,7 @@ defmodule RescordWeb.JournalComponents do
           field={@form[:value]}
           type="decimal"
           label="Value"
+          hint={@value_hint}
           required
         />
         <.input

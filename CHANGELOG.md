@@ -493,6 +493,12 @@ release (ADR 0047).
   first weight, a photo, an examination and its routines. Each line links
   to its form, and goes when its record is there. A member sees only the
   lines that their role can do.
+- In the measurement forms of the page of the measurements and of the
+  journal, the hint of Value gives the newest value of the chosen kind,
+  such as "Last: 610 g, 3 days ago.", and, when the unit is not the
+  standard unit of the kind, the typed value in it: "4.2 kg is 4,200 g."
+  (issue 43, ADR 0136). Nothing is filled in. The form of a group says
+  "Last:" in place of "Newest:" for each resident.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

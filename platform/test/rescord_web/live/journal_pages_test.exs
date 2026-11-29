@@ -161,6 +161,44 @@ defmodule RescordWeb.JournalPagesTest do
       |> assert_has(main(), text: "Unit is not a unit of this kind of measurement")
     end
 
+    test "gives the last value of the kind under Value, and the typed value in the standard unit",
+         context do
+      lists = context.lists
+      admin = [actor: context.administrator, tenant: context.organisation]
+      value = new_entry() |> field("Value")
+
+      Rescord.Journal.write_entry!(
+        %{
+          resident_id: context.biscuit.id,
+          kind: :measurement,
+          measure_kind_id: lists.measure_kind.weight,
+          value: "610",
+          unit_id: lists.unit.g
+        },
+        context.options
+      )
+
+      {:ok, _} = Rescord.Lists.set_standard_unit(lists.measure_kind.weight, lists.unit.g, admin)
+
+      session =
+        context.conn
+        |> open(context.path)
+        |> within(new_entry(), fn form ->
+          form
+          |> select("Kind", option: "Measurement")
+          |> select("What was measured", option: "Weight")
+        end)
+
+      assert description(session, value) == "Last: 610 g, today."
+
+      session =
+        within(session, new_entry(), fn form ->
+          form |> fill_in("Value", with: "0.75") |> select("Unit", option: "kg")
+        end)
+
+      assert description(session, value) == "Last: 610 g, today. 0.75 kg is 750 g."
+    end
+
     test "of a kind with a standard unit chooses that unit, and writes the entry in it",
          context do
       lists = context.lists
