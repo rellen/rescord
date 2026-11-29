@@ -180,7 +180,9 @@ defmodule Rescord.DeletionTest do
 
     test "writes the ZIP and each file, with the mode 0600", context do
       dir = Path.join(context.tmp_dir, "export")
+      {:ok, bytes} = Storage.get(context.photo.key)
       output = delete(context, export_to: dir)
+      assert_received {:result, :ok}
 
       assert output =~ "The export is in #{dir}: rescord-#{context.wattle.short_name}-"
       assert output =~ "and 3 files"
@@ -192,7 +194,7 @@ defmodule Rescord.DeletionTest do
 
       [_id | rest] = String.split(context.photo.key, "/")
       photo = Path.join([dir, "files" | rest])
-      assert File.read!(photo) == Storage.get(context.photo.key) |> elem(1)
+      assert File.read!(photo) == bytes
 
       for path <- [zip, photo] do
         assert %{mode: mode} = File.stat!(path)
@@ -399,6 +401,66 @@ defmodule Rescord.DeletionTest do
 
       assert Accounts.user_by_email!(to_string(context.both.email), authorize?: false)
       assert Accounts.user_by_email!(to_string(context.root.email), authorize?: false).root?
+    end
+
+    test "deletes each file under the id, and leaves a marker with no name", context do
+      id = context.wattle.id
+      output = delete!(context)
+      assert output =~ "The files are out of the store: 3 deleted"
+
+      {:ok, files} = Storage.files()
+
+      assert for({key, _size} <- files, String.starts_with?(key, id <> "/"), do: key) ==
+               [Storage.deletion_marker_key(id)]
+
+      {:ok, marker} = Storage.get(Storage.deletion_marker_key(id))
+
+      assert %{"organisation_id" => ^id, "deleted_on" => _day, "root_user_id" => root_id} =
+               Jason.decode!(marker)
+
+      assert root_id == context.root.id
+      refute marker =~ "Wattle"
+
+      # The copy of the partner keeps its files, under the id of the partner.
+      assert Enum.any?(files, fn {key, _size} ->
+               String.starts_with?(key, context.banksia.id <> "/transfers/")
+             end)
+
+      # The comparison of the store counts the marker as named.
+      output = capture_io(fn -> assert :ok = Release.check_files() end)
+      refute output =~ "unknown"
+      refute output =~ "FAIL"
+    end
+
+    test "a second run with the id finishes a run that stopped", context do
+      id = context.wattle.id
+      delete!(context)
+
+      # A file that the first run did not delete.
+      left = Storage.key(id, ["photos", "0a1b2c3d"])
+      :ok = Storage.put(left, "a photo", "image/jpeg")
+
+      output =
+        capture_io(fn ->
+          assert :ok = Release.delete_organisation(id, as: to_string(context.root.email))
+        end)
+
+      assert output =~ "No organisation of this database has the id #{id}."
+      assert output =~ "Files in the store under #{id}/: 1 file (7 B)."
+      [_, code] = Regex.run(~r/The code of this dry run: ([0-9a-f]{8})/, output)
+
+      output =
+        capture_io(fn ->
+          assert :ok =
+                   Release.delete_organisation(id,
+                     as: to_string(context.root.email),
+                     delete: code
+                   )
+        end)
+
+      assert output =~ "The files are out of the store: 1 deleted"
+      assert Storage.get(left) == {:error, :not_found}
+      assert {:ok, _marker} = Storage.get(Storage.deletion_marker_key(id))
     end
 
     test "refuses while a job of the organisation runs, and changes nothing", context do

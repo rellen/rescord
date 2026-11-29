@@ -47,6 +47,14 @@ defmodule Rescord.Deletion do
        organisation, and runs the action `destroy` of the organisation.
        `health_results` cascades.
 
+  ## The files
+
+  `finish/2` runs after the commit. It writes the marker `<id>/deleted`
+  in the store, with the id, the day and the id of the root user and no
+  name, and then deletes each other key under `<id>/`. A run that stopped
+  in between is finished by a second run with the id in place of the
+  short name. `Rescord.Storage.Compare` counts the marker as named.
+
   ## The shared tables
 
   `shared_tables/0` names each table of the schema `public` that holds
@@ -521,6 +529,50 @@ defmodule Rescord.Deletion do
         error -> {:halt, error}
       end
     end)
+  end
+
+  @doc """
+  Deletes the files of the organisation with the id `id` from the store,
+  after the commit of `delete/3`: it writes the marker of the deletion
+  first, and keeps a marker that is there, and then deletes each other
+  key under the id. `root_user_id` is the id of the root user who
+  deletes, or `nil`. Returns the files that it deleted and their size.
+  """
+  @spec finish(String.t(), String.t() | nil) ::
+          {:ok, %{count: non_neg_integer, bytes: non_neg_integer}} | {:error, term}
+  def finish(id, root_user_id) when is_binary(id) do
+    with :ok <- write_marker(id, root_user_id),
+         {:ok, files} <- Storage.files() do
+      mine = Enum.filter(files, &(under?(&1, id) and not marker?(&1, id)))
+
+      Enum.reduce_while(mine, {:ok, %{count: 0, bytes: 0}}, fn {key, size}, {:ok, sum} ->
+        case Storage.delete(key) do
+          :ok -> {:cont, {:ok, %{count: sum.count + 1, bytes: sum.bytes + size}}}
+          {:error, reason} -> {:halt, {:error, reason}}
+        end
+      end)
+    end
+  end
+
+  defp write_marker(id, root_user_id) do
+    key = Storage.deletion_marker_key(id)
+
+    case Storage.get(key) do
+      {:ok, _bytes} ->
+        :ok
+
+      {:error, :not_found} ->
+        body = %{
+          "organisation_id" => id,
+          "deleted_on" => Date.to_iso8601(Date.utc_today()),
+          "root_user_id" => root_user_id
+        }
+
+        Storage.put(key, Jason.encode!(body), "application/json")
+
+      {:error, reason} ->
+        {:error, reason}
+    end
   end
 
   @doc "Whether a job of the plan runs now: then the deletion refuses."

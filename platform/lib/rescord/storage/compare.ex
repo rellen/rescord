@@ -25,7 +25,9 @@ defmodule Rescord.Storage.Compare do
 
   This module reads no store and no database, and it changes nothing: it
   gets the list of the store and the keys of the records, and it decides
-  by what the records say, and not by the shape of a key.
+  by what the records say, and not by the shape of a key. The one
+  exception is the marker of a deleted organisation, `<id>/deleted`
+  (ADR 0138): no record is left to name it, and it counts as named.
   """
 
   alias Rescord.Storage
@@ -198,6 +200,7 @@ defmodule Rescord.Storage.Compare do
   defp group(name, records, named) do
     cond do
       is_map_key(records, name) -> :named
+      Storage.deletion_marker?(name) -> :named
       not Storage.key?(name) -> :other
       is_map_key(named, name |> String.split("/", parts: 2) |> hd()) -> :leftover
       true -> :unknown

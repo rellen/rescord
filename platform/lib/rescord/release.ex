@@ -349,7 +349,7 @@ defmodule Rescord.Release do
         code ->
           with :ok <- same_code(plan, code),
                :ok <- export_first(plan, root, opts) do
-            delete_database(plan, root, code)
+            with :ok <- delete_database(plan, root, code), do: delete_files(plan, root)
           end
       end
     end
@@ -364,8 +364,7 @@ defmodule Rescord.Release do
         IO.puts(
           "\nThe organisation is out of the database: its schema, its rows in the shared " <>
             "tables and its jobs. Accounts erased: #{counts.accounts}. Transfers that stay " <>
-            "with a partner on this server: #{counts.transfers_kept}. Its files are still in " <>
-            "the store under #{plan.id}/: this version does not delete them."
+            "with a partner on this server: #{counts.transfers_kept}."
         )
 
         :ok
@@ -388,6 +387,27 @@ defmodule Rescord.Release do
 
       {:error, error} ->
         IO.puts("\nNothing was deleted: #{Exception.message(Ash.Error.to_ash_error(error))}")
+        :error
+    end
+  end
+
+  defp delete_files(plan, root) do
+    case Rescord.Deletion.finish(plan.id, root.id) do
+      {:ok, files} ->
+        IO.puts(
+          "The files are out of the store: #{files.count} deleted " <>
+            "(#{Rescord.Storage.size_words(files.bytes)}). The marker " <>
+            "#{Rescord.Storage.deletion_marker_key(plan.id)} stays, with ids and no name."
+        )
+
+        :ok
+
+      {:error, reason} ->
+        IO.puts(
+          "The files were not all deleted: #{Rescord.Storage.reason_words(reason)}. " <>
+            "Run the command again with the id #{plan.id} in place of the short name to finish."
+        )
+
         :error
     end
   end

@@ -631,7 +631,15 @@ release (ADR 0047).
   partner, with the name of the refuge that left. The account of each
   person who was a member there alone, and is no root user, is erased as
   an erasure on request erases one (ADR 0105); each other account stays,
-  and nobody gets an email. Its files stay in the store in this version.
+  and nobody gets an email.
+- The deletion of the files of an organisation (issue 50, ADR 0138):
+  after the commit, `bin/delete-organisation` writes a marker
+  `<id>/deleted` to the store, with the id, the day and the id of the
+  root user and no name, and deletes each other file under the id of
+  the organisation. A copy that a partner keeps of a transfer is under
+  the id of the partner, and stays. A second run with the id in place of
+  the short name finishes a run that stopped. `bin/check-files` counts
+  the marker as a file that a record names.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

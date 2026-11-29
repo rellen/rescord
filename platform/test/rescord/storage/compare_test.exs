@@ -78,6 +78,13 @@ defmodule Rescord.Storage.CompareTest do
       assert Compare.complete?(report)
     end
 
+    test "counts the marker of a deleted organisation as named" do
+      report = Compare.run([{"0a1b/deleted", 90}, {"0a1b/photos/x", 1}], %{})
+
+      assert report.named == %{count: 1, bytes: 90}
+      assert report.unknown == [{"0a1b/photos/x", 1}]
+    end
+
     test "has nothing to say of an empty store and no organisation" do
       report = Compare.run([], %{})
       assert report == %Compare{}
