@@ -3,9 +3,12 @@ defmodule RescordWeb.TaskLive do
   One task, at `/o/<short name>/tasks/<id>` (issue 29): what it is, when it
   is due, whom it is for, who does it and its state, and its comments.
 
-  The page of the tasks links each title here. A member takes a task, and
-  completes it, on the page of its day, which the page links to. The page
-  reads again when a task changes (ADR 0096).
+  The page of the tasks links each title here. A member takes a task and
+  completes it here or on the page of its day, and skips it or opens it
+  again there. A task that gives a dose shows the dose and the facts of
+  its resident (issue 43, ADR 0136). The page reads again when a task or
+  the journal changes (ADR 0096), so a dose that another member gives
+  shows.
 
   A task that the person cannot read, and one that is not there, give the
   same answer: the page of the tasks.
@@ -16,7 +19,7 @@ defmodule RescordWeb.TaskLive do
   import RescordWeb.TaskComponents, only: [due: 3, for_words: 1, who: 3]
 
   alias Rescord.{Accounts, Journal, Tasks}
-  alias RescordWeb.{AllergyComponents, ResidentWords, TaskWords}
+  alias RescordWeb.{AllergyComponents, CareComponents, ResidentWords, TaskWords}
   alias RescordWeb.Widgets.Comments
 
   @impl true
@@ -27,8 +30,10 @@ defmodule RescordWeb.TaskLive do
 
         {:ok,
          socket
-         |> LiveChanges.listen([Tasks], &read_again/1)
+         |> LiveChanges.listen([Tasks, Journal], &read_again/1)
          |> assign(
+           problems: [],
+           people: Accounts.labels(options(socket)),
            members: members |> Enum.map(&{to_string(&1.email), &1.user_id}) |> Enum.sort()
          )
          |> put_task(task)
@@ -56,13 +61,67 @@ defmodule RescordWeb.TaskLive do
   end
 
   defp put_task(socket, task) do
+    today = Accounts.today(socket.assigns.organisation)
+    {course, about} = medication(socket, task, today)
+
     assign(socket,
       task: task,
+      course: course,
+      about: about,
       allergies: allergies(socket, task),
       page_title: task.title,
       day: Accounts.local_date(socket.assigns.organisation, task.due_at),
       now: DateTime.utc_now()
     )
+  end
+
+  # The prescription of a task that gives a dose, with its doses, and the
+  # facts of its resident, read as the person; nil and nil for another
+  # task, or one whose prescription the person cannot read.
+  defp medication(_socket, %{prescription_id: nil}, _today), do: {nil, nil}
+
+  defp medication(socket, task, today) do
+    case Journal.course_of(task.prescription_id, today, options(socket)) do
+      {:ok, %{entry: entry} = course} ->
+        {course, CareComponents.about(entry.resident_id, today, options(socket))}
+
+      _none ->
+        {nil, nil}
+    end
+  end
+
+  @impl true
+  def handle_event("take", %{"id" => id}, socket),
+    do: act(socket, id, "is yours", &Tasks.take_task(&1, options(socket)))
+
+  def handle_event("complete", %{"id" => id}, socket),
+    do: act(socket, id, "is done", &Tasks.complete_task(&1, %{}, options(socket)))
+
+  # Ignore an event that this page does not know.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  # Done and Take, as on the page of the day: only the task of this page.
+  # The action refuses a task that another member finished first, and the
+  # page then shows it as it is.
+  defp act(socket, id, done, action) do
+    task = socket.assigns.task
+
+    if id == task.id do
+      socket =
+        case action.(task) do
+          {:ok, _task} ->
+            socket
+            |> assign(problems: [])
+            |> put_flash(:info, "The task #{task.title} #{done}.")
+
+          {:error, error} ->
+            assign(socket, problems: Accounts.error_messages(error))
+        end
+
+      {:noreply, read_again(socket)}
+    else
+      {:noreply, socket}
+    end
   end
 
   # The allergies of the resident of a medication task or of a booster
@@ -120,6 +179,25 @@ defmodule RescordWeb.TaskLive do
         </:subtitle>
       </.header>
 
+      <.problems list={@problems} />
+
+      <CareComponents.dose_card
+        :if={@course}
+        course={@course}
+        organisation={@organisation}
+        people={@people}
+      />
+
+      <CareComponents.about_card :if={@about} about={@about} organisation={@organisation}>
+        <:allergies>
+          <AllergyComponents.allergy_facts
+            :if={@allergies}
+            id="task-allergies"
+            allergies={@allergies.allergies}
+          />
+        </:allergies>
+      </CareComponents.about_card>
+
       <dl>
         <dt>Due</dt>
         <dd>{due(@task, @organisation, true)}</dd>
@@ -143,13 +221,32 @@ defmodule RescordWeb.TaskLive do
         warnings={@allergies.warnings}
       />
       <AllergyComponents.allergy_facts
-        :if={@allergies}
+        :if={@allergies && is_nil(@about)}
         id="task-allergies"
         allergies={@allergies.allergies}
         name={@allergies.resident}
       />
+
+      <p :if={@task.state == :due}>
+        <.button
+          :if={@current_user.id not in @task.assignee_ids and Tasks.role_can?(@role, :take)}
+          phx-click="take"
+          phx-value-id={@task.id}
+          aria-label={"Take the task #{@task.title}"}
+        >
+          <.icon name="user" /> Take
+        </.button>
+        <.button
+          :if={Tasks.role_can_complete?(@role, @task)}
+          phx-click="complete"
+          phx-value-id={@task.id}
+          aria-label={"Done with the task #{@task.title}"}
+        >
+          <.icon name="check" /> Done
+        </.button>
+      </p>
       <p>
-        Take the task, or mark it as done, on the <.link navigate={
+        Skip the task, or open it again, on the <.link navigate={
           ~p"/o/#{@organisation.short_name}/tasks?#{[day: Date.to_iso8601(@day)]}"
         }>tasks of its day</.link>.
       </p>

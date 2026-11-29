@@ -194,4 +194,97 @@ defmodule RescordWeb.ResidentNowPagesTest do
     |> assert_has(now() |> list("Medication today"), text: "Given today at")
     |> refute_has(now() |> list("Medication today"), text: "Not given today.")
   end
+
+  describe "the page of a task that gives a dose" do
+    setup context do
+      prescription = prescribe!(context)
+
+      Journal.write_entry!(
+        %{
+          resident_id: context.biscuit.id,
+          kind: :measurement,
+          measure_kind_id: context.lists.measure_kind.weight,
+          value: "4.2",
+          unit_id: context.lists.unit.kg
+        },
+        context.options
+      )
+
+      Journal.write_entry!(
+        %{
+          resident_id: context.biscuit.id,
+          kind: :diagnosis,
+          condition_id: context.lists.condition.respiratory_infection
+        },
+        context.options
+      )
+
+      task =
+        plan!(context, "Medicate Biscuit", %{
+          resident_ids: [context.biscuit.id],
+          prescription_id: prescription.id
+        })
+
+      {:ok,
+       prescription: prescription,
+       task_path: ~p"/o/#{context.organisation.short_name}/tasks/#{task.id}"}
+    end
+
+    defp dose, do: main() |> region("The dose")
+    defp about, do: main() |> region("About Biscuit")
+
+    test "shows the dose and the facts of the resident", context do
+      context.conn
+      |> open(context.task_path)
+      |> assert_has(dose() |> definition("Medication"), text: "Meloxicam")
+      |> assert_has(dose() |> definition("Dose, route and days"),
+        text: "0.2 mL, by mouth, long-term"
+      )
+      |> assert_has(dose() |> definition("Given"), text: "Not given today.")
+      |> assert_has(about() |> definition("Weight"), text: "4.2 kg")
+      |> assert_has(about() |> definition("Markings"), text: "White blaze")
+      |> assert_has(about() |> list("Open conditions of Biscuit") |> link("Respiratory infection"))
+      |> assert_has(about() |> complementary(~r/^Allergies and reactions/), text: "None known.")
+    end
+
+    test "Done gives the dose, and the card says so", context do
+      context.conn
+      |> open(context.task_path)
+      |> click(main() |> button("Done with the task Medicate Biscuit"))
+      |> assert_has(status(), text: "The task Medicate Biscuit is done.")
+      |> assert_has(dose() |> definition("Given"), text: "Given today at")
+      |> refute_has(main() |> button("Done with the task Medicate Biscuit"))
+
+      {:ok, %{given_today: [_given]}} =
+        Journal.course_of(context.prescription.id, context.today, context.options)
+    end
+
+    test "Take gives the task to the member", context do
+      context.conn
+      |> open(context.task_path)
+      |> click(main() |> button("Take the task Medicate Biscuit"))
+      |> assert_has(status(), text: "The task Medicate Biscuit is yours.")
+      |> refute_has(main() |> button("Take the task Medicate Biscuit"))
+    end
+
+    test "a role with no power has neither Done nor Take", context do
+      context
+      |> reader!()
+      |> open_as(context.task_path)
+      |> assert_has(dose() |> definition("Medication"), text: "Meloxicam")
+      |> refute_has(main() |> button("Done with the task Medicate Biscuit"))
+      |> refute_has(main() |> button("Take the task Medicate Biscuit"))
+    end
+
+    test "shows a dose that another member gives, with no reload", context do
+      session = open(context.conn, context.task_path)
+
+      Journal.write_entry!(
+        %{resident_id: context.biscuit.id, kind: :dose, prescription_id: context.prescription.id},
+        context.admin
+      )
+
+      assert_has(session, dose() |> definition("Given"), text: "Given today at")
+    end
+  end
 end

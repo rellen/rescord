@@ -5,13 +5,15 @@ defmodule RescordWeb.CareComponents do
   today, the medication that runs, its open conditions and how to handle
   it.
 
-  The page reads the facts with `now/2` and draws them with `now/1`. A part
-  with nothing in it is left out.
+  The page reads the facts with `facts/5` and draws them with `now/1`. A
+  part with nothing in it is left out. The page of a task that gives a
+  dose has two cards from here: `dose_card/1` and `about_card/1`, whose
+  facts `about/3` reads.
   """
 
   use RescordWeb, :html
 
-  alias Rescord.{Accounts, Journal, Residents, Tasks}
+  alias Rescord.{Accounts, Dosage, Journal, Residents, Tasks}
   alias RescordWeb.{ConditionComponents, JournalWords, Locale, ResidentWords, TaskWords}
 
   @doc """
@@ -246,4 +248,111 @@ defmodule RescordWeb.CareComponents do
   end
 
   defp person(people, id), do: Map.get(people, id, "a former member")
+
+  @doc """
+  The facts of a resident beside a task that gives a dose (issue 43,
+  ADR 0136), read as the person of `opts`: the resident, its newest body
+  weight of each kind (a mass, as the dose calculator chooses, ADR 0072),
+  its open conditions, and its handling.
+  """
+  @spec about(Ecto.UUID.t(), Date.t(), keyword) :: map | nil
+  def about(resident_id, %Date{} = today, opts) do
+    with {:ok, %{} = resident} <- Residents.resident_with_facts(resident_id, opts),
+         {:ok, entries} <- Journal.latest_measurements(resident_id, opts),
+         {:ok, episodes} <- Journal.episodes_of(resident_id, opts) do
+      %{
+        resident: resident,
+        weights:
+          for entry <- entries,
+              {:ok, quantity} <- [Journal.quantity(entry.measurement)],
+              Dosage.weight?(quantity) do
+            %{
+              kind: to_string(entry.measurement.measure_kind.label),
+              quantity: quantity,
+              on: Accounts.local_date(opts[:tenant], entry.happened_at)
+            }
+          end,
+        conditions: Enum.filter(episodes, &(is_nil(&1.ended_on) and &1.certainty != :ruled_out)),
+        temperaments: Enum.map(resident.resident_temperaments, &to_string(&1.temperament.label)),
+        markings: resident.markings,
+        today: today
+      }
+    else
+      _refused -> nil
+    end
+  end
+
+  @doc """
+  The card of a prescription on the page of its task: the medication, its
+  dose, route and last day, and when it was given.
+  """
+  attr :course, :map, required: true, doc: "a value of `Rescord.Journal.course_of/3`"
+  attr :organisation, :any, required: true
+  attr :people, :map, required: true
+
+  def dose_card(assigns) do
+    ~H"""
+    <section id="task-dose" aria-labelledby="task-dose-heading" data-card>
+      <h2 id="task-dose-heading">The dose</h2>
+      <.list>
+        <:item title="Medication">{@course.prescription.medication}</:item>
+        <:item title="Dose, route and days">{course_line(@course.prescription)}</:item>
+        <:item title="Given">{given_words(@course, @organisation, @people)}</:item>
+      </.list>
+    </section>
+    """
+  end
+
+  @doc """
+  The card of the resident on the page of a task that gives a dose: its
+  allergies (the slot), its newest weight, its open conditions and how to
+  handle it.
+  """
+  attr :about, :map, required: true, doc: "a value of `about/3`"
+  attr :organisation, :any, required: true
+  slot :allergies
+
+  def about_card(assigns) do
+    assigns = assign(assigns, name: assigns.about.resident.name || "the resident")
+
+    ~H"""
+    <section id="task-about" aria-labelledby="task-about-heading" data-card>
+      <h2 id="task-about-heading">About {@name}</h2>
+      {render_slot(@allergies)}
+      <.list>
+        <:item title="Weight">
+          <span :if={@about.weights == []}>No weight recorded yet.</span>
+          <span :for={weight <- @about.weights}>
+            {weight_words(weight, @about.today)}
+          </span>
+        </:item>
+        <:item :if={@about.temperaments != []} title="Temperament">
+          {Locale.list(@about.temperaments)}
+        </:item>
+        <:item :if={@about.markings} title="Markings">{@about.markings}</:item>
+      </.list>
+      <ConditionComponents.condition_list
+        :if={@about.conditions != []}
+        episodes={@about.conditions}
+        organisation={@organisation}
+        today={@about.today}
+        id_prefix="about-condition"
+        aria-label={"Open conditions of #{@name}"}
+      />
+      <p :if={@about.conditions == []}>No open condition.</p>
+    </section>
+    """
+  end
+
+  # `Weight: 4.2 kg on 26 November 2026, 3 days ago`.
+  defp weight_words(weight, today) do
+    days =
+      case Date.diff(today, weight.on) do
+        0 -> "today"
+        1 -> "yesterday"
+        n -> "#{Locale.count(n, "day", "days")} ago"
+      end
+
+    "#{weight.kind}: #{RescordWeb.UnitWords.quantity(weight.quantity)} on #{ResidentWords.date(weight.on)}, #{days}"
+  end
 end

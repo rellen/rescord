@@ -808,16 +808,36 @@ defmodule Rescord.Journal do
   """
   @spec medication(Ecto.UUID.t(), Date.t(), keyword) :: {:ok, [map]} | {:error, term}
   def medication(resident_id, %Date{} = today, opts \\ []) do
-    {from, to} = Rescord.Accounts.day_range(opts[:tenant], today)
+    with {:ok, entries} <- prescriptions(resident_id, opts) do
+      entries
+      |> Enum.filter(&(&1.prescription && running?(&1.prescription, &1, today, opts[:tenant])))
+      |> with_doses(today, opts)
+    end
+  end
 
-    with {:ok, entries} <- prescriptions(resident_id, opts),
-         running =
-           Enum.filter(
-             entries,
-             &(&1.prescription && running?(&1.prescription, &1, today, opts[:tenant]))
-           ),
-         ids = Enum.map(running, & &1.prescription.id),
-         {:ok, doses} <-
+  @doc """
+  One prescription as `medication/3` gives it, whether it runs today or
+  not, or `nil` (issue 43): the facts on the page of a task that gives a
+  dose. Read as the actor.
+  """
+  @spec course_of(Ecto.UUID.t(), Date.t(), keyword) :: {:ok, map | nil} | {:error, term}
+  def course_of(prescription_id, %Date{} = today, opts \\ []) do
+    with {:ok, entry} when not is_nil(entry) <- entry_of_prescription(prescription_id, opts),
+         {:ok, entry} <- Ash.load(entry, [prescription: []], opts),
+         {:ok, [course]} <- with_doses([entry], today, opts) do
+      {:ok, course}
+    else
+      {:ok, nil} -> {:ok, nil}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # The doses of each prescription of `running`, with those of `today`.
+  defp with_doses(running, today, opts) do
+    {from, to} = Rescord.Accounts.day_range(opts[:tenant], today)
+    ids = Enum.map(running, & &1.prescription.id)
+
+    with {:ok, doses} <-
            Rescord.Journal.Dose
            |> Ash.Query.filter(prescription_id in ^ids)
            |> Ash.Query.load(:entry)

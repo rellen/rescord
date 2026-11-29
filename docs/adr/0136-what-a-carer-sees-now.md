@@ -1,6 +1,6 @@
 # ADR 0136: What a carer sees now, on the page of a resident
 
-Status: accepted. Parts 1 to 4 of issue 43. The maintainer changed
+Status: accepted. Parts 1 to 5 of issue 43. The maintainer changed
 judgement call 1 of the issue and kept the calls 2 to 13 as written (28
 November 2026). The later parts of the issue add their sections here.
 
@@ -69,6 +69,19 @@ were on other pages, or far down this one.
    measurements, and assigns no form. Residents and Locations wait for
    the row "a resident" of ADR 0096, because reading the relations again
    assigns their forms.
+8. **The page of a task that gives a dose** (part 5). `RescordWeb.TaskLive`
+   shows two cards above the facts of a task with a prescription, from
+   `RescordWeb.CareComponents`: "The dose" (medication, dose, route and
+   days, and when it was given and by whom, from
+   `Rescord.Journal.course_of/3`, which reads one prescription as
+   `medication/3` does, whether it runs today or not), and "About Biscuit"
+   (the allergies, the newest weight of each kind whose value is a mass,
+   as the dose calculator chooses (ADR 0072), the temperament, the
+   markings and the open conditions). The page has Done and Take for a role
+   with the power, with the same actions and words as the page of the day;
+   Skip and Open again stay there. It listens for `Tasks` and `Journal`, so
+   a dose that another member gives shows. Nothing says that a dose is too
+   soon or too much: Rescord knows no medication (ADR 0072).
 
 ## Consequences
 

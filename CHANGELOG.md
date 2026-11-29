@@ -477,6 +477,11 @@ release (ADR 0047).
   conditions, and its temperament and markings. Done marks a task done
   there. The block shows what another member changes, with no reload.
   Photos and Expenses moved from the header to the links of the journal.
+- The page of a task that gives a dose shows the dose, when it was given
+  and by whom, and the allergies, newest weight, temperament, markings
+  and open conditions of the resident (issue 43, ADR 0136). Done and Take
+  are on the page too, and a dose that another member gives shows with no
+  reload.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each
