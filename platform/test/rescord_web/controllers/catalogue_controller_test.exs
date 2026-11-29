@@ -6,25 +6,31 @@ defmodule RescordWeb.CatalogueControllerTest do
   """
 
   use RescordWeb.ConnCase, async: true
+  use RescordWeb.Roles
 
   alias RescordWeb.CatalogueHTML
 
   test "the page renders each example, with its markup below it", %{conn: conn} do
     html = conn |> get("/dev/components") |> html_response(200)
-    document = LazyHTML.from_fragment(html)
 
-    examples = CatalogueHTML.examples()
-    assert length(examples) > 20
+    assert length(CatalogueHTML.examples()) > 20
 
-    for example <- examples do
-      assert LazyHTML.text(LazyHTML.query(document, "h3##{example.id}")) == example.title
+    assert names(html, main() |> heading(level: 2)) ==
+             Enum.map(CatalogueHTML.groups(), &elem(&1, 0))
 
-      assert LazyHTML.text(LazyHTML.query(document, "##{example.id}-markup pre code")) ==
-               example.source
+    # Each example is a part of its group, named by its heading, with its
+    # markup closed below it.
+    for {group, examples} <- CatalogueHTML.groups(), example <- examples do
+      part = main() |> region(group) |> region(example.title)
+
+      markup =
+        html |> one(part |> details("Markup of #{example.title}")) |> LazyHTML.query("code")
+
+      assert LazyHTML.text(markup) == example.source
     end
 
-    assert html =~ "<title"
-    assert html =~ "Components · Rescord"
+    assert html |> LazyHTML.from_document() |> LazyHTML.query("title") |> LazyHTML.text() =~
+             "Components · Rescord"
 
     # The catalogue is classless as each page is (ADR 0004).
     refute html =~ ~r/\sclass=/
