@@ -4,13 +4,15 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
   notice of an organisation at the link of its random notice id and the
   notice of the server at `/privacy`; a notice with a blank says that it is
   not finished; an unknown id, and the id of the organisation itself, find
-  nothing; a new notice id ends the old link.
+  nothing; a new notice id ends the old link. The tests find what a person
+  finds (ADR 0107).
 
   Each test creates an organisation, so the tests do not run beside others
   (see `Rescord.Accounts.OrganisationTest`).
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
   import Rescord.AccountsFixtures
 
@@ -22,6 +24,9 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
     {_, administrator} = member!(organisation, :administrator, root)
     {:ok, root: root, organisation: organisation, administrator: administrator}
   end
+
+  defp notice(context), do: ~p"/privacy/#{context.organisation.notice_id}"
+  defp footer, do: contentinfo() |> navigation("About Rescord")
 
   defp fill_in!(context) do
     {:ok, _} =
@@ -45,25 +50,31 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
 
   test "the notice of an organisation says that it is not finished while a blank is empty",
        context do
-    html =
-      context.conn |> get(~p"/privacy/#{context.organisation.notice_id}") |> html_response(200)
-
-    assert html =~ "has not finished this notice yet"
-    refute html =~ "Your rights"
+    context.conn
+    |> visit(notice(context))
+    |> assert_has(main() |> status(), text: "Wattle Creek has not finished this notice yet.")
+    |> refute_has(main() |> region("Your rights"))
   end
 
   test "a person with no sign-in reads the filled notice of an organisation", context do
     fill_in!(context)
 
-    html =
-      context.conn |> get(~p"/privacy/#{context.organisation.notice_id}") |> html_response(200)
+    session =
+      context.conn
+      |> visit(notice(context))
+      |> assert_has(main() |> heading(level: 1),
+        text: "How Wattle Creek uses your data in Rescord"
+      )
+      |> assert_has(main(),
+        text: "Rescord is run for us by Example Hosting, on servers in Australia."
+      )
+      |> assert_has(main() |> region("Who else sees it"), text: "Emails go through Example Mail.")
+      |> assert_has(main() |> region("Complaints"), text: "You can also complain to the OAIC.")
+      |> assert_has(main() |> region("Your rights"))
+      |> refute_has(main() |> status())
 
-    assert html =~ "How Wattle Creek uses your data in Rescord"
-    assert html =~ "Example Hosting"
-    assert html =~ "privacy@example.org"
-    assert html =~ "the OAIC"
-    assert html =~ "Your rights"
-    refute html =~ "has not finished"
+    assert href(session, main() |> region("How to ask") |> link("privacy@example.org")) ==
+             "mailto:privacy@example.org"
   end
 
   test "an unknown id, a word, and the id of the organisation find no notice", context do
@@ -92,15 +103,22 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
   end
 
   test "the notice of the server names the operator once it is filled in", context do
-    html = context.conn |> get(~p"/privacy") |> html_response(200)
-    assert html =~ ~s(id="notice-missing")
+    context.conn
+    |> visit(~p"/privacy")
+    |> assert_has(main() |> status(),
+      text: "The operator of this server has not finished this notice yet."
+    )
+    |> refute_has(main() |> region("Your account"))
 
     fill_in!(context)
 
-    html = context.conn |> get(~p"/privacy") |> html_response(200)
-    assert html =~ "Example Hosting"
-    assert html =~ "operator@example.org"
-    refute html =~ ~s(id="notice-missing")
+    context.conn
+    |> visit(~p"/privacy")
+    |> assert_has(main(),
+      text: "This server of Rescord is run by Example Hosting"
+    )
+    |> assert_has(main() |> region("Erasing your account"), text: "Write to operator@example.org")
+    |> refute_has(main() |> status())
   end
 
   describe "the terms of use (issue 52)" do
@@ -111,13 +129,15 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
 
     test "the sign-in page and the footer link the privacy notice, and no terms when none are set",
          context do
-      html = context.conn |> get(~p"/sign-in") |> html_response(200)
-      doc = LazyHTML.from_document(html)
+      session =
+        context.conn
+        |> visit(~p"/sign-in")
+        |> assert_has(main(), text: "How this server uses your email address: privacy notice")
+        |> refute_has(main() |> link("Terms of use"))
+        |> refute_has(footer() |> link("Terms"))
 
-      assert html =~ "How this server uses your email address"
-      assert doc |> LazyHTML.query(~s(main a[href="/privacy"])) |> Enum.count() == 1
-      assert doc |> LazyHTML.query(~s(footer a[href="/privacy"])) |> Enum.count() == 1
-      refute html =~ "Terms"
+      assert href(session, main() |> link("privacy notice")) == "/privacy"
+      assert href(session, footer() |> link("Privacy")) == "/privacy"
     end
 
     test "a root user sets the address, and the sign-in page and the footer link it", context do
@@ -126,12 +146,9 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
       assert {:ok, %{terms_url: ^terms}} =
                Privacy.save_instance_settings(%{terms_url: terms}, actor: context.root)
 
-      doc = context.conn |> get(~p"/sign-in") |> html_response(200) |> LazyHTML.from_document()
-
-      assert doc |> LazyHTML.query(~s(main a[href="#{terms}"])) |> LazyHTML.text() ==
-               "Terms of use"
-
-      assert doc |> LazyHTML.query(~s(footer a[href="#{terms}"])) |> LazyHTML.text() == "Terms"
+      session = visit(context.conn, ~p"/sign-in")
+      assert href(session, main() |> link("Terms of use")) == terms
+      assert href(session, footer() |> link("Terms")) == terms
 
       # A new start reads it from the database.
       Privacy.forget_terms_url()
@@ -140,7 +157,10 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
       assert {:ok, %{terms_url: nil}} =
                Privacy.save_instance_settings(%{terms_url: nil}, actor: context.root)
 
-      refute context.conn |> get(~p"/sign-in") |> html_response(200) =~ terms
+      context.conn
+      |> visit(~p"/sign-in")
+      |> refute_has(main() |> link("Terms of use"))
+      |> refute_has(footer() |> link("Terms"))
     end
 
     test "the address starts with https:// and has no space", context do
