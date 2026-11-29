@@ -779,7 +779,9 @@ maintainer decided that the size class and the coat are not among them:
 - departure kind.
 
 Later fixed lists are in their ADRs, such as the certainty of a diagnosis:
-suspected, confirmed or ruled out (`Rescord.Journal.Certainty`, ADR 0131).
+suspected, confirmed or ruled out (`Rescord.Journal.Certainty`, ADR 0131), the
+course of a prescription (`Rescord.Journal.Course`, ADR 0132) and the kind of
+an allergy (`Rescord.Journal.AllergyCategory`, ADR 0133).
 
 ### 7.4 The resources that a paper trail adds
 

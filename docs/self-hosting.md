@@ -410,6 +410,7 @@ The checks of each organisation:
 | `routines_behind` | each hour | The tasks of a routine run out before now (a note when they run out before the days ahead) |
 | `routine_after_prescription` | each day | A routine makes tasks after the last day of its prescription |
 | `dose_tasks` | each hour | A medication task that is due names a prescription or a journal entry that is gone (a note for one more than 12 hours late) |
+| `open_courses` | each day | A prescription that is a short course, or does not say, has no last day, began more than 30 days ago, and its resident is in care (ADR 0132) |
 | `ruby_replies` | each hour | A reply of Ruby has written nothing for 2 hours, or a message has had no reply for 2 hours |
 | `ruby_retention` | each day | A conversation is kept after the days of the settings of the assistant |
 | `departed_in_care` | each day | A resident who left still has a placement, a routine or a task that is due, or was accepted by another refuge 7 days ago and has no departure here |
@@ -419,8 +420,8 @@ The checks of each organisation:
 | `file_keys` | each day | A record names a file under the key of another organisation |
 | `version_ids` | each day | A note: a version of the history of the last day has no ids of its work (ADR 0101) |
 
-The first three and `departed_in_care` also show on the first page of the
-organisation, in the part "Care to put right", to the people who can put
+The first three, `open_courses` and `departed_in_care` also show on the
+first page of the organisation, in the part "Care to put right", to the people who can put
 them right. The job of the assistant ends a reply of Ruby that stopped, and
 deletes an old conversation, each hour, so the two checks of the
 assistant find a fault only when that job stopped or fails.

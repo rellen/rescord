@@ -58,7 +58,8 @@ culture ruled out was a resolved case, and the conditions by week
 
 ## Consequences
 
-- Issue 11 §11 reads "an outcome other than resolved or ruled out".
+- Issue 11 §11 left out "an outcome other than resolved": this ADR adds
+  ruled out.
 - A ruled-out case stays as history, with the entry that ruled it out.
 - A diagnosis written later with an earlier time does not change the
   certainty of the condition: the newest diagnosis by its time decides.

@@ -68,7 +68,12 @@ defmodule RescordWeb.JournalLive do
              [:resolve, :reopen, :revise, :remove],
              &{&1, Journal.role_can_episode?(socket.assigns.role, &1)}
            ),
-         today: Accounts.today(socket.assigns.organisation)
+         today: Accounts.today(socket.assigns.organisation),
+         allergies:
+           case Journal.allergies_of(resident.id, options) do
+             {:ok, allergies} -> allergies
+             {:error, _error} -> []
+           end
        )
        |> allow_files()
        |> assign_episodes()
@@ -235,7 +240,13 @@ defmodule RescordWeb.JournalLive do
       measure_kind: measure_kind,
       units: RescordWeb.MeasurementUnits.options(units, measure_kind),
       unit_needed?: RescordWeb.MeasurementUnits.needed?(units, measure_kind),
-      joins: joins(socket, kind, fields["condition_id"])
+      joins: joins(socket, kind, fields["condition_id"]),
+      # A word of an allergy in the medication (ADR 0133): a warning only.
+      allergy_warnings:
+        if(kind == :prescription,
+          do: Journal.allergy_warnings(socket.assigns.allergies, fields["medication"]),
+          else: []
+        )
     )
   end
 
@@ -476,6 +487,7 @@ defmodule RescordWeb.JournalLive do
           route: "route",
           starts_on: "starts_on",
           ends_on: "ends_on",
+          course: "course",
           prescription_id: "prescription_id",
           amount: "amount",
           episode_id: "episode_id",
@@ -565,6 +577,8 @@ defmodule RescordWeb.JournalLive do
         joins={@joins}
         resident={@resident}
         open?={@open_form?}
+        allergies={@allergies}
+        allergy_warnings={@allergy_warnings}
       />
 
       <p :if={@entry} id="one-entry">

@@ -24,7 +24,8 @@ defmodule Rescord.Journal.Changes.WriteDetail do
     measurement: {Journal.Measurement, [:measure_kind_id, :value, :unit_id]},
     procedure: {Journal.Procedure, [:procedure_kind_id]},
     vaccination: {Journal.Vaccination, [:vaccine]},
-    prescription: {Journal.Prescription, [:medication, :dose, :route, :starts_on, :ends_on]},
+    prescription:
+      {Journal.Prescription, [:medication, :dose, :route, :starts_on, :ends_on, :course]},
     dose: {Journal.Dose, [:prescription_id, :amount]}
   }
 

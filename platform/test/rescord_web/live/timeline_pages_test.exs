@@ -211,7 +211,8 @@ defmodule RescordWeb.TimelinePagesTest do
                  :absence,
                  :placement,
                  :group_member,
-                 :episode
+                 :episode,
+                 :allergy
                ])
     end
   end

@@ -59,6 +59,14 @@ defmodule Rescord.Journal do
       define :remove_episode, action: :remove
     end
 
+    # An allergy or a reaction of a resident (ADR 0133).
+    resource Rescord.Journal.Allergy do
+      define :record_allergy, action: :record
+      define :revise_allergy, action: :revise
+      define :remove_allergy, action: :remove
+      define :allergy, action: :read, get_by: [:id], not_found_error?: false
+    end
+
     resource Rescord.Journal.Diagnosis
     resource Rescord.Journal.Measurement
     resource Rescord.Journal.Procedure
@@ -196,7 +204,17 @@ defmodule Rescord.Journal do
 
   # The order of two events at one instant: the name of a new resident is
   # before its arrival.
-  @order [:name, :arrival, :placement, :group_member, :absence, :departure, :entry, :episode]
+  @order [
+    :name,
+    :arrival,
+    :placement,
+    :group_member,
+    :absence,
+    :departure,
+    :entry,
+    :episode,
+    :allergy
+  ]
 
   @doc """
   The timeline of a resident (`docs/domain.md`, section 5.6, and ADR 0035):
@@ -213,7 +231,12 @@ defmodule Rescord.Journal do
   resident was resolved or was opened again (ADR 0083), or that a later
   diagnosis confirmed a suspected one or ruled it out (ADR 0131): its kind
   is `:resolved`, `:reopened`, `:confirmed` or `:ruled_out`, and it has the
-  name of the condition in `condition`. The start of a condition is its diagnosis, which is an entry.
+  name of the condition in `condition`. The start of a condition is its
+  diagnosis, which is an entry.
+
+  An event with the subject `:allergy` says that an allergy or a reaction
+  was recorded, or was ruled out (ADR 0133): its kind is `:recorded` or
+  `:ruled_out`, and it has the substance in `substance`.
   """
   def timeline(resident_id, opts \\ []) do
     with {:ok, entries} <- entries(resident_id, opts) do
@@ -230,7 +253,8 @@ defmodule Rescord.Journal do
 
       changes =
         Rescord.Residents.changes(resident_id, opts) ++
-          Rescord.Locations.changes(resident_id, opts) ++ episode_changes(resident_id, opts)
+          Rescord.Locations.changes(resident_id, opts) ++
+          episode_changes(resident_id, opts) ++ allergy_changes(resident_id, opts)
 
       {:ok,
        Enum.sort_by(
@@ -272,6 +296,48 @@ defmodule Rescord.Journal do
     else
       _no_resident -> []
     end
+  end
+
+  # When each allergy of a resident was recorded and was ruled out, from
+  # its versions (ADR 0133). The resident and its allergies decide, as the
+  # actor reads them: an allergy that was removed as a mistake says nothing.
+  defp allergy_changes(resident_id, opts) do
+    with {:ok, %{id: ^resident_id}} <- Rescord.Residents.resident(resident_id, opts),
+         {:ok, allergies} <- allergies_of(resident_id, opts) do
+      ids = Enum.map(allergies, & &1.id)
+
+      Rescord.Journal.Allergy
+      |> AshPaperTrail.Resource.Info.version_resource()
+      |> Ash.Query.filter(resident_id == ^resident_id and id in ^ids)
+      |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+      |> Enum.group_by(& &1.id)
+      |> Enum.flat_map(fn {_id, versions} ->
+        [first | _rest] = versions = Enum.sort_by(versions, & &1.valid_at.lower, DateTime)
+
+        ruled_out =
+          versions
+          |> Enum.chunk_every(2, 1, :discard)
+          |> Enum.filter(fn [before, version] ->
+            before.certainty != :ruled_out and version.certainty == :ruled_out
+          end)
+          |> Enum.map(fn [_before, version] -> allergy_change(:ruled_out, version) end)
+
+        [allergy_change(:recorded, first) | ruled_out]
+      end)
+    else
+      _no_resident -> []
+    end
+  end
+
+  defp allergy_change(kind, version) do
+    %{
+      subject: :allergy,
+      kind: kind,
+      at: version.valid_at.lower,
+      record: version,
+      user_id: Map.get(version, :user_id),
+      substance: version.substance
+    }
   end
 
   # A version from before the certainty of a condition (ADR 0131) has none:
@@ -529,9 +595,9 @@ defmodule Rescord.Journal do
 
   Returns a list of maps with `id` (of the prescription), `entry_id`,
   `resident_id`, `resident` (the name), `medication`, `dose`, `route`,
-  `starts_on`, `ends_on` and `given`, the instants of the doses given in
-  those days; in the order of the names of the residents and the
-  medications. The reads are as the actor of `opts`, and `:resident` of
+  `starts_on`, `ends_on`, `course` (ADR 0132) and `given`, the instants of
+  the doses given in those days; in the order of the names of the
+  residents and the medications. The reads are as the actor of `opts`, and `:resident` of
   `opts` reads only the courses of one resident (ADR 0128).
   """
   @spec courses(Date.t(), Date.t(), keyword) :: {:ok, [map]} | {:error, term}
@@ -589,7 +655,8 @@ defmodule Rescord.Journal do
         dose: prescription.dose,
         route: prescription.route,
         starts_on: starts_on,
-        ends_on: prescription.ends_on
+        ends_on: prescription.ends_on,
+        course: prescription.course
       }
     end
     |> Enum.sort_by(&{String.downcase(&1.resident || ""), String.downcase(&1.medication), &1.id})
@@ -623,6 +690,15 @@ defmodule Rescord.Journal do
   def role_can_episode?(role, action)
       when action in [:resolve, :reopen, :revise, :remove],
       do: Rescord.Accounts.granted?(role, Episode, action)
+
+  @doc """
+  Whether a role can run an action of an allergy of a resident at all
+  (ADR 0133): `:record`, `:revise` or `:remove`. A page asks this to decide
+  what to show. The policy decides when the action runs.
+  """
+  @spec role_can_allergy?(atom | nil, atom) :: boolean
+  def role_can_allergy?(role, action) when action in [:record, :revise, :remove],
+    do: Rescord.Accounts.granted?(role, Rescord.Journal.Allergy, action)
 
   @doc "Whether a role can start the condition of a diagnosis that has none."
   @spec role_can_track?(atom | nil) :: boolean
@@ -1068,4 +1144,127 @@ defmodule Rescord.Journal do
       :none -> false
     end
   end
+
+  @doc """
+  The allergies and the reactions of a resident (ADR 0133): the ones that
+  are not ruled out first, severe first, then by substance; the ruled-out
+  ones after, as history.
+  """
+  @spec allergies_of(Ecto.UUID.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def allergies_of(resident_id, opts \\ []) do
+    Rescord.Journal.Allergy
+    |> Ash.Query.filter(resident_id == ^resident_id)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, allergies} -> {:ok, Enum.sort_by(allergies, &allergy_order/1)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp allergy_order(allergy),
+    do:
+      {allergy.certainty == :ruled_out, not allergy.severe, String.downcase(allergy.substance),
+       allergy.id}
+
+  @doc """
+  The allergies of `allergies` that a medication may be about (ADR 0133):
+  each one, not ruled out, with a word of its substance in `text`, the
+  name or the words of a medication. The match ignores case and takes whole
+  words of at least four letters, so "Chicken" is no match for "chickenpox"
+  and "Penicillin" is one for "penicillin G".
+
+  It compares words alone. A page that shows a warning says so, and that no
+  warning does not mean the medication is safe. A page shows every allergy
+  as well.
+
+      iex> allergy = %{substance: "Amoxicillin", certainty: :confirmed}
+      iex> Rescord.Journal.allergy_warnings([allergy], "Amoxicillin 50 mg")
+      [%{substance: "Amoxicillin", certainty: :confirmed}]
+      iex> Rescord.Journal.allergy_warnings([allergy], "Amoxicillinum")
+      []
+  """
+  @spec allergy_warnings([map], String.t() | nil) :: [map]
+  def allergy_warnings(allergies, text) when is_binary(text) do
+    words = MapSet.new(allergy_words(text))
+
+    Enum.filter(allergies, fn allergy ->
+      allergy.certainty != :ruled_out and
+        Enum.any?(allergy_words(allergy.substance), &MapSet.member?(words, &1))
+    end)
+  end
+
+  def allergy_warnings(_allergies, _no_text), do: []
+
+  # The words of a text, in small letters, of four letters or more.
+  defp allergy_words(text) do
+    ~r/[\p{L}\p{N}]+/u
+    |> Regex.scan(String.downcase(text))
+    |> List.flatten()
+    |> Enum.filter(&(String.length(&1) >= 4))
+  end
+
+  @doc """
+  The allergies that bear on each prescription of a resident with an
+  allergy (ADR 0133), for a page of tasks: a map from the id of a
+  prescription to `%{resident: name, allergies: list, warnings: list}`.
+  `allergies` holds the ones of its resident that are not ruled out,
+  severe first, and `warnings` the ones that the medication may be about
+  (`allergy_warnings/2`). A prescription of a resident with no allergy is
+  not in the map. The reads are as the actor of `opts`.
+  """
+  @spec medication_allergies(keyword) :: {:ok, %{Ecto.UUID.t() => map}} | {:error, term}
+  def medication_allergies(opts \\ []) do
+    with {:ok, allergies} <-
+           Rescord.Journal.Allergy
+           |> Ash.Query.filter(certainty != :ruled_out)
+           |> Ash.Query.load(resident: [:name])
+           |> Ash.read(opts),
+         by_resident = Enum.group_by(allergies, & &1.resident_id),
+         resident_ids = Map.keys(by_resident),
+         {:ok, prescriptions} <-
+           Rescord.Journal.Prescription
+           |> Ash.Query.filter(entry.resident_id in ^resident_ids)
+           |> Ash.Query.load(:entry)
+           |> Ash.read(opts) do
+      {:ok,
+       for %{entry: %{resident_id: resident_id}} = prescription <- prescriptions,
+           [first | _] = list <- [
+             by_resident |> Map.get(resident_id, []) |> Enum.sort_by(&allergy_order/1)
+           ],
+           into: %{} do
+         {prescription.id,
+          %{
+            resident: first.resident && first.resident.name && to_string(first.resident.name),
+            allergies: list,
+            warnings: allergy_warnings(list, prescription.medication)
+          }}
+       end}
+    end
+  end
+
+  @doc """
+  The prescriptions with `ids`, each with its entry and the name of its
+  resident, as the actor of `opts` reads them: the rows of the care check
+  of the courses with no last day (ADR 0132).
+  """
+  @spec prescriptions_with_ids([Ecto.UUID.t()], keyword) :: [map]
+  def prescriptions_with_ids(ids, opts) do
+    Rescord.Journal.Prescription
+    |> Ash.Query.filter(id in ^ids)
+    |> Ash.Query.load(entry: [resident: [:name]])
+    |> Ash.Query.sort(id: :asc)
+    |> Ash.read!(opts)
+    |> Enum.filter(&(&1.entry && &1.entry.resident))
+  end
+
+  @doc """
+  Whether a role can correct each entry, and not only the ones of its own
+  author: the power `:correct_journal`. The care check of the courses with
+  no last day (ADR 0132) shows its rows to such a role.
+  """
+  @spec role_can_correct_each?(term) :: boolean
+  def role_can_correct_each?(:root), do: true
+
+  def role_can_correct_each?(role),
+    do: Rescord.Accounts.Grants.scope(role, JournalEntry, :correct) == {:ok, :all}
 end

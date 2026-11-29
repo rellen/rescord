@@ -112,6 +112,7 @@ defmodule RescordWeb.AttentionComponents do
   defp care_state(:routine_after_prescription), do: "Its prescription has ended"
   defp care_state(:dose_task_blocked), do: "Its prescription is gone"
   defp care_state(:departed_in_care), do: "Left, and still in care"
+  defp care_state(:open_course), do: "Its course has no last day"
 
   defp care_hint(:routine_behind),
     do: "Some times of this routine have no task. Save the routine again, and look at the tasks."
@@ -122,6 +123,9 @@ defmodule RescordWeb.AttentionComponents do
   defp care_hint(:dose_task_blocked),
     do:
       "Done is refused, since the task has no prescription now. Skip it, and look at its routine."
+
+  defp care_hint(:open_course),
+    do: "Correct the entry of the prescription: give the last day, or mark the course long-term."
 
   defp care_hint(:departed_in_care),
     do:
@@ -168,6 +172,20 @@ defmodule RescordWeb.AttentionComponents do
     <li id={"attention-departed-in-care-#{@row.record.id}"}>
       <.link navigate={~p"/o/#{@organisation.short_name}/residents/#{@row.record.id}"}>
         {@row.record.name}
+      </.link>
+      <.state kind="alert">{care_state(@row.kind)}</.state>
+      <small>{care_hint(@row.kind)}</small>
+    </li>
+    """
+  end
+
+  defp row(%{row: %{kind: :open_course}} = assigns) do
+    ~H"""
+    <li id={"attention-open-course-#{@row.record.id}"}>
+      <.link navigate={
+        ~p"/o/#{@organisation.short_name}/residents/#{@row.record.entry.resident_id}/journal?entry=#{@row.record.entry_id}"
+      }>
+        {@row.record.entry.resident.name}: {@row.record.medication}
       </.link>
       <.state kind="alert">{care_state(@row.kind)}</.state>
       <small>{care_hint(@row.kind)}</small>

@@ -18,8 +18,8 @@ defmodule Rescord.Attention do
     * `Rescord.Transfers.attention/3` - the transfers and the partner
       requests that wait for an answer;
     * `Rescord.Health.attention/2` - the routines whose tasks run out or
-      outlive their prescription, and the medication tasks that cannot be
-      done (ADR 0114);
+      outlive their prescription, the medication tasks that cannot be done
+      (ADR 0114), and the courses with no last day (ADR 0132);
     * `Rescord.Privacy.attention/2` - the requests to erase data that wait
       (ADR 0105).
 

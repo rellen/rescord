@@ -135,6 +135,10 @@ defmodule RescordWeb.JournalWords do
   def certainty(:confirmed), do: "Confirmed"
   def certainty(:ruled_out), do: "Ruled out"
 
+  @doc "Whether a prescription is a short course or long-term (ADR 0132), in words."
+  def course(:short), do: "Short course"
+  def course(:long_term), do: "Long-term"
+
   # After the condition of a diagnosis: a confirmed one needs no word.
   defp certainty_after(:suspected), do: ", suspected"
   defp certainty_after(:ruled_out), do: ", ruled out"
@@ -157,7 +161,8 @@ defmodule RescordWeb.JournalWords do
       prescription.medication,
       prescription.dose,
       prescription.route && route(prescription.route),
-      days(prescription.starts_on, prescription.ends_on)
+      days(prescription.starts_on, prescription.ends_on),
+      Map.get(prescription, :course) && String.downcase(course(prescription.course))
     ]
     |> Strings.join_present(", ")
   end

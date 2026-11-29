@@ -56,6 +56,7 @@ defmodule Rescord.Journal.JournalEntry do
       argument :route, Journal.Route
       argument :starts_on, :date
       argument :ends_on, :date
+      argument :course, Journal.Course
       argument :prescription_id, :uuid
       argument :amount, :string
       argument :onset_on, :date
@@ -94,6 +95,7 @@ defmodule Rescord.Journal.JournalEntry do
       argument :route, Journal.Route
       argument :starts_on, :date
       argument :ends_on, :date
+      argument :course, Journal.Course
       argument :prescription_id, :uuid
       argument :amount, :string
 

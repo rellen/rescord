@@ -105,15 +105,16 @@ defmodule Rescord.Health do
   What the checks of the care find in an organisation now, for its first
   page (ADR 0065): the routines whose tasks run out, the routines that
   outlive their prescription, the medication tasks that cannot be done,
-  and the residents who left and are still in care.
-  It runs those checks now, read-only, so a row goes as soon as a person
+  the residents who left and are still in care, and the courses of
+  medication with no last day (ADR 0132). It runs those checks now, read-only, so a row goes as soon as a person
   puts it right, and then reads each record as the actor: the policies
   decide what the person sees.
 
   A routine row is there for a role that can revise a routine, and a task
   row for a role that can skip a task, and a resident row for a role that
-  can record a departure. The option `:limit` caps the rows,
-  and the total counts each one.
+  can record a departure, and a course row for a role that can correct
+  each entry. The option `:limit` caps the rows, and the total counts each
+  one.
   """
   @spec attention(atom | nil, keyword) :: {:ok, %{rows: [map], total: non_neg_integer}}
   def attention(role, opts) do
@@ -128,7 +129,8 @@ defmodule Rescord.Health do
        Rescord.Tasks.role_can_routine?(role, :revise)},
       {:dose_task_blocked, Checks.DoseTasks, Rescord.Tasks.role_can?(role, :skip)},
       {:departed_in_care, Checks.DepartedInCare,
-       Rescord.Residents.role_can?(role, :departure, :record)}
+       Rescord.Residents.role_can?(role, :departure, :record)},
+      {:open_course, Checks.OpenCourses, Rescord.Journal.role_can_correct_each?(role)}
     ]
 
     found =
@@ -154,6 +156,8 @@ defmodule Rescord.Health do
       Rescord.Residents.residents!(
         [query: [filter: [id: [in: ids]], load: [:name], sort: [id: :asc]]] ++ opts
       )
+
+  defp records(:open_course, ids, opts), do: Rescord.Journal.prescriptions_with_ids(ids, opts)
 
   defp records(:dose_task_blocked, ids, opts),
     do: Rescord.Tasks.tasks!([query: [filter: [id: [in: ids]], sort: [due_at: :asc]]] ++ opts)

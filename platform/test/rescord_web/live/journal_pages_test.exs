@@ -525,4 +525,54 @@ defmodule RescordWeb.JournalPagesTest do
       assert addendum.kind == :examination
     end
   end
+
+  describe "the course of a prescription (ADR 0132)" do
+    test "a new prescription says whether it is a short course or long-term", context do
+      context.conn
+      |> open(context.path <> "?new=prescription")
+      |> within(new_entry(), fn form ->
+        form
+        |> fill_in("Medication", with: "Thyroxine")
+        |> select("Course", option: "Long-term")
+      end)
+      |> write()
+      |> assert_has(card(~r/^Prescription\b/), text: "long-term")
+
+      assert [%{prescription: %{course: :long_term}}] =
+               Enum.map(
+                 entries(context),
+                 &elem(Journal.entry_with_facts(&1.id, context.options), 1)
+               )
+    end
+
+    test "a correction gives the last day, or marks the course long-term", context do
+      entry =
+        Journal.write_entry!(
+          %{
+            resident_id: context.biscuit.id,
+            kind: :prescription,
+            medication: "Amoxicillin",
+            starts_on: Date.add(Date.utc_today(), -40)
+          },
+          context.options
+        )
+
+      last = Date.add(Date.utc_today(), -30)
+
+      context.conn
+      |> open(context.path)
+      |> within(card(~r/^Prescription\b/) |> details("Correct this entry"), fn form ->
+        form
+        |> select("Course", option: "Short course")
+        |> fill_in("Last day", with: Date.to_iso8601(last))
+        |> click_button("Save the correction")
+      end)
+      |> unwrap(&render_async/1)
+      |> assert_has(card(~r/^Prescription\b/), text: "short course")
+
+      {:ok, %{prescription: prescription}} = Journal.entry_with_facts(entry.id, context.options)
+      assert prescription.course == :short
+      assert prescription.ends_on == last
+    end
+  end
 end

@@ -17,6 +17,7 @@ defmodule Rescord.Journal.Grants do
   import Ash.Expr, only: [expr: 1, actor: 1]
 
   alias Rescord.Journal.{
+    Allergy,
     Attachment,
     Diagnosis,
     Dose,
@@ -41,7 +42,9 @@ defmodule Rescord.Journal.Grants do
           # A file of an entry (ADR 0041).
           Attachment,
           # A condition of a resident (ADR 0083).
-          Episode
+          Episode,
+          # An allergy or a reaction of a resident (ADR 0133).
+          Allergy
         ],
         do: {resource, :read, :all}
   end
@@ -58,12 +61,16 @@ defmodule Rescord.Journal.Grants do
         {JournalEntry, :track, :all},
         {Episode, :resolve, :all},
         {Episode, :reopen, :all},
-        {Episode, :revise, :all}
+        {Episode, :revise, :all},
+        # The allergies of a resident (ADR 0133): a member records one.
+        {Allergy, :record, :all},
+        {Allergy, :revise, :all}
       ],
       correct_journal: [
         {JournalEntry, :correct, :all},
         {Attachment, :remove, :all},
-        {Episode, :remove, :all}
+        {Episode, :remove, :all},
+        {Allergy, :remove, :all}
       ]
     }
   end

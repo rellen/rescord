@@ -41,6 +41,8 @@ defmodule RescordWeb.TimelineComponents do
   defp shape(%{subject: :episode, kind: :reopened}), do: "arrow-uturn-left"
   defp shape(%{subject: :episode, kind: :ruled_out}), do: "no-symbol"
   defp shape(%{subject: :episode}), do: Icons.section(:conditions)
+  defp shape(%{subject: :allergy, kind: :ruled_out}), do: "no-symbol"
+  defp shape(%{subject: :allergy}), do: "exclamation-triangle"
   defp shape(%{subject: :group_member}), do: Icons.section(:groups)
   defp shape(_event), do: nil
 

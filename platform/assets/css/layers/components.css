@@ -3679,3 +3679,42 @@ p[data-sent-unsure-line] {
   background: var(--alert-surface);
   color: var(--text);
 }
+
+/* The allergies of a resident where a person gives medication (ADR 0133):
+   a framed note, so that nobody misses it. */
+aside[data-allergies] {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-inline-start: 0.25rem solid var(--alert);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+aside[data-allergies] > :first-child {
+  margin-block-start: 0;
+}
+
+aside[data-allergies] ul {
+  margin-block-end: 0;
+  padding-inline-start: 1.25rem;
+}
+
+/* The warning that a medication may be about an allergy on record. */
+div[data-allergy-warning] {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--alert-surface);
+  border: 1px solid var(--alert);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius);
+}
+
+div[data-allergy-warning] > p {
+  margin: 0;
+}
+
+:is(td, th) > small[data-allergy-warning] {
+  color: var(--text);
+  font-weight: 600;
+}

@@ -259,6 +259,77 @@ defmodule Rescord.HealthCareTest do
     end
   end
 
+  describe "C30: courses of medication with no last day (ADR 0132)" do
+    test "a short or unsaid course with no last day that began 31 days ago is a fault",
+         context do
+      long_ago = Date.add(context.today, -31)
+      short = prescription!(context, %{course: :short, starts_on: long_ago})
+      unsaid = prescription!(context, %{starts_on: long_ago})
+
+      # A long-term course, a course with a last day, and a new one are right.
+      prescription!(context, %{course: :long_term, starts_on: long_ago})
+
+      prescription!(context, %{
+        course: :short,
+        starts_on: long_ago,
+        ends_on: Date.add(context.today, -20)
+      })
+
+      prescription!(context, %{course: :short, starts_on: Date.add(context.today, -29)})
+
+      assert %{level: :fail, count: 2, ids: ids} = check(Checks.OpenCourses, context)
+      assert Enum.sort(ids) == Enum.sort([short.id, unsaid.id])
+    end
+
+    test "a course with no first day began on the day of its entry", context do
+      prescription!(context, %{happened_at: DateTime.add(DateTime.utc_now(), -40, :day)})
+      prescription!(context, %{happened_at: DateTime.add(DateTime.utc_now(), -2, :day)})
+
+      assert %{level: :fail, count: 1} = check(Checks.OpenCourses, context)
+    end
+
+    test "the course of a resident who left is not checked", context do
+      prescription!(context, %{starts_on: Date.add(context.today, -40)})
+
+      {:ok, _} =
+        Rescord.Residents.record_departure(
+          %{resident_id: context.biscuit.id, kind: :release, departed_on: context.today},
+          context.options
+        )
+
+      assert %{level: :ok} = check(Checks.OpenCourses, context)
+    end
+
+    test "the first page shows it to a role that can correct each entry, and a correction ends it",
+         context do
+      prescription = prescription!(context, %{starts_on: Date.add(context.today, -40)})
+
+      {:ok, _, admin_member} =
+        Accounts.organisation_for(context.administrator, context.organisation.short_name)
+
+      role = Accounts.role_in(context.administrator, admin_member)
+
+      assert {:ok, %{rows: [%{kind: :open_course, record: record}], total: 1}} =
+               Health.attention(role, context.options)
+
+      assert record.id == prescription.id
+      assert record.entry.resident.name
+
+      {:ok, _, member} =
+        Accounts.organisation_for(context.member, context.organisation.short_name)
+
+      member_options = [actor: context.member, tenant: context.organisation]
+
+      assert {:ok, %{rows: [], total: 0}} =
+               Health.attention(Accounts.role_in(context.member, member), member_options)
+
+      {:ok, entry} = Journal.entry_with_facts(prescription.entry_id, context.options)
+      {:ok, _} = Journal.correct_entry(entry, %{course: :long_term}, context.options)
+
+      assert %{level: :ok} = check(Checks.OpenCourses, context)
+    end
+  end
+
   describe "C4 and C5: the assistant" do
     setup context do
       conversation =

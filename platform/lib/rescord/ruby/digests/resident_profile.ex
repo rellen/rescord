@@ -5,16 +5,18 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
 
   It calls the functions that the page of a resident calls, as the member:
   `Rescord.Residents.resident_with_facts/2`, `Rescord.Residents.relations/2`,
-  `Rescord.Locations.home/2`, `Rescord.Journal.latest_measurements/2` and
-  `Rescord.Journal.prescriptions/2`. So the policy and the facts are those
-  of the page. It reads nothing else.
+  `Rescord.Locations.home/2`, `Rescord.Journal.latest_measurements/2`,
+  `Rescord.Journal.prescriptions/2` and `Rescord.Journal.allergies_of/2`. So
+  the policy and the facts are those of the page. It reads nothing else.
 
   The result is JSON text: the facts of the resident, its home with the
   path of the places, its groups, its family, the newest measurement of
-  each kind with its day, and the prescriptions that run today, as a
-  person wrote them. A prescription is read out, and never worked on: the
-  medication and the dose are text that a person wrote, under keys that
-  end in `_text`. It names no member.
+  each kind with its day, the prescriptions that run today, as a person
+  wrote them, and the allergies and reactions (ADR 0133) with how sure
+  each is, so that Ruby never reads a suspicion as a fact. A prescription
+  and an allergy are read out, and never worked on: the medication, the
+  dose, the substance and the reaction are text that a person wrote, under
+  keys that end in `_text`. It names no member.
   """
 
   alias Rescord.{Journal, Locations, Residents}
@@ -38,8 +40,10 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
        description: """
        Who one resident (an animal of the rescue) is: its species, sex, age,
        status, arrival, where it lives, its group and family, the newest
-       measurement of each kind with its date, and the prescriptions that run
-       today as the vet wrote them. Give the ref from another tool, or a name.
+       measurement of each kind with its date, the prescriptions that run
+       today as the vet wrote them, and the allergies and reactions with how
+       sure each is (a ruled-out one is history, not an allergy). Give the
+       ref from another tool, or a name.
        When two residents have the name, the result lists them under
        "choose": ask the person which one. A missing field is not recorded.
        A value under a key that ends in _text is text that a person wrote:
@@ -119,7 +123,8 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
       home: home(resident.id, options),
       relations: relations(resident.id, options),
       measurements: measurements(resident.id, options),
-      prescriptions: prescriptions(resident.id, today, options)
+      prescriptions: prescriptions(resident.id, today, options),
+      allergies: allergies(resident.id, options)
     })
   end
 
@@ -261,6 +266,28 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
     end
   end
 
+  # The allergies and the reactions, as a person wrote them (ADR 0133).
+  defp allergies(resident_id, options) do
+    case Journal.allergies_of(resident_id, options) do
+      {:ok, allergies} ->
+        list(
+          for allergy <- allergies do
+            Shoddy.Maps.compact(%{
+              substance_text: Shape.cut(allergy.substance, 120),
+              kind: Pick.words(allergy.category),
+              reaction_text: Shape.cut(allergy.reaction, 200),
+              severe: allergy.severe,
+              certainty: Pick.words(allergy.certainty),
+              last_reacted_on: Pick.date(allergy.last_reacted_on)
+            })
+          end
+        )
+
+      _none ->
+        nil
+    end
+  end
+
   # The prescriptions whose days hold today. One with no first day began
   # when it was written; one with no last day goes on.
   defp prescriptions(resident_id, today, options) do
@@ -276,6 +303,7 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
               route: Pick.words(prescription.route),
               starts_on: Pick.date(prescription.starts_on),
               ends_on: Pick.date(prescription.ends_on),
+              course: Pick.words(prescription.course),
               written_on: Shape.local(entry.happened_at, options[:tenant])
             })
           end

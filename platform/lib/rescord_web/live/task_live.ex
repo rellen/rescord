@@ -15,8 +15,8 @@ defmodule RescordWeb.TaskLive do
 
   import RescordWeb.TaskComponents, only: [due: 3, for_words: 1, who: 3]
 
-  alias Rescord.{Accounts, Tasks}
-  alias RescordWeb.{ResidentWords, TaskWords}
+  alias Rescord.{Accounts, Journal, Tasks}
+  alias RescordWeb.{AllergyComponents, ResidentWords, TaskWords}
   alias RescordWeb.Widgets.Comments
 
   @impl true
@@ -58,10 +58,28 @@ defmodule RescordWeb.TaskLive do
   defp put_task(socket, task) do
     assign(socket,
       task: task,
+      allergies: allergies(socket, task),
       page_title: task.title,
       day: Accounts.local_date(socket.assigns.organisation, task.due_at),
       now: DateTime.utc_now()
     )
+  end
+
+  # The allergies of the resident of a medication task (ADR 0133), or nil.
+  defp allergies(_socket, %{prescription_id: nil}), do: nil
+
+  defp allergies(socket, task) do
+    case Journal.medication_allergies(options(socket)) do
+      {:ok, by_prescription} ->
+        Map.get(by_prescription, task.prescription_id, %{
+          resident: nil,
+          allergies: [],
+          warnings: []
+        })
+
+      {:error, _error} ->
+        nil
+    end
   end
 
   # Another person changed a task (ADR 0096). A task that went is gone from
@@ -117,6 +135,18 @@ defmodule RescordWeb.TaskLive do
         <dt :if={@task.skip_reason}>Why it was skipped</dt>
         <dd :if={@task.skip_reason}>{@task.skip_reason}</dd>
       </dl>
+
+      <AllergyComponents.allergy_warning
+        :if={@allergies}
+        id="task-allergy-warning"
+        warnings={@allergies.warnings}
+      />
+      <AllergyComponents.allergy_facts
+        :if={@allergies}
+        id="task-allergies"
+        allergies={@allergies.allergies}
+        name={@allergies.resident}
+      />
       <p>
         Take the task, or mark it as done, on the <.link navigate={
           ~p"/o/#{@organisation.short_name}/tasks?#{[day: Date.to_iso8601(@day)]}"

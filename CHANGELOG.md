@@ -254,6 +254,21 @@ release (ADR 0047).
     (issue 44, ADR 0131). Each diagnosis and each condition that is there
     becomes confirmed, which is what a diagnosis said until now. No count
     of the conditions changes.
+  - `20261129080618_add_the_course_of_a_prescription`, in each
+    organisation: adds whether a prescription is a short course or
+    long-term (issue 44, ADR 0132). It changes no row: each prescription
+    that is there does not say.
+  - `20261129083754_add_allergies`, in each organisation: adds the table
+    of the allergies and the reactions of the residents, which keeps each
+    version of its rows (issue 44, ADR 0133). It is empty after the
+    upgrade. It changes no row.
+- After the upgrade, the new sanity check `open_courses` runs each day
+  (ADR 0132). Its first run can list old prescriptions that have no last
+  day and began more than 30 days ago, on `/root/health` and in "Care to
+  put right" on the first page of the organisation.
+  A member with the power "Correct each journal entry, and remove a
+  condition" puts each one right: open the row, "Correct this entry",
+  and give the last day or choose "Long-term" under "Course".
 - After the upgrade, each warning, error and crash of the server is kept
   in the fault store, at `/root/faults` (ADR 0125). A root user who asked
   for the alerts of the sanity checks also gets an alert of a new fault.
@@ -445,6 +460,21 @@ release (ADR 0047).
 
 ### Added
 
+- A resident has allergies and reactions (issue 44, ADR 0133): what it
+  reacts to, the kind, the reaction, whether it is severe, how sure, and
+  the day of the last one, in a section of the page of the resident. Each
+  allergy that is not ruled out shows where a person gives medication: the
+  journal form of a prescription, a vaccination or a dose, the page and
+  the row of a medication task, and the dose calculator. A warning shows
+  when a word of an allergy is in the name of the medication; it says that
+  it compares words only. The timeline, the assistant, a transfer copy and
+  the export have the allergies.
+- A prescription says whether it is a short course or long-term, with no
+  planned last day (issue 44, ADR 0132). The journal, the medication
+  chart and a transfer copy say it, and a correction of a prescription
+  can give its last day. A new sanity check, `open_courses`, lists in
+  "Care to put right" each short or unsaid course with no last day that
+  began more than 30 days ago.
 - A diagnosis says how sure it is: suspected, confirmed or ruled out
   (issue 44, ADR 0131). A suspected condition says so on the page of the
   resident and in the journal, and its card has "Confirm" and "Rule out",

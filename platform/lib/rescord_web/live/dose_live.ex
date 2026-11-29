@@ -36,7 +36,7 @@ defmodule RescordWeb.DoseLive do
 
   alias Rescord.{Accounts, Dosage, Inventory, Journal, Residents}
   alias Rescord.Units.Quantity
-  alias RescordWeb.ToolWords
+  alias RescordWeb.{AllergyComponents, ToolWords}
 
   # The fields of the form, each with the key that `Rescord.Dosage.read/1`
   # knows it by.
@@ -76,6 +76,7 @@ defmodule RescordWeb.DoseLive do
          |> Enum.sort(),
        resident: nil,
        weights: [],
+       allergies: [],
        source: nil,
        items: items(socket),
        item: nil,
@@ -119,9 +120,10 @@ defmodule RescordWeb.DoseLive do
       socket
     else
       weights = if resident, do: weights(socket, resident), else: []
+      allergies = if resident, do: allergies(socket, resident), else: []
 
       socket
-      |> assign(resident: resident, weights: weights)
+      |> assign(resident: resident, weights: weights, allergies: allergies)
       |> without_weight_of_a_record()
       |> then(
         &assign_fields(
@@ -130,6 +132,14 @@ defmodule RescordWeb.DoseLive do
         )
       )
       |> use_the_one_weight()
+    end
+  end
+
+  # The allergies of the resident (ADR 0133), read as the member.
+  defp allergies(socket, resident) do
+    case Journal.allergies_of(resident.id, options(socket)) do
+      {:ok, allergies} -> allergies
+      {:error, _refused} -> []
     end
   end
 
@@ -397,6 +407,20 @@ defmodule RescordWeb.DoseLive do
         items={@items}
         item={@item}
         from_item?={@from_item?}
+      />
+
+      <%!-- Each allergy of the resident, and a warning when the item may be
+           about one (ADR 0133). --%>
+      <AllergyComponents.allergy_warning
+        :if={@resident}
+        id="dose-allergy-warning"
+        warnings={Journal.allergy_warnings(@allergies, @item && @item.name)}
+      />
+      <AllergyComponents.allergy_facts
+        :if={@resident}
+        id="dose-allergies"
+        allergies={@allergies}
+        name={@resident.name}
       />
 
       <.dose_result

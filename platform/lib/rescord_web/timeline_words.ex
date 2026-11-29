@@ -70,6 +70,20 @@ defmodule RescordWeb.TimelineWords do
   def event(%{subject: :episode, kind: :confirmed} = event, _names),
     do: "#{condition(event)} was confirmed: it was suspected before"
 
+  # An allergy or a reaction of the resident (ADR 0133).
+  def event(%{subject: :allergy, kind: :ruled_out} = event, _names),
+    do: "Allergy ruled out: #{event.substance}"
+
+  def event(%{subject: :allergy, record: %{certainty: certainty}} = event, _names) do
+    case certainty do
+      :confirmed ->
+        "Allergy recorded: #{event.substance}"
+
+      other ->
+        "Allergy recorded: #{event.substance}, #{String.downcase(JournalWords.certainty(other))}"
+    end
+  end
+
   def event(%{subject: :group_member, kind: kind, record: record}, names) do
     group = Map.get(names.groups, record.group_id, "a group that is not here now")
 
@@ -105,5 +119,15 @@ defmodule RescordWeb.TimelineWords do
 
   @doc "The subjects that have words, for the test that holds them."
   def subjects,
-    do: [:entry, :name, :arrival, :departure, :absence, :placement, :group_member, :episode]
+    do: [
+      :entry,
+      :name,
+      :arrival,
+      :departure,
+      :absence,
+      :placement,
+      :group_member,
+      :episode,
+      :allergy
+    ]
 end

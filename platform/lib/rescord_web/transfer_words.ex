@@ -154,7 +154,13 @@ defmodule RescordWeb.TransferWords do
   def facts(%{"kind" => "vaccination", "facts" => f}), do: "Vaccine: #{f["vaccine"]}"
 
   def facts(%{"kind" => "prescription", "facts" => f}) do
-    [f["medication"], f["dose"], value(f["route"]), days(f["starts_on"], f["ends_on"])]
+    [
+      f["medication"],
+      f["dose"],
+      value(f["route"]),
+      days(f["starts_on"], f["ends_on"]),
+      copy_course(f["course"])
+    ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join(", ")
   end
@@ -195,6 +201,42 @@ defmodule RescordWeb.TransferWords do
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" · ")
   end
+
+  @allergy_categories %{
+    "medication" => "medication",
+    "vaccine" => "vaccine",
+    "food" => "food",
+    "environment" => "surroundings",
+    "other" => "other"
+  }
+
+  @doc """
+  An allergy of a copy (ADR 0133) in one line, after its substance:
+  `food · Swollen face · suspected · last on 3 May 2026`.
+
+      iex> RescordWeb.TransferWords.allergy(%{"category" => "food", "certainty" => "ruled_out"})
+      "food · ruled out"
+  """
+  def allergy(%{} = allergy) do
+    [
+      Map.get(@allergy_categories, allergy["category"]),
+      allergy["reaction"],
+      case allergy["certainty"] do
+        "suspected" -> "suspected"
+        "ruled_out" -> "ruled out"
+        _confirmed -> nil
+      end,
+      date(allergy["last_reacted_on"]) && "last on #{date(allergy["last_reacted_on"])}"
+    ]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join(" · ")
+  end
+
+  # Whether a prescription of a copy is a short course or long-term
+  # (ADR 0132). A copy of an earlier server does not say.
+  defp copy_course("short"), do: "short course"
+  defp copy_course("long_term"), do: "long-term"
+  defp copy_course(_not_said), do: nil
 
   # The certainty of a diagnosis of a copy, after its condition. A copy of
   # an earlier server has none, and a confirmed one needs no word.

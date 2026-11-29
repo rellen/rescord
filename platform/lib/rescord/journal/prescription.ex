@@ -1,13 +1,14 @@
 defmodule Rescord.Journal.Prescription do
   @moduledoc """
   The medication that a journal entry of the kind `prescription` gives a
-  resident: what, how much and how often in words, the route, and the days.
+  resident: what, how much and how often in words, the route, the days, and
+  whether it is a short course or long-term (ADR 0132).
   A dose that a member gave can name its prescription.
   """
 
   use Rescord.Journal.Detail,
     table: "prescriptions",
-    accept: [:medication, :dose, :route, :starts_on, :ends_on]
+    accept: [:medication, :dose, :route, :starts_on, :ends_on, :course]
 
   attributes do
     attribute :medication, :string do
@@ -24,6 +25,12 @@ defmodule Rescord.Journal.Prescription do
 
     attribute :route, Rescord.Journal.Route do
       public? true
+    end
+
+    attribute :course, Rescord.Journal.Course do
+      public? true
+
+      description "A short course, or long-term with no planned last day. Empty when the entry did not say (ADR 0132)"
     end
 
     attribute :starts_on, :date do

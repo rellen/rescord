@@ -88,6 +88,11 @@ defmodule RescordWeb.TaskComponents do
 
   attr :drafts, :map, default: %{}, doc: "what the person typed and has not sent (issue 48)"
 
+  attr :allergies, :map,
+    default: %{},
+    doc:
+      "the allergies of each prescription, from `Rescord.Journal.medication_allergies/1` (ADR 0133)"
+
   @doc """
   The tasks of a day, as a collection of Cinder (ADR 0097): a search on the
   title, filters on the state, the kind and the person, and pages. Each row
@@ -155,6 +160,9 @@ defmodule RescordWeb.TaskComponents do
           <small :if={task.routine_id}>From a routine</small>
           <small :if={task.note}>{task.note}</small>
           <small :if={task.skip_reason}>Skipped: {task.skip_reason}</small>
+          <RescordWeb.AllergyComponents.task_allergies allergies={
+            task.prescription_id && @allergies[task.prescription_id]
+          } />
         </:col>
         <:col :let={task} field="due_at" label="Due">
           <span data-label="Due">{due(task, @organisation, earlier?(task, @organisation, @day))}</span>

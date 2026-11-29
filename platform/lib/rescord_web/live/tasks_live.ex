@@ -28,7 +28,7 @@ defmodule RescordWeb.TasksLive do
 
   import RescordWeb.TaskComponents
 
-  alias Rescord.{Accounts, Lists, Locations, Residents, Tasks}
+  alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Tasks}
   alias RescordWeb.TaskWords
 
   @impl true
@@ -39,12 +39,14 @@ defmodule RescordWeb.TasksLive do
     {:ok, groups} = Residents.groups_with_facts(options)
     {:ok, tree} = Locations.tree(options)
     {:ok, members} = Accounts.members([load: [:email]] ++ options)
+    {:ok, allergies} = Journal.medication_allergies(options)
 
     {:ok,
      socket
      |> LiveChanges.listen([Tasks], &read_again/1)
      |> assign(
        page_title: "Tasks",
+       allergies: allergies,
        problems: [],
        refused_form?: false,
        kinds: Enum.map(kinds, &{to_string(&1.label), &1.id}),
@@ -389,6 +391,7 @@ defmodule RescordWeb.TasksLive do
         now={@now}
         can_choose?={@can_choose?}
         drafts={@drafts}
+        allergies={@allergies}
       />
     </Layouts.app>
     """

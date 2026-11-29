@@ -96,9 +96,10 @@ defmodule RescordWeb.MedicationInsightsLive do
       |> Enum.reject(&(&1 in [nil, ""]))
 
     days =
-      case course.ends_on do
-        nil -> "from #{Locale.date(course.starts_on)}, with no last day"
-        ends_on -> "#{Locale.date(course.starts_on)} to #{Locale.date(ends_on)}"
+      case {course.ends_on, Map.get(course, :course)} do
+        {nil, :long_term} -> "long-term, from #{Locale.date(course.starts_on)}"
+        {nil, _short_or_not_said} -> "from #{Locale.date(course.starts_on)}, with no last day"
+        {ends_on, _course} -> "#{Locale.date(course.starts_on)} to #{Locale.date(ends_on)}"
       end
 
     given =

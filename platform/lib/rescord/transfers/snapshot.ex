@@ -18,6 +18,11 @@ defmodule Rescord.Transfers.Snapshot do
       for a chronic condition, its certainty (ADR 0131) and its note. The
       ones that are not over are first. A copy of an earlier version of
       Rescord has no such key;
+    * `"allergies"` - always (ADR 0133): each allergy and reaction of the
+      resident, with its substance, its kind, the reaction, the mark for a
+      severe one, its certainty and the day of the last reaction. The
+      ruled-out ones are last. A copy of an earlier version of Rescord has
+      no such key, and the page of the copy says that it does not say;
     * `"journal"` - with the part `:journal`: each other entry;
     * `"stay"` - with the part `:stay`: the arrival, the absence and the
       departure;
@@ -61,7 +66,8 @@ defmodule Rescord.Transfers.Snapshot do
   def build(resident_id, parts, opts) do
     with {:ok, %{} = resident} <- Residents.resident_with_facts(resident_id, opts),
          {:ok, entries} <- Journal.entries(resident_id, opts),
-         {:ok, episodes} <- Journal.episodes_of(resident_id, opts) do
+         {:ok, episodes} <- Journal.episodes_of(resident_id, opts),
+         {:ok, allergies} <- Journal.allergies_of(resident_id, opts) do
       {medical, other} = Enum.split_with(entries, &Journal.medical?(&1.kind))
       included = if :journal in parts, do: entries, else: medical
       {:ok, files_of} = Journal.attachments_of(Enum.map(included, & &1.id), opts)
@@ -75,6 +81,7 @@ defmodule Rescord.Transfers.Snapshot do
           "facts" => facts(resident),
           "medical" => Enum.map(medical, entry),
           "conditions" => Enum.map(episodes, &condition/1),
+          "allergies" => Enum.map(allergies, &allergy/1),
           "taken_at" => DateTime.to_iso8601(DateTime.utc_now())
         }
         |> put_part(:journal in parts, "journal", fn -> Enum.map(other, entry) end)
@@ -202,6 +209,17 @@ defmodule Rescord.Transfers.Snapshot do
     }
   end
 
+  defp allergy(allergy) do
+    %{
+      "substance" => allergy.substance,
+      "category" => text(allergy.category),
+      "reaction" => allergy.reaction,
+      "severe" => allergy.severe,
+      "certainty" => text(allergy.certainty),
+      "last_reacted_on" => date(allergy.last_reacted_on)
+    }
+  end
+
   defp entry_facts(%{measurement: %{} = m}) do
     %{
       "measure_kind" => label(m.measure_kind),
@@ -222,7 +240,8 @@ defmodule Rescord.Transfers.Snapshot do
       "dose" => p.dose,
       "route" => text(p.route),
       "starts_on" => date(p.starts_on),
-      "ends_on" => date(p.ends_on)
+      "ends_on" => date(p.ends_on),
+      "course" => p.course && text(p.course)
     }
   end
 
@@ -403,6 +422,7 @@ defmodule Rescord.Transfers.Snapshot do
         copy,
         &clean_list(&1, fn condition -> clean_condition(condition) end)
       )
+      |> maybe("allergies", copy, &clean_list(&1, fn allergy -> clean_allergy(allergy) end))
       |> maybe("journal", copy, &clean_list(&1, fn entry -> clean_entry(entry) end))
       |> maybe("stay", copy, &clean_stay/1)
       |> maybe(
@@ -443,6 +463,7 @@ defmodule Rescord.Transfers.Snapshot do
         dates: ~w(starts_on ends_on)
       )
       |> keep_certainty(entry["facts"])
+      |> keep_course(entry["facts"])
     )
     |> Map.put("files", clean_list(entry["files"], &clean_file/1))
   end
@@ -473,6 +494,31 @@ defmodule Rescord.Transfers.Snapshot do
     do: Map.put(cleaned, "certainty", certainty)
 
   defp keep_certainty(cleaned, _source), do: cleaned
+
+  # An allergy with no substance, or with a certainty that Rescord does not
+  # know, says nothing that a page can trust: it is dropped. A kind that
+  # Rescord does not know is "other".
+  @categories ~w(medication vaccine food environment other)
+
+  defp clean_allergy(%{"substance" => substance, "certainty" => certainty} = allergy)
+       when is_binary(substance) and substance != "" and certainty in @certainties do
+    allergy
+    |> pick(~w(substance reaction), dates: ~w(last_reacted_on))
+    |> Map.merge(%{
+      "category" =>
+        if(allergy["category"] in @categories, do: allergy["category"], else: "other"),
+      "severe" => allergy["severe"] == true,
+      "certainty" => certainty
+    })
+  end
+
+  defp clean_allergy(_other), do: nil
+
+  # Whether a prescription is a short course or long-term (ADR 0132).
+  defp keep_course(cleaned, %{"course" => course}) when course in ~w(short long_term),
+    do: Map.put(cleaned, "course", course)
+
+  defp keep_course(cleaned, _source), do: cleaned
 
   defp clean_file(%{"id" => id, "size" => size} = file) when is_integer(size) and size >= 0 do
     case Ecto.UUID.cast(id) do

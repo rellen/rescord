@@ -565,6 +565,8 @@ defmodule RescordWeb.TransferComponents do
       file_path={file_path(@transfer, @organisation)}
     />
 
+    <.copy_allergies allergies={@copy["allergies"]} />
+
     <section :if={is_list(@copy["conditions"])} aria-labelledby="copy-conditions">
       <h2 id="copy-conditions">Conditions</h2>
       <p :if={@copy["conditions"] == []}>The copy has no condition.</p>
@@ -641,6 +643,32 @@ defmodule RescordWeb.TransferComponents do
         <.fact term="Families" value={join(@copy["relations"]["families"])} />
         <.fact term="Groups" value={join(@copy["relations"]["groups"])} />
       </dl>
+    </section>
+    """
+  end
+
+  # The allergies of a copy (ADR 0133). A copy of an earlier version of
+  # Rescord has no such key: the page says that it does not say, which is
+  # not "none known".
+  attr :allergies, :any, required: true
+
+  defp copy_allergies(assigns) do
+    ~H"""
+    <section aria-labelledby="copy-allergies">
+      <h2 id="copy-allergies">Allergies and reactions</h2>
+      <p :if={not is_list(@allergies)}>
+        The copy does not say: it came from an earlier version of Rescord.
+      </p>
+      <p :if={@allergies == []}>None known.</p>
+      <ul :if={is_list(@allergies) and @allergies != []} data-allergies>
+        <li :for={allergy <- @allergies}>
+          <strong>{allergy["substance"]}</strong>
+          <.state :if={allergy["severe"] and allergy["certainty"] != "ruled_out"} kind="alert">
+            Severe
+          </.state>
+          <small>{TransferWords.allergy(allergy)}</small>
+        </li>
+      </ul>
     </section>
     """
   end

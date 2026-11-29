@@ -61,6 +61,7 @@ defmodule RescordWeb.ResidentLive do
          homes: homes(resident.id, options(socket)),
          measurements: measurements(resident.id, options(socket)),
          episodes: episodes(resident.id, options(socket)),
+         allergies: allergies(resident.id, options(socket)),
          profile_photo: profile_photo(resident.id, options(socket))
        )
        |> assign_choices()}
@@ -102,6 +103,12 @@ defmodule RescordWeb.ResidentLive do
   defp episodes(resident_id, options) do
     {:ok, episodes} = Journal.episodes_of(resident_id, options)
     episodes
+  end
+
+  # The allergies and the reactions of the resident (ADR 0133).
+  defp allergies(resident_id, options) do
+    {:ok, allergies} = Journal.allergies_of(resident_id, options)
+    allergies
   end
 
   # The measurements of each kind over time, for example the weight: the
@@ -285,10 +292,62 @@ defmodule RescordWeb.ResidentLive do
   end
 
   # Ignore an event that this page does not know.
+  # The allergies of the resident (ADR 0133). A change or a removal is of
+  # an allergy of this page: the page has them in hand.
+  def handle_event("record_allergy", %{"allergy" => fields}, socket) when is_map(fields) do
+    socket
+    |> options()
+    |> then(
+      &Journal.record_allergy(
+        Map.put(allergy_facts(fields), :resident_id, socket.assigns.resident.id),
+        &1
+      )
+    )
+    |> after_write(socket, :page, "The allergy is recorded.")
+  end
+
+  def handle_event("revise_allergy", %{"allergy_id" => id, "allergy" => fields}, socket)
+      when is_binary(id) and is_map(fields) do
+    case Enum.find(socket.assigns.allergies, &(&1.id == id)) do
+      nil ->
+        {:noreply, socket}
+
+      allergy ->
+        allergy
+        |> Journal.revise_allergy(allergy_facts(fields), options(socket))
+        |> after_write(socket, :page, "The allergy #{allergy.substance} is saved.")
+    end
+  end
+
+  def handle_event("remove_allergy", %{"id" => id}, socket) when is_binary(id) do
+    case Enum.find(socket.assigns.allergies, &(&1.id == id)) do
+      nil ->
+        {:noreply, socket}
+
+      allergy ->
+        allergy
+        |> Journal.remove_allergy(options(socket))
+        |> after_write(socket, :page, "The allergy #{allergy.substance} is removed.")
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
   def handle_info(_message, socket), do: {:noreply, socket}
+
+  # The facts of an allergy from its form. A category and a certainty that
+  # Rescord does not know are no value: the action refuses them.
+  defp allergy_facts(fields) do
+    %{
+      substance: non_blank(fields["substance"]),
+      category: non_blank(fields["category"]),
+      reaction: non_blank(fields["reaction"]),
+      severe: fields["severe"] == "true",
+      certainty: non_blank(fields["certainty"]) || "confirmed",
+      last_reacted_on: non_blank(fields["last_reacted_on"])
+    }
+  end
 
   # Opens the page again after a write, or shows what was wrong. A new page
   # reads the resident again, and its forms are empty: a form that stays on
@@ -406,6 +465,15 @@ defmodule RescordWeb.ResidentLive do
         departure_form={@departure_form}
         problems={@problems}
         problems_at={@problems_at}
+      />
+
+      <RescordWeb.AllergyComponents.resident_allergies
+        allergies={@allergies}
+        resident={@resident}
+        today={@today}
+        can_record?={Journal.role_can_allergy?(@role, :record)}
+        can_remove?={Journal.role_can_allergy?(@role, :remove)}
+        drafts={@drafts}
       />
 
       <RescordWeb.ConditionComponents.resident_conditions

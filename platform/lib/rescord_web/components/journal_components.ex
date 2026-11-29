@@ -26,6 +26,8 @@ defmodule RescordWeb.JournalComponents do
   attr :joins, :any, default: nil, doc: "the ongoing condition that a diagnosis joins, or nil"
   attr :resident, :any, default: nil
   attr :open?, :boolean, default: false
+  attr :allergies, :list, default: [], doc: "the allergies of the resident (ADR 0133)"
+  attr :allergy_warnings, :list, default: [], doc: "the ones that the medication may be about"
 
   def new_entry(assigns) do
     ~H"""
@@ -126,6 +128,12 @@ defmodule RescordWeb.JournalComponents do
           maxlength="120"
           required
         />
+        <%!-- Where a person gives medication, the allergies show (ADR 0133). --%>
+        <RescordWeb.AllergyComponents.allergy_facts
+          :if={@kind in [:prescription, :vaccination, :dose]}
+          id="entry-allergies"
+          allergies={@allergies}
+        />
         <.input
           :if={@kind == :prescription}
           field={@form[:medication]}
@@ -133,6 +141,11 @@ defmodule RescordWeb.JournalComponents do
           label="Medication"
           maxlength="120"
           required
+        />
+        <RescordWeb.AllergyComponents.allergy_warning
+          :if={@kind == :prescription}
+          id="entry-allergy-warning"
+          warnings={@allergy_warnings}
         />
         <.input
           :if={@kind == :prescription}
@@ -154,6 +167,16 @@ defmodule RescordWeb.JournalComponents do
           field={@form[:starts_on]}
           type="date"
           label="First day"
+        />
+        <.input
+          :if={@kind == :prescription}
+          field={@form[:course]}
+          type="select"
+          label="Course"
+          prompt="Choose"
+          options={course_options()}
+          required
+          hint="A short course ends on a day. A long-term one has no planned last day: give it one when it stops."
         />
         <.input :if={@kind == :prescription} field={@form[:ends_on]} type="date" label="Last day" />
         <.input
@@ -241,6 +264,39 @@ defmodule RescordWeb.JournalComponents do
             )
           }
           hint="Ruled out ends the condition of this diagnosis when it is the newest. Suspected or confirmed opens it again."
+        />
+        <.input
+          :if={@entry.prescription}
+          id={"correct-#{@entry.id}-course"}
+          name="entry[course]"
+          type="select"
+          label="Course"
+          prompt="Not said"
+          options={course_options()}
+          value={
+            Drafts.value(
+              @drafts,
+              "correct-#{@entry.id}",
+              ["entry", "course"],
+              @entry.prescription.course && Atom.to_string(@entry.prescription.course)
+            )
+          }
+        />
+        <.input
+          :if={@entry.prescription}
+          id={"correct-#{@entry.id}-ends-on"}
+          name="entry[ends_on]"
+          type="date"
+          label="Last day"
+          value={
+            Drafts.value(
+              @drafts,
+              "correct-#{@entry.id}",
+              ["entry", "ends_on"],
+              @entry.prescription.ends_on && Date.to_iso8601(@entry.prescription.ends_on)
+            )
+          }
+          hint="The day of the last dose. A long-term course gets one when it stops."
         />
         <.input
           :if={about?(@entry) and @conditions != []}
@@ -535,6 +591,11 @@ defmodule RescordWeb.JournalComponents do
       <.addendum_form :if={@can_write?} entry={@entry} drafts={@drafts} />
     </article>
     """
+  end
+
+  # Whether a prescription is a short course or long-term (ADR 0132).
+  defp course_options do
+    for course <- [:short, :long_term], do: {JournalWords.course(course), Atom.to_string(course)}
   end
 
   # How sure a diagnosis is (ADR 0131). "Ruled out" is a choice when the

@@ -181,6 +181,14 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
     }
   end
 
+  defp facts(%{subject: :allergy} = event, _names) do
+    %{
+      kind: "allergy #{Pick.words(event.kind)}",
+      substance_text: Shape.cut(event.substance, 120),
+      certainty: Pick.words(event.record.certainty)
+    }
+  end
+
   defp facts(%{subject: :placement, kind: kind, record: record}, names) do
     %{
       kind: "placement #{Pick.words(kind)}",
@@ -243,7 +251,8 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
       dose_text: Shape.cut(prescription.dose, 200),
       route: Pick.words(prescription.route),
       starts_on: Pick.date(prescription.starts_on),
-      ends_on: Pick.date(prescription.ends_on)
+      ends_on: Pick.date(prescription.ends_on),
+      course: Pick.words(prescription.course)
     }
   end
 
