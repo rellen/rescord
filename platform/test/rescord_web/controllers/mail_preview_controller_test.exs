@@ -5,6 +5,7 @@ defmodule RescordWeb.MailPreviewControllerTest do
   """
 
   use RescordWeb.ConnCase, async: true
+  use RescordWeb.Roles
 
   alias RescordWeb.MailPreviewController
 
@@ -17,13 +18,13 @@ defmodule RescordWeb.MailPreviewControllerTest do
   end
 
   test "the list names each email, with a link to each part", %{conn: conn} do
-    doc = conn |> call(:index, %{}) |> html_response(200) |> LazyHTML.from_document()
-    links = doc |> LazyHTML.query("main li a") |> LazyHTML.attribute("href")
+    html = conn |> call(:index, %{}) |> html_response(200)
+    assert text(html, main() |> heading(level: 1)) == "The emails of Rescord"
 
     for {name, email} <- Rescord.Mail.previews() do
-      assert LazyHTML.text(doc) =~ email.subject
-      assert "/dev/mail/#{name}/html" in links
-      assert "/dev/mail/#{name}/text" in links
+      line = main() |> item(~r/^#{Regex.escape(email.subject)}:/)
+      assert href(html, line |> link("the HTML part")) == "/dev/mail/#{name}/html"
+      assert href(html, line |> link("the text part")) == "/dev/mail/#{name}/text"
     end
   end
 
