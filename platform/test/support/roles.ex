@@ -402,7 +402,8 @@ defmodule RescordWeb.Roles do
 
   @doc """
   Asserts that the locator finds an element. Options: `text:` (words that
-  the element holds), `count:`, and `state:`, the kind of a state that the
+  the element holds), `exact: true` (its words are those and no more),
+  `count:`, and `state:`, the kind of a state that the
   element holds (`data-state`, ADR 0004), whose words `text:` then gives:
   `assert_has(item_row("Meadow hay"), state: "alert", text: "Order more")`.
   """
@@ -462,7 +463,15 @@ defmodule RescordWeb.Roles do
               __STACKTRACE__
   end
 
+  # An option that this module does not know would pass in silence.
+  @options [:text, :exact, :count, :state]
+
   defp matches(session, locator, opts) do
+    case Keyword.keys(opts) -- @options do
+      [] -> :ok
+      unknown -> raise ArgumentError, "unknown options #{Enum.join(unknown, ", ")}"
+    end
+
     found = all(document(session), locator)
 
     case Keyword.fetch(opts, :state) do
@@ -470,17 +479,22 @@ defmodule RescordWeb.Roles do
         Enum.filter(found, fn node ->
           node
           |> LazyHTML.query("[data-state=#{kind}]")
-          |> Enum.any?(&holds?(&1, opts[:text]))
+          |> Enum.any?(&holds?(&1, opts))
         end)
 
       :error ->
-        Enum.filter(found, &holds?(&1, opts[:text]))
+        Enum.filter(found, &holds?(&1, opts))
     end
   end
 
-  defp holds?(_node, nil), do: true
-  defp holds?(node, %Regex{} = text), do: visible_text(node) =~ text
-  defp holds?(node, text), do: String.contains?(visible_text(node), text)
+  defp holds?(node, opts) do
+    case {opts[:text], opts[:exact]} do
+      {nil, _exact} -> true
+      {%Regex{} = text, _exact} -> visible_text(node) =~ text
+      {text, true} -> visible_text(node) == text
+      {text, _exact} -> String.contains?(visible_text(node), text)
+    end
+  end
 
   defp found?(found, opts) do
     case Keyword.fetch(opts, :count) do
