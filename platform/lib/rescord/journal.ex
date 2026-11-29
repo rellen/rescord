@@ -1158,6 +1158,66 @@ defmodule Rescord.Journal do
   end
 
   @doc """
+  The health of one resident in four lists, for a record on paper and the
+  cage card (issue 44, part 5), read as the actor of `opts` on `:today` of
+  `opts`, which is today in the organisation unless given:
+
+    * `conditions` - the ongoing ones, each with its label, whether it is
+      suspected and whether it is chronic (ADR 0131);
+    * `medication` - the prescriptions that run today by the rule of
+      ADR 0122, each with its medication, its dose, its last day and its
+      course (ADR 0132);
+    * `allergies` - the ones that are not ruled out, severe first
+      (ADR 0133);
+    * `vaccinations` - the newest vaccination of each vaccine, with its day
+      and the day the next is due (ADR 0134). Two vaccines that differ
+      only in case or in the spaces at their ends are one.
+
+  An empty list is "none known": Rescord has no record of one.
+  """
+  @spec health_summary(Ecto.UUID.t(), keyword) :: {:ok, map} | {:error, term}
+  def health_summary(resident_id, opts) do
+    {today, opts} =
+      Keyword.pop_lazy(opts, :today, fn -> Rescord.Accounts.today(opts[:tenant]) end)
+
+    with {:ok, episodes} <- episodes_of(resident_id, opts),
+         {:ok, courses} <- courses(today, today, [resident: resident_id] ++ opts),
+         {:ok, allergies} <- allergies_of(resident_id, opts),
+         {:ok, entries} <-
+           JournalEntry
+           |> Ash.Query.filter(resident_id == ^resident_id and exists(vaccination, true))
+           |> Ash.Query.sort(happened_at: :desc, id: :asc)
+           |> Ash.Query.load(:vaccination)
+           |> Ash.read(opts) do
+      {:ok,
+       %{
+         on: today,
+         conditions:
+           for episode <- episodes, is_nil(episode.ended_on), episode.certainty != :ruled_out do
+             %{
+               label: to_string(episode.condition.label),
+               suspected: episode.certainty == :suspected,
+               chronic: episode.chronic
+             }
+           end,
+         medication: Enum.map(courses, &Map.take(&1, [:medication, :dose, :ends_on, :course])),
+         allergies: Enum.reject(allergies, &(&1.certainty == :ruled_out)),
+         vaccinations:
+           entries
+           |> Enum.uniq_by(&same_vaccine(&1.vaccination.vaccine))
+           |> Enum.map(fn entry ->
+             %{
+               vaccine: String.trim(entry.vaccination.vaccine),
+               on: Rescord.Accounts.local_date(opts[:tenant], entry.happened_at),
+               next_due_on: entry.vaccination.next_due_on
+             }
+           end)
+           |> Enum.sort_by(&String.downcase(&1.vaccine))
+       }}
+    end
+  end
+
+  @doc """
   The vaccines of the vaccinations of a resident, each once, by name: the
   choices of the form of a booster (ADR 0134). Two that differ only in
   case or in the spaces at their ends are one.

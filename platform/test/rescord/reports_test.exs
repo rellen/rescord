@@ -163,6 +163,69 @@ defmodule Rescord.ReportsTest do
       assert byte_size(with_photos) > byte_size(medical)
     end
 
+    test "the cage card stays one page with the fullest health summary", context do
+      id = context.residents.biscuit.id
+      options = context.options
+
+      for number <- 1..6 do
+        {:ok, condition} =
+          Rescord.Lists.add_local_value(:condition, "A long condition number #{number}",
+            actor: context.root,
+            tenant: context.organisation
+          )
+
+        Rescord.Journal.write_entry!(
+          %{
+            resident_id: id,
+            kind: :diagnosis,
+            condition_id: condition.id,
+            certainty: if(number == 1, do: :suspected, else: :confirmed)
+          },
+          options
+        )
+
+        Rescord.Journal.write_entry!(
+          %{
+            resident_id: id,
+            kind: :prescription,
+            medication: "A medication with a long name #{number}",
+            dose: "0.25 ml two times each day with food",
+            course: :long_term
+          },
+          options
+        )
+
+        Rescord.Journal.record_allergy!(
+          %{
+            resident_id: id,
+            substance: "A substance #{number}",
+            category: :medication,
+            reaction: "Swollen face within an hour, and hives on the belly",
+            severe: number == 1
+          },
+          options
+        )
+
+        Rescord.Journal.write_entry!(
+          %{
+            resident_id: id,
+            kind: :vaccination,
+            vaccine: "A vaccine #{number}",
+            next_due_on: Date.add(Accounts.today(context.organisation), 300)
+          },
+          options
+        )
+      end
+
+      for paper <- [:a4, :us_letter] do
+        assert {:ok, %Document{page_count: 1}} =
+                 Reports.cage_card(id, %{paper: paper}, options),
+               "the cage card on #{paper}"
+      end
+
+      assert {:ok, %Document{}} = Reports.resident_record(id, options)
+    end
+
     test "an administrator and a member whose role has no power make the reports", context do
       assert {:ok, %Document{}} = Reports.stock(context.admin)
 

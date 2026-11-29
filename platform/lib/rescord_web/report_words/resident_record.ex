@@ -15,6 +15,7 @@ defmodule RescordWeb.ReportWords.ResidentRecord do
       status: ResidentWords.status(resident.status),
       photo: facts.profile,
       about: about(resident, facts.today),
+      summary: summary(facts.summary),
       identifiers: identifiers(resident),
       stay: stay(resident, facts.homes),
       relations: relations(facts.relations),

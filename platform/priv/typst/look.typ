@@ -163,3 +163,26 @@
   baseline: 0.6mm,
   if done { align(center + horizon, text(size: 9pt, weight: "bold", "✓")) },
 )
+
+// The health summary of a resident (issue 44, part 5): the day it is of,
+// and its lists, each with its title and its lines, "None known." for an
+// empty one, and the words for the lines that are left out.
+#let summary(s, columns: 2) = {
+  text(size: 0.85em, fill: muted, s.on)
+  v(1mm)
+  grid(
+    columns: (1fr,) * columns,
+    column-gutter: 6mm,
+    row-gutter: 3mm,
+    ..s.lists.map(part => block(breakable: false, {
+      set par(spacing: 0.45em)
+      text(weight: "bold", part.title)
+      parbreak()
+      if part.lines.len() == 0 { nothing("None known.") }
+      for words in part.lines {
+        block(above: 0mm, below: 1.4mm, words)
+      }
+      if part.more != none { text(fill: muted, part.more) }
+    })),
+  )
+}

@@ -1,7 +1,8 @@
 defmodule Rescord.Reports.Facts.ResidentRecord do
   @moduledoc """
-  The facts of the record of one resident: what its page shows, the part of
-  its journal that the person asked for, and its photos on request.
+  The facts of the record of one resident: what its page shows, its health
+  summary (issue 44, part 5), the part of its journal that the person
+  asked for, and its photos on request.
 
   The photos are the thumbnails, `max_photos/0` at most, the newest first.
   The record names no member: it can leave the refuge.
@@ -24,6 +25,11 @@ defmodule Rescord.Reports.Facts.ResidentRecord do
          {:ok, measurements} <- Journal.latest_measurements(id, options),
          {:ok, entries} <- entries(arguments[:journal], id, options),
          {:ok, files_of} <- Journal.attachments_of(Enum.map(entries, & &1.id), options),
+         {:ok, summary} <-
+           Journal.health_summary(
+             id,
+             [today: Rescord.Accounts.local_date(options[:tenant], now)] ++ options
+           ),
          {:ok, profile} <- profile(id, options),
          {:ok, photos, more} <- photos(arguments[:photos], id, options) do
       files =
@@ -36,6 +42,7 @@ defmodule Rescord.Reports.Facts.ResidentRecord do
          today: Rescord.Accounts.local_date(options[:tenant], now),
          relations: Residents.relations(id, options),
          homes: Map.get(places.homes, id, []),
+         summary: summary,
          measurements: measurements,
          journal: arguments[:journal],
          entries: Enum.map(entries, &%{entry: &1, files: length(Map.get(files_of, &1.id, []))}),

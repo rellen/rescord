@@ -142,6 +142,52 @@ defmodule RescordWeb.ReportWordsTest do
     refute "Markings" in Enum.map(plain.about, & &1.label)
   end
 
+  test "the health summary of the record and the cage card (issue 44)", context do
+    id = context.residents.biscuit.id
+
+    Rescord.Journal.record_allergy!(
+      %{resident_id: id, substance: "Chicken", category: :food, reaction: "Hives", severe: true},
+      context.options
+    )
+
+    Rescord.Journal.write_entry!(
+      %{
+        resident_id: id,
+        kind: :prescription,
+        medication: "Meloxicam",
+        dose: "0.1 ml once a day",
+        course: :long_term
+      },
+      context.options
+    )
+
+    record = data(context, :resident_record, %{resident_id: id, journal: :none, photos: false})
+    lists = Map.new(record.summary.lists, &{&1.title, &1})
+
+    assert record.summary.on ==
+             "As of #{ResidentWords.date(Rescord.Accounts.today(context.organisation))}"
+
+    assert lists["Conditions"].lines == ["Respiratory infection"]
+    assert lists["Medication today"].lines == ["Meloxicam, 0.1 ml once a day, long-term"]
+    assert lists["Allergies and reactions"].lines == ["Chicken (severe): food · Hives"]
+    assert lists["Vaccinations"].lines == ["Calicivirus RHDV2, #{date(context, 30)}"]
+
+    card = data(context, :cage_card, %{resident_id: id})
+    assert card.allergies == "Allergies: Chicken (severe)"
+    assert card.severe
+    # The card shows the allergies as an alert, and not again in the list.
+    assert Enum.map(card.summary.lists, & &1.title) ==
+             ["Conditions", "Medication today", "Vaccinations"]
+
+    assert %{lines: ["Meloxicam, long-term"]} =
+             Enum.find(card.summary.lists, &(&1.title == "Medication today"))
+
+    none = data(context, :cage_card, %{resident_id: context.residents.juniper.id})
+    assert none.allergies == "Allergies: none known"
+    refute none.severe
+    assert Enum.all?(none.summary.lists, &(&1.lines == [] and is_nil(&1.more)))
+  end
+
   test "the register", context do
     register = data(context, :register)
 

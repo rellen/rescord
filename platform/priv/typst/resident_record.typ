@@ -23,6 +23,9 @@
   },
 )
 
+== Health
+#summary(d.summary)
+
 #if d.identifiers.len() > 0 [
   == Identifiers
   #facts(d.identifiers.map(row => (label: row.kind, value: row.value)))

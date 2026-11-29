@@ -1,8 +1,9 @@
 defmodule Rescord.Reports.Facts.CageCard do
   @moduledoc """
   The facts of the cage card of a resident: its picture, its facts, where it
-  lives, its newest measurements, and the routines that are for it or for a
-  group of it, and that run today.
+  lives, its health summary (issue 44, part 5), its newest measurements,
+  and the routines that are for it or for a group of it, and that run
+  today.
   """
 
   @behaviour Rescord.Reports.Facts
@@ -18,6 +19,7 @@ defmodule Rescord.Reports.Facts.CageCard do
          {:ok, places} <- Places.read(options),
          {:ok, measurements} <- Journal.latest_measurements(id, options),
          {:ok, routines} <- Tasks.routines_with_facts(now, options),
+         {:ok, summary} <- Journal.health_summary(id, [today: today] ++ options),
          {:ok, profile} <- ResidentRecord.profile(id, options, :display) do
       relations = Residents.relations(id, options)
       group_ids = for {_membership, group} <- (relations && relations.groups) || [], do: group.id
@@ -27,6 +29,7 @@ defmodule Rescord.Reports.Facts.CageCard do
          resident: resident,
          today: today,
          homes: Map.get(places.homes, id, []),
+         summary: summary,
          measurements: measurements,
          routines: Enum.filter(routines, &for_resident?(&1, id, group_ids, today)),
          profile: profile && profile.file,

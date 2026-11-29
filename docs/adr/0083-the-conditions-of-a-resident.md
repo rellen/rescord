@@ -2,6 +2,8 @@
 
 Amended by ADR 0131: a diagnosis and a condition are suspected, confirmed or
 ruled out, and a ruled-out condition is history that no count counts.
+Amended by ADR 0135: the record and the cage card show the ongoing
+conditions, in the health summary of a resident.
 
 Status: accepted (the maintainer asked on 28 November 2026 if Rescord
 tracks the conditions that residents have, temporary or chronic, "so we

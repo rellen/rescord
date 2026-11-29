@@ -160,4 +160,87 @@ defmodule RescordWeb.ReportWords do
   def rows(pairs) do
     for {label, value} <- pairs, value = text(value), do: %{label: label, value: value}
   end
+
+  @doc """
+  The health summary of a resident (`Rescord.Journal.health_summary/2`,
+  issue 44, part 5) for the function `summary` of `look.typ`: the day it
+  is of, and four lists, each with its title, its lines, and `more` for the
+  lines past `:most` of `opts` ("and 2 more"). An empty list says "None
+  known." in the template. `:without` leaves lists out by their keys: the
+  cage card shows the allergies as an alert of their own. `:short` leaves
+  out the dose of a medication and the day of a vaccination, for the card.
+  """
+  def summary(summary, opts \\ []) do
+    most = Keyword.get(opts, :most)
+    without = Keyword.get(opts, :without, [])
+    short? = Keyword.get(opts, :short, false)
+
+    lists =
+      for {key, title, line} <- [
+            {:conditions, "Conditions", &condition_line/1},
+            {:medication, "Medication today", &medication_line(&1, short?)},
+            {:allergies, "Allergies and reactions", &allergy_line/1},
+            {:vaccinations, "Vaccinations", &vaccination_line(&1, short?)}
+          ],
+          key not in without do
+        cut(title, summary |> Map.fetch!(key) |> Enum.map(line), most)
+      end
+
+    %{on: "As of #{ResidentWords.date(summary.on)}", lists: lists}
+  end
+
+  @doc """
+  The allergies of a summary in one line, for the alert of the cage card:
+  `Allergies: Chicken (severe), Amoxicillin`, or `Allergies: none known`.
+  """
+  def allergies_alert(%{allergies: []}), do: "Allergies: none known"
+
+  def allergies_alert(%{allergies: allergies}),
+    do: "Allergies: " <> Enum.map_join(allergies, ", ", &substance/1)
+
+  defp cut(title, lines, most) when is_integer(most) and length(lines) > most do
+    %{
+      title: title,
+      lines: Enum.take(lines, most),
+      more: "and #{length(lines) - most} more"
+    }
+  end
+
+  defp cut(title, lines, _most), do: %{title: title, lines: lines, more: nil}
+
+  defp condition_line(condition) do
+    Shoddy.Strings.join_present(
+      [
+        condition.label,
+        if(condition.suspected, do: "suspected"),
+        if(condition.chronic, do: "chronic")
+      ],
+      ", "
+    )
+  end
+
+  defp medication_line(course, short?) do
+    days =
+      case {course.ends_on, course.course} do
+        {%Date{} = last, _course} -> "to #{ResidentWords.date(last)}"
+        {nil, :long_term} -> "long-term"
+        {nil, _not_said} -> "no last day"
+      end
+
+    Shoddy.Strings.join_present([course.medication, if(not short?, do: course.dose), days], ", ")
+  end
+
+  defp allergy_line(allergy) do
+    [substance(allergy), RescordWeb.AllergyComponents.line(allergy)]
+    |> Shoddy.Strings.join_present(": ")
+  end
+
+  defp substance(%{severe: true} = allergy), do: "#{allergy.substance} (severe)"
+  defp substance(allergy), do: allergy.substance
+
+  defp vaccination_line(vaccination, short?) do
+    next = vaccination.next_due_on && "next due #{ResidentWords.date(vaccination.next_due_on)}"
+    given = if not short?, do: ResidentWords.date(vaccination.on)
+    Shoddy.Strings.join_present([vaccination.vaccine, given, next], ", ")
+  end
 end

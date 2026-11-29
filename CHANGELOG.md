@@ -465,6 +465,11 @@ release (ADR 0047).
 
 ### Added
 
+- The record of a resident and its cage card have a health summary
+  (issue 44, ADR 0135): the ongoing conditions, the medication of the
+  day, the allergies and the newest vaccination of each vaccine, each
+  list "None known." when it is empty. The cage card shows the allergies
+  as an alert under the name, framed in red when one is severe.
 - A vaccination can say when the next one is due (issue 44, ADR 0134).
   "Plan the booster" on the vaccination plans a task, and the member who
   completes it writes the vaccination to the journal. From its day, a

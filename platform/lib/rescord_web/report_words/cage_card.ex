@@ -26,6 +26,9 @@ defmodule RescordWeb.ReportWords.CageCard do
           {"Arrived", resident.arrival && ResidentWords.date(resident.arrival.arrived_on)}
         ]),
       away: away(resident.absence),
+      allergies: allergies_alert(facts.summary),
+      severe: Enum.any?(facts.summary.allergies, & &1.severe),
+      summary: summary(facts.summary, most: 4, without: [:allergies], short: true),
       identifiers: identifiers(resident),
       measurements: for(entry <- facts.measurements, do: JournalWords.facts(entry)),
       routines: Enum.map(facts.routines, &routine/1)

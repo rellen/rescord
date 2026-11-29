@@ -36,6 +36,13 @@
     }
     #box(baseline: -1.5mm, state(d.status))
     #v(2mm)
+    #block(
+      inset: (x: 3mm, y: 2mm),
+      radius: 2mm,
+      stroke: 1.5pt + if d.severe { alert } else { muted },
+      text(size: 14pt, weight: "bold", fill: if d.severe { alert } else { ink }, d.allergies),
+    )
+    #v(2mm)
     #set text(size: 13pt)
     #facts(d.about, label-width: 36mm)
     #if d.away != none {
@@ -45,7 +52,11 @@
   ],
 )
 
-#v(3mm)
+#v(2mm)
+== Health
+#block(text(size: 10.5pt, summary(d.summary, columns: 3)))
+
+#v(1mm)
 #grid(
   columns: (92mm, 1fr),
   column-gutter: 10mm,
