@@ -320,8 +320,11 @@ release (ADR 0047).
     Administrator and Member that each organisation starts with. No other
     row changes: a role that an administrator defined gets neither power
     by itself, so an administrator ticks the two powers for each such
-    role that needs them. "Sign up for shifts" does nothing in this
-    version.
+    role that needs them.
+  - `20261130141400_add_signups`, in each organisation: adds the table of
+    the sign-ups of the roster, a person on one day of a shift, and the
+    table of their history (issue 47, ADR 0139). Both are empty after the
+    upgrade. It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -676,8 +679,17 @@ release (ADR 0047).
   of people it needs. A shift whose end time is before its start time
   ends on the next day. A member whose role has the new power "Keep the
   roster" adds, changes and removes the shifts at `roster/shifts`, which
-  each member reads, and the page of the tasks and the first page link
-  to it.
+  each member reads.
+- The roster has a page, `roster` (issue 47, ADR 0139): one week, day
+  after day, with each occurrence of each shift, how many people are on
+  ("1 of 2") and who, by email. The week is in the address. A member
+  whose role has the new power "Sign up for shifts" signs up for one day
+  or for the same day of 4, 8 or 12 weeks, up to 26 weeks ahead, and
+  says "Can't come" before the shift starts. A member who keeps the
+  roster puts a member on and takes one off. A change of a shift takes
+  each person off a day that it no longer has, and a member who leaves
+  the organisation comes off each shift that has not started; the past
+  ones stay. The page of the tasks and the first page link to it.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

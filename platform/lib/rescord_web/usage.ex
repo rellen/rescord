@@ -46,6 +46,7 @@ defmodule RescordWeb.Usage do
     RescordWeb.RoutinesLive => :routines,
     # A plan of care is tasks (ADR 0141).
     RescordWeb.PlansLive => :tasks,
+    RescordWeb.RosterLive => :roster,
     RescordWeb.ShiftsLive => :roster,
     RescordWeb.CalendarLive => :calendar,
     RescordWeb.InventoryLive => :inventory,

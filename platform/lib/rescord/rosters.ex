@@ -16,8 +16,10 @@ defmodule Rescord.Rosters do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
+  require Ash.Query
+
   alias Rescord.Accounts
-  alias Rescord.Rosters.Shift
+  alias Rescord.Rosters.{Shift, Signup}
   alias Rescord.Tasks.Pattern
 
   boundary do
@@ -37,6 +39,12 @@ defmodule Rescord.Rosters do
       define :start_shift, action: :start
       define :revise_shift, action: :revise
       define :remove_shift, action: :remove
+    end
+
+    resource Rescord.Rosters.Signup do
+      define :signups, action: :read
+      define :leave, action: :leave
+      define :take_off, action: :take_off
     end
   end
 
@@ -96,6 +104,122 @@ defmodule Rescord.Rosters do
     {Accounts.local_instant(tenant, day, start_time),
      Accounts.local_instant(tenant, end_day, end_time)}
   end
+
+  @doc """
+  The occurrences of the week that starts on `monday`, in the order of
+  their starts, each with its sign-ups in `:signups`, the first to sign up
+  first. `opts` name the organisation in `:tenant`, and the actor.
+  """
+  @spec week(Date.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def week(%Date{} = monday, opts) do
+    sunday = Date.add(monday, 6)
+
+    with {:ok, shifts} <- shifts_in_order(opts),
+         {:ok, signups} <-
+           Signup
+           |> Ash.Query.filter(day >= ^monday and day <= ^sunday)
+           |> Ash.Query.sort(inserted_at: :asc, id: :asc)
+           |> Ash.read(opts) do
+      on = Enum.group_by(signups, &{&1.shift_id, &1.day})
+
+      {:ok,
+       for occurrence <- occurrences(shifts, {monday, sunday}, opts[:tenant]) do
+         Map.put(occurrence, :signups, Map.get(on, {occurrence.shift.id, occurrence.day}, []))
+       end}
+    end
+  end
+
+  @doc """
+  Signs the actor of `opts` up for the shift on `day`, and on the same day
+  of each of the `weeks - 1` weeks after it that the shift has, 26 weeks
+  ahead at most. A week on which the person is on already is left as it
+  is. Each sign-up is its own action, in one transaction with one
+  correlation id (ADR 0101): a refused day signs up for none. Returns the
+  number of days.
+  """
+  @spec sign_up(Ash.Resource.record(), Date.t(), pos_integer, keyword) ::
+          {:ok, pos_integer} | {:error, term}
+  def sign_up(shift, %Date{} = day, weeks, opts) do
+    user_id = opts[:actor] && opts[:actor].id
+
+    each_week(
+      shift,
+      day,
+      weeks,
+      user_id,
+      opts,
+      &Ash.Changeset.for_create(Signup, :sign_up, &1, &2)
+    )
+  end
+
+  @doc """
+  Puts the member `user_id` on the shift on `day`, and on the same day of
+  the weeks after it, as `sign_up/4` does. The actor keeps the roster.
+  """
+  @spec put_on(Ash.Resource.record(), Date.t(), Ecto.UUID.t(), pos_integer, keyword) ::
+          {:ok, pos_integer} | {:error, term}
+  def put_on(shift, %Date{} = day, user_id, weeks, opts) do
+    each_week(shift, day, weeks, user_id, opts, fn input, opts ->
+      Ash.Changeset.for_create(Signup, :put_on, Map.put(input, :user_id, user_id), opts)
+    end)
+  end
+
+  defp each_week(shift, day, weeks, user_id, opts, changeset)
+       when is_integer(weeks) and weeks >= 1 do
+    opts = opts |> Keyword.take([:actor, :tenant, :context]) |> Rescord.Correlation.start()
+
+    last =
+      opts[:tenant]
+      |> Accounts.today()
+      |> Date.add(Rescord.Rosters.Validations.DayOfShift.weeks() * 7)
+
+    later = for n <- 1..(weeks - 1)//1, date = Date.add(day, 7 * n), do: date
+
+    with {:ok, on} <- days_on(shift, [day | later], user_id, opts) do
+      # The first day is the one that the person chose: its action says why
+      # it is refused. A later day is one that the shift has, and that has
+      # no sign-up of the person yet.
+      days =
+        [day] ++
+          Enum.filter(later, fn date ->
+            day_of?(shift, date) and Date.compare(date, last) != :gt and
+              not MapSet.member?(on, date)
+          end)
+
+      Ash.transact(
+        Signup,
+        fn ->
+          Enum.reduce_while(days, {:ok, 0}, fn date, {:ok, count} ->
+            case %{shift_id: shift.id, day: date} |> changeset.(opts) |> Ash.create() do
+              {:ok, _signup} -> {:cont, {:ok, count + 1}}
+              {:error, error} -> {:halt, {:error, error}}
+            end
+          end)
+        end,
+        tenant: opts[:tenant]
+      )
+      |> case do
+        {:ok, {:ok, count}} -> {:ok, count}
+        {:error, error} -> {:error, error}
+      end
+    end
+  end
+
+  defp days_on(shift, days, user_id, opts) do
+    with {:ok, signups} <-
+           Signup
+           |> Ash.Query.filter(shift_id == ^shift.id and user_id == ^user_id and day in ^days)
+           |> Ash.read(Keyword.take(opts, [:actor, :tenant])) do
+      {:ok, MapSet.new(signups, & &1.day)}
+    end
+  end
+
+  @doc """
+  Whether a role can run an action of a sign-up at all. A page asks this
+  to decide what to show. The policy decides when the action runs.
+  """
+  @spec role_can_signup?(term, atom) :: boolean
+  def role_can_signup?(role, action), do: Accounts.granted?(role, Signup, action)
 
   @doc "Whether a shift has the day `day`: whether it is one of its occurrences."
   @spec day_of?(map, Date.t()) :: boolean

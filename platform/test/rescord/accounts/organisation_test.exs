@@ -728,7 +728,9 @@ defmodule Rescord.Accounts.OrganisationTest do
       # (ADR 0106): the follows, the notifications and the preferences of a
       # person, the stop of their morning list (ADR 0143), the saved views of
       # a list (ADR 0137), and the change of a comment, which only its writer
-      # makes.
+      # makes. A sign-up for a shift and its "can't come" are of one person
+      # too: the keeper of the roster puts another person on, or takes one
+      # off, with actions of their own (ADR 0139).
       of_one_person = [
         {Rescord.Comments.Follow, :read},
         {Rescord.Comments.Follow, :unfollow},
@@ -739,7 +741,9 @@ defmodule Rescord.Accounts.OrganisationTest do
         {Rescord.Notifications.Preference, :read},
         {Rescord.Notifications.Preference, :stop_morning},
         {Rescord.Accounts.SavedView, :read},
-        {Rescord.Accounts.SavedView, :forget}
+        {Rescord.Accounts.SavedView, :forget},
+        {Rescord.Rosters.Signup, :sign_up},
+        {Rescord.Rosters.Signup, :leave}
       ]
 
       for {resource, action, scope} <- Grants.grants(:member),

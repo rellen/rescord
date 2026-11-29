@@ -27,6 +27,8 @@ with made-up records.
   dose calculator.
 - **Tasks and routines**: the work of each day, routines that plan it,
   plans of care such as the vaccines of a kitten, and who did it when.
+- **A roster of the volunteers**: shifts on the days of a pattern, and
+  who signs up for each.
 - **Housing**: the places of a refuge, their capacity, and who lives where.
 - **Stock**: supplies, what came in and what was used.
 - **Expenses**: receipts, approval, and an optional tax in the amount.
@@ -56,7 +58,6 @@ with made-up records.
 
 - Adoption and foster care.
 - Search across the records.
-- Rosters of the volunteers.
 - Reminders by email.
 - A language other than English.
 

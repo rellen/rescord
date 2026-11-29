@@ -13,7 +13,13 @@ defmodule Rescord.Rosters.Shift do
   a night shift from 22:00 to 6:00 is one shift.
 
   An occurrence of a shift is one of its days. It is not a row: only the
-  sign-ups are.
+  sign-ups are (`Rescord.Rosters.Signup`).
+
+  ## A change
+
+  `revise` takes each person off a day after now that the shift no longer
+  has, and `remove` off each day after now (`DropSignups`). The days that
+  started keep their sign-ups: they say who came.
 
   ## How many
 
@@ -32,7 +38,7 @@ defmodule Rescord.Rosters.Shift do
     temporal?: false,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Rescord.Rosters.Changes.ShapeShift
+  alias Rescord.Rosters.Changes.{DropSignups, ShapeShift}
 
   @facts [
     :name,
@@ -66,15 +72,17 @@ defmodule Rescord.Rosters.Shift do
     end
 
     update :revise do
-      description "Changes a shift"
+      description "Changes a shift, and takes each person off a day after now that it no longer has"
       accept @facts
       require_atomic? false
       change ShapeShift
+      change DropSignups
     end
 
     destroy :remove do
-      description "Takes a shift off the roster"
+      description "Takes a shift off the roster, and each person off its occurrences that have not started"
       require_atomic? false
+      change {DropSignups, all?: true}
     end
   end
 
@@ -150,6 +158,12 @@ defmodule Rescord.Rosters.Shift do
       public? true
       constraints min: 1, max: 20
       description "How many people the shift needs"
+    end
+  end
+
+  relationships do
+    has_many :signups, Rescord.Rosters.Signup do
+      public? true
     end
   end
 end

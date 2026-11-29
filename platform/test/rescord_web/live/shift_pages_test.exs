@@ -169,17 +169,10 @@ defmodule RescordWeb.ShiftPagesTest do
     |> refute_has(shift("Morning feed"))
   end
 
-  test "the page of the tasks and the first page link to it", context do
-    org = context.organisation.short_name
-
+  test "the roster links to it", context do
     context.conn
-    |> visit(~p"/o/#{org}/tasks")
+    |> visit(~p"/o/#{context.organisation.short_name}/roster")
     |> click(main() |> link("Shifts"))
-    |> assert_path(context.path)
-
-    context.conn
-    |> visit(~p"/o/#{org}")
-    |> click(main() |> link("See the shifts of the roster"))
     |> assert_path(context.path)
   end
 end

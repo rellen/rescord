@@ -185,7 +185,7 @@ defmodule RescordWeb.PagesFixtures do
 
     # A shift of the roster that runs each day, with a long name and a
     # location (ADR 0139).
-    _shift =
+    shift =
       Rosters.start_shift!(
         %{
           name: "Morning feed and clean of the long hutches",
@@ -197,6 +197,14 @@ defmodule RescordWeb.PagesFixtures do
           needed: 2
         },
         options
+      )
+
+    # The administrator is on it tomorrow, so the roster has a person and a
+    # button "Can't come".
+    {:ok, 1} =
+      Rosters.sign_up(shift, Date.add(Accounts.today(organisation), 1), 1,
+        actor: user,
+        tenant: organisation
       )
 
     # An expense that waits, with a photo and a PDF, and one to pay back.
@@ -348,7 +356,7 @@ defmodule RescordWeb.PagesFixtures do
           home
         ] ++
           Enum.map(
-            ~w(tasks routines plans plans/#{plan.id}/edit roster/shifts residents residents/new residents/#{resident.id}
+            ~w(tasks routines plans plans/#{plan.id}/edit roster roster/shifts residents residents/new residents/#{resident.id}
               residents/#{resident.id}/edit residents/#{resident.id}/journal
               residents/conditions residents/#{resident.id}/journal?episode=#{episode.id}
               residents/#{resident.id}/photos residents/#{resident.id}/timeline residents/#{resident.id}/story

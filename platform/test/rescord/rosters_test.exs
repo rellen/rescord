@@ -17,13 +17,15 @@ defmodule Rescord.RostersTest do
     root = root!()
     organisation = organisation!(root, "Wattle Creek")
     {_, administrator} = member!(organisation, :administrator, root)
-    {_, member} = member!(organisation, :member, administrator)
+    {member_record, member} = member!(organisation, :member, administrator)
 
     {:ok,
      root: root,
      organisation: organisation,
      administrator: administrator,
      member: member,
+     member_record: member_record,
+     as_member: [actor: member, tenant: organisation],
      options: [actor: administrator, tenant: organisation],
      today: Accounts.today(organisation)}
   end
@@ -185,6 +187,243 @@ defmodule Rescord.RostersTest do
         Rosters.occurrences([late, early], {context.today, context.today}, context.organisation)
 
       assert Enum.map(occurrences, & &1.shift.name) == ["Morning", "Evening"]
+    end
+  end
+
+  defp on(context, shift, day) do
+    {:ok, signups} = Rosters.signups(context.options)
+
+    for signup <- signups, signup.shift_id == shift.id, signup.day == day, do: signup.user_id
+  end
+
+  describe "a sign-up" do
+    test "puts the person on a day of the shift, and the roster of the week has it", context do
+      # From a week before, so that each day of the week of tomorrow has it.
+      shift = shift!(context, %{starts_on: Date.add(context.today, -7)})
+      tomorrow = Date.add(context.today, 1)
+
+      assert {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+      assert on(context, shift, tomorrow) == [context.member.id]
+
+      monday = Date.add(tomorrow, 1 - Date.day_of_week(tomorrow))
+      {:ok, week} = Rosters.week(monday, context.as_member)
+      occurrence = Enum.find(week, &(&1.day == tomorrow))
+      assert [%{user_id: user_id}] = occurrence.signups
+      assert user_id == context.member.id
+      assert length(week) == 7
+    end
+
+    test "for several weeks writes the days that the shift has, and skips a day on already",
+         context do
+      shift = shift!(context, %{pattern: :weekly, weekdays: [Date.day_of_week(context.today)]})
+      next_week = Date.add(context.today, 7)
+
+      assert {:ok, 1} = Rosters.sign_up(shift, Date.add(next_week, 14), 1, context.as_member)
+      assert {:ok, 3} = Rosters.sign_up(shift, next_week, 4, context.as_member)
+
+      for weeks <- 0..3 do
+        assert on(context, shift, Date.add(next_week, 7 * weeks)) == [context.member.id]
+      end
+    end
+
+    test "is refused for a day that the shift does not have, that started, or too far ahead",
+         context do
+      shift =
+        shift!(context, %{pattern: :interval, every: 2, starts_on: Date.add(context.today, -4)})
+
+      for {day, words} <- [
+            {Date.add(context.today, 3), "is not a day of the shift"},
+            {Date.add(context.today, -2), "has started already"},
+            {Date.add(context.today, 200), "is more than 26 weeks ahead"}
+          ] do
+        assert {:error, error} = Rosters.sign_up(shift, day, 1, context.as_member)
+        assert Enum.any?(Accounts.error_messages(error), &(&1 =~ words)), words
+      end
+    end
+
+    test "is refused a second time for the same day", context do
+      shift = shift!(context)
+      tomorrow = Date.add(context.today, 1)
+
+      assert {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+      assert {:error, error} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+      assert Enum.any?(Accounts.error_messages(error), &(&1 =~ "already"))
+    end
+
+    test "may be more than the shift needs", context do
+      shift = shift!(context, %{needed: 1})
+      tomorrow = Date.add(context.today, 1)
+
+      assert {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+      assert {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.options)
+      assert length(on(context, shift, tomorrow)) == 2
+    end
+
+    test "can't come takes the person off, and they can sign up again", context do
+      shift = shift!(context)
+      tomorrow = Date.add(context.today, 1)
+      {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+      {:ok, [signup]} = Rosters.signups(context.as_member)
+
+      assert :ok = Rosters.leave(signup, context.as_member)
+      assert on(context, shift, tomorrow) == []
+      assert {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.as_member)
+    end
+
+    test "of a day that started stays", context do
+      shift = shift!(context)
+      yesterday = Date.add(context.today, -1)
+
+      signup =
+        Ash.Seed.seed!(
+          Rescord.Rosters.Signup,
+          %{
+            shift_id: shift.id,
+            day: yesterday,
+            user_id: context.member.id
+          },
+          tenant: context.organisation
+        )
+
+      assert {:error, error} = Rosters.leave(signup, context.as_member)
+      assert Enum.any?(Accounts.error_messages(error), &(&1 =~ "has started already"))
+    end
+  end
+
+  describe "who can" do
+    test "a member signs up only themselves, and comes off only their own day", context do
+      shift = shift!(context)
+      tomorrow = Date.add(context.today, 1)
+      {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.options)
+      {:ok, [admin_signup]} = Rosters.signups(context.as_member)
+
+      # Each role sees who is on (the maintainer, 28 November 2026).
+      assert admin_signup.user_id == context.administrator.id
+
+      assert {:error, %Ash.Error.Forbidden{}} = Rosters.leave(admin_signup, context.as_member)
+      assert {:error, %Ash.Error.Forbidden{}} = Rosters.take_off(admin_signup, context.as_member)
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Rosters.put_on(shift, tomorrow, context.administrator.id, 1, context.as_member)
+    end
+
+    test "a person who keeps the roster puts a member on, and takes one off", context do
+      shift = shift!(context)
+      tomorrow = Date.add(context.today, 1)
+
+      assert {:ok, 2} = Rosters.put_on(shift, tomorrow, context.member.id, 2, context.options)
+      assert on(context, shift, tomorrow) == [context.member.id]
+
+      {:ok, signups} = Rosters.signups(context.options)
+      signup = Enum.find(signups, &(&1.day == tomorrow))
+      assert :ok = Rosters.take_off(signup, context.options)
+      assert on(context, shift, tomorrow) == []
+    end
+
+    test "nobody is put on who is not a member", context do
+      shift = shift!(context)
+
+      assert {:error, error} =
+               Rosters.put_on(
+                 shift,
+                 Date.add(context.today, 1),
+                 Ash.UUID.generate(),
+                 1,
+                 context.options
+               )
+
+      assert Enum.any?(Accounts.error_messages(error), &(&1 =~ "is not a member"))
+    end
+
+    test "a role with no power signs up nobody", context do
+      shift = shift!(context)
+      {:ok, role} = Accounts.define_role(%{name: "Reader", powers: []}, context.options)
+      {:ok, _} = Accounts.set_member_role(context.member_record, role.id, context.options)
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Rosters.sign_up(shift, Date.add(context.today, 1), 1, context.as_member)
+    end
+  end
+
+  describe "a change of a shift" do
+    test "takes each person off a day after now that the shift no longer has", context do
+      shift = shift!(context)
+      day = Date.add(context.today, 7)
+
+      kept =
+        Enum.find(1..6, &(Date.day_of_week(Date.add(context.today, &1)) != Date.day_of_week(day)))
+
+      other = Date.add(context.today, kept)
+      {:ok, 1} = Rosters.sign_up(shift, day, 1, context.as_member)
+      {:ok, 1} = Rosters.sign_up(shift, other, 1, context.as_member)
+
+      {:ok, _shift} =
+        Rosters.revise_shift(
+          shift,
+          %{pattern: :weekly, weekdays: [Date.day_of_week(other)]},
+          context.options
+        )
+
+      assert on(context, shift, day) == []
+      assert on(context, shift, other) == [context.member.id]
+    end
+
+    test "keeps the sign-ups of the days that started", context do
+      shift = shift!(context)
+      yesterday = Date.add(context.today, -1)
+
+      Ash.Seed.seed!(
+        Rescord.Rosters.Signup,
+        %{
+          shift_id: shift.id,
+          day: yesterday,
+          user_id: context.member.id
+        },
+        tenant: context.organisation
+      )
+
+      {:ok, _shift} = Rosters.revise_shift(shift, %{starts_on: context.today}, context.options)
+      assert on(context, shift, yesterday) == [context.member.id]
+    end
+
+    test "a removal takes each person off each day after now", context do
+      shift = shift!(context)
+      {:ok, 2} = Rosters.sign_up(shift, Date.add(context.today, 1), 2, context.as_member)
+
+      assert :ok = Rosters.remove_shift(shift, context.options)
+      assert {:ok, []} = Rosters.signups(context.options)
+    end
+  end
+
+  describe "a member who is removed" do
+    test "comes off each day after now, and keeps the days that started", context do
+      shift = shift!(context)
+      yesterday = Date.add(context.today, -1)
+      {:ok, 2} = Rosters.sign_up(shift, Date.add(context.today, 1), 2, context.as_member)
+
+      Ash.Seed.seed!(
+        Rescord.Rosters.Signup,
+        %{
+          shift_id: shift.id,
+          day: yesterday,
+          user_id: context.member.id
+        },
+        tenant: context.organisation
+      )
+
+      # A role with the power to change the members and no other (ADR 0067).
+      {:ok, role} = Accounts.define_role(%{name: "Members", powers: [:members]}, context.options)
+      {other_record, other} = member!(context.organisation, :member, context.administrator)
+      {:ok, _} = Accounts.set_member_role(other_record, role.id, context.options)
+
+      assert :ok =
+               Accounts.remove_member(context.member_record,
+                 actor: other,
+                 tenant: context.organisation
+               )
+
+      {:ok, signups} = Rosters.signups(context.options)
+      assert Enum.map(signups, & &1.day) == [yesterday]
     end
   end
 end

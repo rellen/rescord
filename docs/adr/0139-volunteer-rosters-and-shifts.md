@@ -35,17 +35,44 @@ no hours worked, no availability, no swaps.
    come, with the scope `own`. Each role reads the shifts and the
    sign-ups, as it reads the members. A data migration gives `rosters` to
    the role Administrator and `shifts` to Administrator and Member.
-5. **The page of the shifts**, `/o/:org/roster/shifts`, is shaped as the
-   page of the routines, with a link to the punch card (ADR 0120). The
-   page of the tasks and the first page link to the roster.
+5. **A sign-up**, `Rescord.Rosters.Signup`: a shift, a day and a user, one
+   for each person, shift and day (a unique index on the rows that are
+   not archived). `sign_up` sets the actor as the user, and `put_on`
+   takes a member, who must be a member now. A day must be one of the
+   shift, start after now, and be 26 weeks ahead at most. A person signs
+   up for one day, or for the same day of 4, 8 or 12 weeks
+   (`Rosters.sign_up/4`), which writes a row for each of those days that
+   the shift has, in one transaction. More people than needed may sign
+   up: the page says "3 of 2". "Can't come" (`leave`) and `take_off`
+   archive the row, only before the occurrence starts.
+6. **A change of a shift.** `revise` takes each person off a day after now
+   that the shift no longer has, and `remove` off each day after now. The
+   days that started keep their sign-ups: they say who came.
+7. **A member who leaves.** `Signup` listens to `:member_removed`
+   (ADR 0105) and archives the sign-ups whose occurrence starts after now.
+   The past ones stay, and show the person as a former member through
+   `Accounts.labels/1`.
+8. **The pages.** `/o/:org/roster` shows one week, day after day, in the
+   address as `?week=2026-11-30` (ADR 0084): each day a section, and each
+   occurrence a card with its time, "2 of 3", the people by email, and
+   "Sign up" or "Can't come". A person who keeps the roster also has
+   "Put someone on", and "Remove" behind a step. `/o/:org/roster/shifts`
+   is shaped as the page of the routines, with a link to the punch card
+   (ADR 0120). The page of the tasks and the first page link to the
+   roster. Both pages hear a change of the roster and of the members
+   (ADR 0096).
 
 ## Consequences
 
-- `Rescord.RostersTest` holds the rules of a shift and its occurrences,
-  and `RescordWeb.ShiftPagesTest` the page by role (ADR 0107).
-- A shift is in the export of the data, as each resource of a domain.
-- The sign-ups, the page of the roster, "My shift" in the filter Who of
-  the tasks, the part `:roster` of the first page and the shifts of the
-  calendar feed follow, each in a step of its own. The notification
-  `:roster` and the reminders of a task for anybody to whoever is on wait
-  for the reminders of the tasks (issue 46).
+- `Rescord.RostersTest` holds the rules of a shift, its occurrences and
+  its sign-ups, and `RescordWeb.ShiftPagesTest` and
+  `RescordWeb.RosterPagesTest` the pages by role (ADR 0107).
+- A shift and a sign-up are in the export of the data, as each resource
+  of a domain.
+- "My shift" in the filter Who of the tasks, the part `:roster` of the
+  first page and the shifts of the calendar feed follow, each in a step
+  of its own.
+- A change of a shift tells nobody yet. The notification `:roster` ("A
+  shift that you signed up for changed"), and the reminders of a task for
+  anybody to whoever is on, wait for the reminders of the tasks
+  (issue 46).
