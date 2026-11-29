@@ -18,6 +18,10 @@ and the role; and one in `assent` 0.2.13, in its Sign in with Apple code.
 - **An advisory that does not reach Rescord is acknowledged in `mix.exs`**,
   under `hex: [ignore_advisories: ...]`, with the reason and the condition
   to take it out. The audit still lists it as ignored.
+- **Each ignore ends on a date** (issue 52): `@advisories` in `mix.exs`
+  holds its id, its reason and `until:`, and after that date the audit
+  fails again. `advisories.yml` runs the audit each Monday, so an advisory
+  that Hex learns of between two pushes is found within a week.
 - **`assent` is the first such advisory.** `ash_authentication` 4.15 locks
   it below 0.3, the fix is in 0.3.2, and Rescord has no OAuth strategy.
 - **Dependabot** opens a weekly pull request for the Mix packages, with the

@@ -162,14 +162,46 @@ defmodule Rescord.Privacy do
     end
   end
 
+  @terms_url {__MODULE__, :terms_url}
+
   @doc "Saves the settings of privacy of the server, as the root user of `options`."
   @spec save_instance_settings(map, keyword) :: {:ok, InstanceSettings.t()} | {:error, term}
   def save_instance_settings(params, options) do
-    case read_instance_settings(options) do
-      {:ok, [settings | _]} -> change_instance_settings(settings, params, options)
-      {:ok, []} -> set_instance_settings(params, options)
-      error -> error
+    result =
+      case read_instance_settings(options) do
+        {:ok, [settings | _]} -> change_instance_settings(settings, params, options)
+        {:ok, []} -> set_instance_settings(params, options)
+        error -> error
+      end
+
+    with {:ok, settings} <- result, do: :persistent_term.put(@terms_url, settings.terms_url)
+    result
+  end
+
+  @doc """
+  The address of the terms of use of the server, or `nil` (issue 52, H4).
+  The footer of each page links it, so it is kept in memory after the first
+  read, and a save of the settings writes it again. A second machine of the
+  same server keeps the address that it read until it starts again.
+  """
+  @spec terms_url() :: String.t() | nil
+  def terms_url do
+    case :persistent_term.get(@terms_url, :unknown) do
+      :unknown ->
+        url = instance_settings().terms_url
+        :persistent_term.put(@terms_url, url)
+        url
+
+      url ->
+        url
     end
+  end
+
+  @doc false
+  @spec forget_terms_url() :: :ok
+  def forget_terms_url do
+    :persistent_term.erase(@terms_url)
+    :ok
   end
 
   @doc """

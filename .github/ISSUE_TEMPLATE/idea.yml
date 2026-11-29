@@ -1,0 +1,24 @@
+name: An idea
+description: Something that a refuge needs and Rescord does not do yet.
+title: "Idea: "
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Say what the refuge needs, not how Rescord should do it. A design
+        issue comes after. Take out every name and record of a real person
+        or animal.
+  - type: textarea
+    id: need
+    attributes:
+      label: What a refuge needs
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What the refuge does now
+      description: On paper, in a spreadsheet, in another program, or not at all.
+    validations:
+      required: true

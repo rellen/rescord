@@ -1,5 +1,8 @@
 # Dependabot (ADR 0048): a weekly pull request for the Mix packages and one
-# for the actions. A security update comes as soon as GitHub knows of it.
+# for the actions. A security update comes as soon as GitHub knows of it; a
+# version update waits 7 days after its release (issue 52), so that a broken
+# or a hostile release has time to be found. Each action is pinned to a
+# full commit with its version as a comment, and Dependabot updates both.
 # The message of each commit starts with `chore(deps):`, as Conventional
 # Commits asks (ADR 0060).
 #
@@ -14,6 +17,8 @@ updates:
     directory: /platform
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope
@@ -25,9 +30,12 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
-    directory: /
+    # The workflows, and the composite actions of .github/actions.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope

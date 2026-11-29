@@ -54,6 +54,10 @@ defmodule Rescord.Accounts do
       define :make_root, action: :make_root
       define :revoke_root, action: :revoke_root
       define :erase_user, action: :erase
+
+      define :set_keyboard_shortcuts,
+        action: :set_keyboard_shortcuts,
+        args: [:keyboard_shortcuts?]
     end
 
     resource Rescord.Accounts.Token

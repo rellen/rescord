@@ -65,6 +65,11 @@ defmodule RescordWeb.Features.RubyTest do
       |> visit(ruby)
       |> assert_has("h1", text: "Ruby")
       |> assert_connected()
+      # The one line that a member must not miss, in the size of the others.
+      |> assert_has(region("A new conversation"),
+        text:
+          "The administrators of Wattle Creek, whose role can change its settings, can read what you ask Ruby."
+      )
       |> click_button("Who is on medication today?")
       |> assert_has("article[data-from=member]", text: "Who is on medication today?")
       |> assert_has("#ruby-answer", text: "is working")

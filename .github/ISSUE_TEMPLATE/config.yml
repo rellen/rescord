@@ -1,0 +1,13 @@
+# Issue forms (issue 52, H2). Blank issues stay on, for the design issues.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security hole
+    url: https://github.com/rellen/rescord/security/advisories/new
+    about: >-
+      Report a hole in private, never in an issue. SECURITY.md says what to
+      send.
+  - name: A server that somebody else runs
+    url: https://github.com/rellen/rescord/blob/main/SECURITY.md#out-of-scope
+    about: >-
+      Write to the operator of that server. The privacy notice at /privacy of
+      the server names them.

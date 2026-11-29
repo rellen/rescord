@@ -2,7 +2,8 @@ defmodule Rescord.Privacy.InstanceSettings do
   @moduledoc """
   What the privacy notices of the server say about the server itself
   (ADR 0105): who runs it, where its servers and files are, which mail
-  provider sends its email, and how many days its backups keep a dump.
+  provider sends its email, how many days its backups keep a dump, and the
+  address of the terms of use of the server, when it has terms (issue 52).
   One row in the shared schema, which a root user keeps. With no row, each
   blank is missing and the notices say so.
 
@@ -23,7 +24,7 @@ defmodule Rescord.Privacy.InstanceSettings do
 
   @type t :: %__MODULE__{}
 
-  @fields [:operator_name, :operator_contact, :hosting, :mail_provider, :backup_days]
+  @fields [:operator_name, :operator_contact, :hosting, :mail_provider, :backup_days, :terms_url]
 
   postgres do
     table "privacy_instance_settings"
@@ -55,6 +56,12 @@ defmodule Rescord.Privacy.InstanceSettings do
     policy action_type(:read) do
       authorize_if always()
     end
+  end
+
+  validations do
+    validate match(:terms_url, ~r/\Ahttps:\/\/[^\s]+\z/),
+      where: present(:terms_url),
+      message: "give an address that starts with https:// and has no space"
   end
 
   attributes do
@@ -90,6 +97,14 @@ defmodule Rescord.Privacy.InstanceSettings do
       public? true
       constraints max_length: 200
       description "The provider that sends the email of the server"
+    end
+
+    # Rescord writes no terms: the operator links their own, and the sign-in
+    # page and the footer link them (issue 52, H4).
+    attribute :terms_url, :string do
+      public? true
+      constraints max_length: 2_000
+      description "The address of the terms of use of this server, or none"
     end
 
     attribute :backup_days, :integer do

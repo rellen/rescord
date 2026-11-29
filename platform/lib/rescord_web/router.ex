@@ -143,6 +143,12 @@ defmodule RescordWeb.Router do
       live "/o/:organisation/transfers/:id", TransfersLive
       live "/o/:organisation/settings", SettingsLive
       live "/o/:organisation/settings/ruby", RubySettingsLive
+      live "/o/:organisation/settings/ruby/members/:user_id", RubyReadLive, :member
+
+      live "/o/:organisation/settings/ruby/members/:user_id/:conversation_id",
+           RubyReadLive,
+           :conversation
+
       live "/o/:organisation/ruby", RubyLive, :start
       live "/o/:organisation/ruby/conversations", RubyConversationsLive
       live "/o/:organisation/ruby/how-it-works", RubyHowLive

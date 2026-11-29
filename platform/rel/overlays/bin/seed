@@ -1,0 +1,24 @@
+#!/bin/sh
+# Plants the sample refuge (issue 51): an organisation with made-up records
+# and a history of some weeks, to try Rescord. It is a command and not a
+# migration, so a server never gets the sample unless somebody runs it:
+#   bin/seed wattle-creek you@example.org
+#   docker compose exec rescord bin/seed demo you@example.org
+# The address becomes the administrator of the sample. It exits with 1 when
+# the short name is taken, or when it fails.
+set -eu
+
+if [ "$#" -ne 2 ]; then
+  echo "Give the short name of the sample and the address of its administrator: bin/seed wattle-creek you@example.org" >&2
+  exit 2
+fi
+
+cd -P -- "$(dirname -- "$0")"
+RESCORD_SEED_SHORT_NAME="$1" RESCORD_SEED_ADDRESS="$2" exec ./rescord eval '
+  case Rescord.Release.seed(
+         System.fetch_env!("RESCORD_SEED_SHORT_NAME"),
+         System.fetch_env!("RESCORD_SEED_ADDRESS")
+       ) do
+    :ok -> :ok
+    _refused -> System.halt(1)
+  end'

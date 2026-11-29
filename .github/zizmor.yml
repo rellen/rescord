@@ -1,0 +1,10 @@
+# The rules of zizmor that Rescord leaves out, each with its reason (issue 52,
+# H3). CI runs zizmor on .github with the default persona, in the job "The
+# workflows and the scripts".
+rules:
+  # zizmor proposes `$/...` for a local action or workflow. actionlint and
+  # the documentation of GitHub do not know that form yet, so the local
+  # actions keep `./...` (judgement call 4 of issue 52). Look again when
+  # actionlint accepts `$/`.
+  self-repository:
+    disable: true

@@ -102,4 +102,56 @@ defmodule RescordWeb.PrivacyNoticeControllerTest do
     assert html =~ "operator@example.org"
     refute html =~ ~s(id="notice-missing")
   end
+
+  describe "the terms of use (issue 52)" do
+    setup do
+      Privacy.forget_terms_url()
+      on_exit(&Privacy.forget_terms_url/0)
+    end
+
+    test "the sign-in page and the footer link the privacy notice, and no terms when none are set",
+         context do
+      html = context.conn |> get(~p"/sign-in") |> html_response(200)
+      doc = LazyHTML.from_document(html)
+
+      assert html =~ "How this server uses your email address"
+      assert doc |> LazyHTML.query(~s(main a[href="/privacy"])) |> Enum.count() == 1
+      assert doc |> LazyHTML.query(~s(footer a[href="/privacy"])) |> Enum.count() == 1
+      refute html =~ "Terms"
+    end
+
+    test "a root user sets the address, and the sign-in page and the footer link it", context do
+      terms = "https://example.org/rescord/terms"
+
+      assert {:ok, %{terms_url: ^terms}} =
+               Privacy.save_instance_settings(%{terms_url: terms}, actor: context.root)
+
+      doc = context.conn |> get(~p"/sign-in") |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query(~s(main a[href="#{terms}"])) |> LazyHTML.text() ==
+               "Terms of use"
+
+      assert doc |> LazyHTML.query(~s(footer a[href="#{terms}"])) |> LazyHTML.text() == "Terms"
+
+      # A new start reads it from the database.
+      Privacy.forget_terms_url()
+      assert Privacy.terms_url() == terms
+
+      assert {:ok, %{terms_url: nil}} =
+               Privacy.save_instance_settings(%{terms_url: nil}, actor: context.root)
+
+      refute context.conn |> get(~p"/sign-in") |> html_response(200) =~ terms
+    end
+
+    test "the address starts with https:// and has no space", context do
+      for bad <- ["http://example.org/terms", "javascript:alert(1)", "https://example.org/a b"] do
+        assert {:error, error} =
+                 Privacy.save_instance_settings(%{terms_url: bad}, actor: context.root)
+
+        assert Exception.message(error) =~ "https://"
+      end
+
+      assert Privacy.terms_url() == nil
+    end
+  end
 end

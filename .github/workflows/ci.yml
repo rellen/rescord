@@ -19,6 +19,13 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+    secrets:
+      # The private terms of the scan for secrets (ADR 0064).
+      PRIVATE_TERMS:
+        required: false
+      # A token of the Cachix cache `rescord` that may write (ADR 0103).
+      CACHIX_AUTH_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -45,8 +52,9 @@ jobs:
     steps:
       # The whole history, for the commits of the push and the tag where the
       # rule starts.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Check each commit of the push
         env:
@@ -63,8 +71,9 @@ jobs:
     steps:
       # The whole history and the tags: the check compares with the last
       # release.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Show that the check finds a migration with no note
         run: scripts/check-upgrade-notes.sh --self-test
@@ -80,11 +89,12 @@ jobs:
     timeout-minutes: 10
     steps:
       # The whole history: the scan reads each commit.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
       - name: Show that each rule finds its sample
         run: nix shell --inputs-from . nixpkgs#gitleaks -c scripts/check-secrets.sh --self-test
@@ -112,12 +122,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
 
       - name: Check the workflows and the actions
         run: nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck -c actionlint
+
+      # zizmor finds the faults of security in the workflows (issue 52, H3):
+      # an action that is not pinned to a commit, a checkout that keeps its
+      # credentials, a permission that is too wide. The read-only token of
+      # the run lets it run its online audits too, such as a pin to a commit
+      # that is not in the repository of the action. `.github/zizmor.yml`
+      # holds each rule that it leaves out, with its reason.
+      - name: Check the security of the workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix shell --inputs-from . nixpkgs#zizmor -c zizmor --no-progress .github
 
       - name: Check the scripts
         run: nix shell --inputs-from . nixpkgs#shellcheck -c shellcheck scripts/*.sh
@@ -141,7 +164,9 @@ jobs:
     env:
       CI: "true"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/devenv
 
@@ -156,7 +181,7 @@ jobs:
 
       - name: Save the dependencies and the build
         if: steps.cache.outputs.hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             platform/deps
@@ -176,7 +201,9 @@ jobs:
       CI: "true"
       MIX_ENV: test
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/devenv
 
@@ -226,7 +253,9 @@ jobs:
     env:
       CI: "true"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/devenv
 
@@ -266,7 +295,9 @@ jobs:
       CI: "true"
       MIX_TEST_PARTITION: ${{ matrix.partition }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/devenv
 
@@ -285,6 +316,20 @@ jobs:
         run: >-
           devenv shell -- bash -c 'cd platform &&
           mix test --only playwright --partitions 2'
+
+      # The traces of Playwright of a part that failed (issue 52, H7): a
+      # screenshot and the page at each step of each test. They hold only the
+      # made-up records of the fixtures, because a person who is signed in to
+      # GitHub can download an artifact of a public repository. Open one with
+      # `playwright show-trace <file>` in the devenv shell.
+      - name: Keep the traces of a failed part
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-part-${{ matrix.partition }}
+          path: platform/tmp/traces/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The Nix package, and the NixOS test that starts a release with
   # PostgreSQL, migrates, and runs each command of the server (ADR 0044).

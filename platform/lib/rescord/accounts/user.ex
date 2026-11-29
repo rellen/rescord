@@ -144,6 +144,11 @@ defmodule Rescord.Accounts.User do
       change set_attribute(:erased_at, &DateTime.utc_now/0)
     end
 
+    update :set_keyboard_shortcuts do
+      description "Turns the keyboard shortcuts of the person on or off (issue 40). A user changes only their own"
+      accept [:keyboard_shortcuts?]
+    end
+
     update :revoke_root do
       description "Makes a root user an ordinary user. The last root user stays one."
       accept []
@@ -161,6 +166,12 @@ defmodule Rescord.Accounts.User do
     # A root user can do anything.
     bypass actor_attribute_equals(:root?, true) do
       authorize_if always()
+    end
+
+    # A user turns their own keyboard shortcuts on or off (issue 40), and
+    # changes nothing else.
+    bypass action(:set_keyboard_shortcuts) do
+      authorize_if expr(id == ^actor(:id))
     end
 
     # Any other user reads only their own record, and changes nothing.
@@ -188,6 +199,15 @@ defmodule Rescord.Accounts.User do
       public? true
       writable? false
       description "When the account was erased (ADR 0105). The email is empty from then on"
+    end
+
+    attribute :keyboard_shortcuts?, :boolean do
+      allow_nil? false
+      default true
+      public? true
+      source :keyboard_shortcuts
+
+      description "Whether the letter shortcuts of the keyboard work for the person (issue 40, WCAG 2.1.4)"
     end
 
     attribute :root?, :boolean do

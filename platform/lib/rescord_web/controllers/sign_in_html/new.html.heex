@@ -22,5 +22,9 @@
         <.button type="submit"><.icon name="envelope" /> Send me a link</.button>
       </footer>
     </form>
+    <p>
+      How this server uses your email address: <a href={~p"/privacy"}>privacy notice</a>
+    </p>
+    <p :if={@terms_url}><a href={@terms_url}>Terms of use</a></p>
   </section>
 </Layouts.app>

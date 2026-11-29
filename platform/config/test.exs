@@ -118,6 +118,16 @@ chromium =
     path -> [executable_path: path]
   end
 
+# In CI each browser test writes a trace of Playwright (issue 52, H7): a
+# screenshot and the page at each step. The job "Browser tests" keeps the
+# traces of a part that failed, for 7 days. phoenix_test_playwright 0.19.0
+# writes one for every test, and has no setting for a failed test alone.
+# `tmp/` is in .gitignore. Open one with `playwright show-trace <file>`.
+traces =
+  if System.get_env("CI") == "true",
+    do: [trace: true, trace_dir: "tmp/traces"],
+    else: []
+
 config :phoenix_test,
   otp_app: :rescord,
   endpoint: RescordWeb.Endpoint,
@@ -132,7 +142,7 @@ config :phoenix_test,
       # the pool the global settings above only when the configuration names
       # the pool: with its default pool, the launch has the 4 seconds.
       browser_pools: [[id: :default_pool]]
-    ] ++ chromium
+    ] ++ chromium ++ traces
 
 # A request of the assistant goes to a scripted model (ADR 0069). This is a
 # seam for the tests and no setting: no test reaches a provider.

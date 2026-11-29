@@ -239,6 +239,15 @@ release (ADR 0047).
     faults of the server, of their samples, of their settings and of the
     history of the settings (ADR 0125). All are empty until the server
     has a fault. It changes no row.
+  - `20261128161341_keyboard_shortcuts`, in the database: adds the setting
+    of the keyboard shortcuts to the users (issue 40). Each user that is
+    there has them on, and can turn them off on the page of their
+    notifications. It changes no other value.
+  - `20261128212314_add_the_terms_of_use`, in the database: adds the
+    address of the terms of use to the settings of privacy of the server
+    (issue 52). It is empty after the upgrade, so no page links terms
+    until a root user types the address at `/root/privacy`. It changes no
+    row.
 - After the upgrade, each warning, error and crash of the server is kept
   in the fault store, at `/root/faults` (ADR 0125). A root user who asked
   for the alerts of the sanity checks also gets an alert of a new fault.
@@ -430,6 +439,35 @@ release (ADR 0047).
 
 ### Added
 
+- A sample refuge to try Rescord (issue 51): `bin/seed demo you@example.org`
+  (`docker compose exec rescord bin/seed demo you@example.org` with
+  Compose, `rescord-seed` on NixOS) plants an organisation with made-up
+  records and a history of some weeks, with the address as its
+  administrator. It is a command and not a migration, so a server gets the
+  sample only when somebody runs it, and it refuses a short name that an
+  organisation has already. `docs/self-hosting.md`, "Try Rescord with a
+  sample refuge", says more. For development, `mix setup` plants it as
+  `wattle-creek` with `admin@example.org` and a root user
+  `root@example.org`, and `mix rescord.seed` plants another.
+- Each release has a software bill of materials and an attestation of the
+  workflow that built it (issue 52). The image holds an SBOM and the
+  provenance of its build for each architecture, and each tarball has an
+  SBOM in CycloneDX beside it, `rescord-linux-<arch>.cdx.json`, which
+  `SHA256SUMS` lists. `gh attestation verify` checks a tarball or the
+  image: `docs/self-hosting.md`, "The releases", says how.
+- The sign-in page and the footer of each page link the privacy notice of
+  the server, and its terms of use when a root user gives their address at
+  `/root/privacy` (issue 52). Rescord writes no terms: the address is one
+  that the operator keeps. The email of an invitation links the privacy
+  notice of the organisation, in both its parts, also while that notice
+  is not finished, which then says so.
+- `SECURITY.md` says how to report a security hole in private, with
+  "Report a vulnerability" on the Security tab of the repository, what to
+  send and never to send, what happens to a report, and what is out of
+  scope, such as a server that somebody else runs (issue 52). One
+  maintainer reads the reports, with no promise of a time for a reply.
+  The forms of a new issue ask for the version and the install, and for a
+  tick that the report holds no data of a real person or animal.
 - Faults (ADR 0125, issue 42). Each warning and error that the code
   reports, and each process that crashes, is a fault that goes to each
   reporter that a root user turns on at `/root/faults`. A fault holds the
@@ -448,6 +486,13 @@ release (ADR 0047).
     "What leaves the server".
 - The log has the field `route`, the template of the route of a request
   or a page (ADR 0125).
+- Keyboard shortcuts (ADR 0129, issue 40): `?` shows the list, `/` goes to the
+  search, `n` opens the form of a new record, `g` then a letter goes to a part
+  of the organisation, and `[` and `]` go to the day before and after on the
+  tasks. Escape closes an open form. The letters work only outside a field,
+  each control that has one says it to a screen reader, and each person can
+  turn them off on the page of their notifications. The list is in a dialog
+  (button "Keyboard shortcuts" in the footer) and in the colophon.
 - An organisation can give each member a share of Ruby for a month, on
   the settings page of Ruby: "Share of one member for a month, in US
   dollars" (ADR 0117, issue 41). A member who has used their share is
@@ -849,6 +894,13 @@ release (ADR 0047).
   The section "The assistant, Ruby" of `docs/self-hosting.md` now has the
   steps for each service, what goes to the service, the cost, the limits,
   words for the privacy notice of a rescue, and how to turn Ruby off.
+- An administrator, a member whose role has the power "Change the
+  settings of the organisation", reads the conversations of a member with
+  Ruby: each name in the table of the use on the settings of Ruby opens
+  that member's conversations, and each opens as the member sees it, with
+  no field and no button, so that nothing in it changes. A root user who
+  is no member of the organisation reads none. Each member is told on the
+  start of Ruby and on "Your conversations".
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.
@@ -1033,7 +1085,9 @@ release (ADR 0047).
   is named by its condition too, and the two lists on the page of a
   resident are named "Conditions now" and "Earlier conditions". On the
   root page, the forms "New organisation" and "Make a user a root user"
-  are named by their headings (issue 33).
+  are named by their headings. On the dose calculator, each button "Use
+  this weight" is named by the measurement that it uses too, so a screen
+  reader tells the buttons apart (issue 33).
 - Each warning and error that Rescord writes goes through one function,
   `Rescord.Log.failure/4`, and a line now reads `words: reason` with the
   safe reason of ADR 0077 (issue 42, F1). A job that returns an error now

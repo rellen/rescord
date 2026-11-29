@@ -99,6 +99,8 @@ defmodule RescordWeb.ResidentsLive do
             :if={@can_register?}
             navigate={~p"/o/#{@organisation.short_name}/residents/new"}
             data-variant="primary"
+            data-shortcut="n"
+            aria-keyshortcuts="n"
           >
             <.icon name="plus" /> New resident
           </.link>

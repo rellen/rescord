@@ -41,3 +41,7 @@ npm-debug.log
 /priv/localize/inflection/
 # The service worker, which esbuild writes from assets/js/sw.ts (issue 29).
 /priv/static/sw.js
+
+# The traces and the screenshots of a browser test that a person asks for.
+/traces/
+/screenshots/

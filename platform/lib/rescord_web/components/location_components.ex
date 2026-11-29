@@ -17,7 +17,7 @@ defmodule RescordWeb.LocationComponents do
   def new_location(assigns) do
     ~H"""
     <details id="new-location">
-      <summary><.icon name="plus" /> New location</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New location</summary>
       <.form for={@form} id="location" phx-submit="add">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input

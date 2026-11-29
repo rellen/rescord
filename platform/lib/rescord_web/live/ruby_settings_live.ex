@@ -267,7 +267,13 @@ defmodule RescordWeb.RubySettingsLive do
           at_share={@at_share}
           share?={@settings.member_allowance != nil}
         />
-        <.use_of_month :if={@use} use={@use} allowance={@settings.allowance} people={@people} />
+        <.use_of_month
+          :if={@use}
+          use={@use}
+          allowance={@settings.allowance}
+          people={@people}
+          organisation={@organisation}
+        />
         <.answers
           :if={@answers}
           answers={@answers}

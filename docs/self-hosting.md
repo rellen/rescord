@@ -77,6 +77,20 @@ section "Upgrade notes" of the release in `CHANGELOG.md` says which.
 The branch `main` has changes that no release has yet. Read this guide at
 the tag of the version that you install.
 
+Each release has a software bill of materials (SBOM) and an attestation of
+the workflow that built it (issue 52). The image holds an SBOM and the
+provenance of its build for each architecture, and each tarball has an SBOM
+beside it, `rescord-linux-<arch>.cdx.json`, in CycloneDX, which
+`SHA256SUMS` lists too. To check that a download is the one that the
+release workflow of `rellen/rescord` built, with the GitHub CLI:
+
+```sh
+gh attestation verify rescord-linux-amd64.tar.gz --repo rellen/rescord
+gh attestation verify oci://ghcr.io/rellen/rescord:0.2.0 --repo rellen/rescord
+```
+
+The releases up to 0.2.0 have neither.
+
 ## Install
 
 ### With Docker Compose
@@ -244,6 +258,36 @@ repository, on a machine with Docker.
    rescord check you@example.org
    rescord bootstrap-root you@example.org
    ```
+
+## Try Rescord with a sample refuge
+
+The sample refuge is an organisation with made-up records and a history of
+some weeks: residents with their housing and their journal, a litter of
+kittens, a condition that ended, routines and their tasks, stock, expenses
+and comments (issue 51). It shows what each page is for before a refuge
+has records of its own. It is a command and not a migration: a server gets
+the sample only when somebody runs it.
+
+Give it a short name and the email address of its administrator. The
+address can be of a user who exists, or a new one, who asks for a
+sign-in link on the sign-in page as each person does:
+
+```sh
+docker compose exec rescord bin/seed demo you@example.org     # Docker Compose
+sudo rescord-seed demo you@example.org                        # NixOS
+rescord seed demo you@example.org                             # the tarball, with the rescord() of "From the tarball"
+```
+
+The organisation is then at `/o/demo`, and its name ends in "(sample)".
+The command refuses a short name that an organisation has already, so it
+never writes into a real refuge. Each other person of the sample has an
+address in `.invalid`, which no mail server takes, so the sample sends no
+email.
+
+Rescord cannot delete an organisation yet (issue 50), so the sample stays
+after you are done with it: give it a short name that says what it is,
+such as `demo`, and try it on a server for trying rather than on the
+server of a refuge.
 
 ## Check the server
 

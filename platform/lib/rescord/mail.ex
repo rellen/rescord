@@ -45,12 +45,15 @@ defmodule Rescord.Mail do
   The email of an invitation to the organisation with the name
   `organisation`. `invited_by` is the address of the member who invited the
   person, or `nil`. `url` is the address of the page where a person asks
-  for a sign-in link: the email has no token.
+  for a sign-in link: the email has no token. `notice` is the address of
+  the privacy notice of the organisation (issue 52).
   """
-  @spec invitation(String.t(), String.t(), String.t() | nil, String.t()) :: Swoosh.Email.t()
-  def invitation(to, organisation, invited_by, url) do
+  @spec invitation(String.t(), String.t(), String.t() | nil, String.t(), String.t()) ::
+          Swoosh.Email.t()
+  def invitation(to, organisation, invited_by, url, notice) do
     build(to, "You are invited to #{organisation} on Rescord", Invitation, %{
       url: url,
+      notice: notice,
       organisation: organisation,
       invited_by: invited_by || "Somebody",
       preview: "Sign in with this email address. You need no password.",
@@ -101,7 +104,8 @@ defmodule Rescord.Mail do
          "kim@example.org",
          "Wattle Creek Refuge",
          "sam@example.org",
-         "https://rescord.example.org/sign-in"
+         "https://rescord.example.org/sign-in",
+         "https://rescord.example.org/privacy/4f6c2a1e-8b3d-4c5e-9a7f-1d2e3f4a5b6c"
        )},
       {"erasure-done",
        erasure_done(

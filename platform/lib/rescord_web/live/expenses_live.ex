@@ -143,6 +143,8 @@ defmodule RescordWeb.ExpensesLive do
             :if={@can_record?}
             navigate={new_path(@organisation, @resident)}
             data-variant="primary"
+            data-shortcut="n"
+            aria-keyshortcuts="n"
           >
             <.icon name="plus" /> Record an expense
           </.link>

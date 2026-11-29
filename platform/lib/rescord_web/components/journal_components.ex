@@ -30,7 +30,9 @@ defmodule RescordWeb.JournalComponents do
   def new_entry(assigns) do
     ~H"""
     <details id="new-entry" open={@open?}>
-      <summary><.icon name="plus" /> New journal entry</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n">
+        <.icon name="plus" /> New journal entry
+      </summary>
       <.form for={@form} id="entry" phx-change="choose" phx-submit="write">
         <.input
           field={@form[:kind]}

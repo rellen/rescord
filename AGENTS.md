@@ -148,6 +148,17 @@ for Rescord.
 - After a change to a workflow, such as a new version of an action, run
   Release with `dry_run`: it builds and checks each part, and publishes
   nothing.
+- **Each action is pinned to a full commit**, with its version as a
+  comment: `actions/checkout@<40 hex> # v7.0.1` (issue 52). Read the commit
+  of a tag with `git ls-remote --tags https://github.com/<owner>/<repo>`,
+  and take the commit of the tag (`^{}`) when the tag is annotated.
+  Dependabot updates the commit and the comment. Each checkout has
+  `persist-credentials: false`, a job has only the permissions that it
+  needs, and a called workflow gets each secret by name, never `inherit`.
+  Before a push that changes `.github/`, run
+  `nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck nixpkgs#zizmor -c sh -c 'actionlint && zizmor --offline .github'`.
+  CI runs zizmor with its online audits too. `.github/zizmor.yml` holds each
+  rule that it leaves out, with its reason.
 
 ## Migrations and upgrades
 
@@ -209,6 +220,16 @@ hand (ADR 0073). Read it before you write a migration. In short:
   database for development with records, `up`, `down` and `up` again; and
   in `scripts/upgrade-test.sh`, with rows of that kind that the last
   release makes.
+
+## Known faults
+
+`docs/known-faults.md` lists each open fault that a release has, for an
+operator (issue 52). A person or an agent that finds a fault and does not
+fix it in the same commit adds an entry there, in a `docs(faults):`
+commit, with steps on the sample refuge or the fixtures and never on real
+data, and opens an issue for it with the form "A fault". The commit that
+fixes a fault moves its entry to "Fixed" with its version, and its entry
+in `CHANGELOG.md` names the KF number.
 
 ## Conventions
 
@@ -1378,7 +1399,7 @@ hand (ADR 0073). Read it before you write a migration. In short:
 | `platform/priv/static/fonts/` | the font files that the application serves, with their licence |
 | `platform/AGENTS.md` | the usage rules of the dependencies, written by `mix usage_rules.sync` |
 | `devenv.nix`, `devenv.yaml`, `devenv.lock` | the toolchain (ADR 0001) |
-| `platform/lib/rescord/release.ex`, `platform/rel/` | the tasks of a release, with the rehearsal of an upgrade in `release/rehearsal.ex` (ADR 0081), and its scripts in `bin`: `server`, `migrate`, `bootstrap-root`, `check`, `backup`, `restore`, `move-storage`, `rotate-vault` and `check-files` (ADR 0044, ADR 0049, ADR 0050, ADR 0059, ADR 0068, ADR 0091) |
+| `platform/lib/rescord/release.ex`, `platform/rel/` | the tasks of a release, with the rehearsal of an upgrade in `release/rehearsal.ex` (ADR 0081), and its scripts in `bin`: `server`, `migrate`, `bootstrap-root`, `check`, `backup`, `restore`, `move-storage`, `rotate-vault`, `check-files` and `seed` (ADR 0044, ADR 0049, ADR 0050, ADR 0059, ADR 0068, ADR 0091, issue 51) |
 | `platform/lib/rescord/storage.ex`, `storage/` | the stores of the files, a directory and a bucket of S3, and the move from one into the other (ADR 0038, ADR 0059) |
 | `platform/Dockerfile`, `deploy/` | the image, the Compose file, and the systemd unit |
 | `flake.nix`, `nix/` | the Nix package, the NixOS module and its test |

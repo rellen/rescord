@@ -64,12 +64,14 @@ defmodule Rescord.Accounts.Actions.SendInvitation do
 
   defp email(organisation, signal) do
     {module, function} = Application.fetch_env!(:rescord, :sign_in_page_url)
+    {notice_module, notice_function} = Application.fetch_env!(:rescord, :privacy_notice_url)
 
     Rescord.Mail.invitation(
       to_string(signal.email),
       organisation.name,
       signal.invited_by && to_string(signal.invited_by),
-      apply(module, function, [])
+      apply(module, function, []),
+      apply(notice_module, notice_function, [organisation.notice_id])
     )
   end
 

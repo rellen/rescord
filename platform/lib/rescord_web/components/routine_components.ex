@@ -168,7 +168,7 @@ defmodule RescordWeb.RoutineComponents do
   def new_routine(assigns) do
     ~H"""
     <details id="new-routine" open={@prescription != nil}>
-      <summary><.icon name="plus" /> New routine</summary>
+      <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New routine</summary>
       <.routine_form
         button="Start the routine"
         form={@form}

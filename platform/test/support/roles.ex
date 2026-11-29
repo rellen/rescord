@@ -21,8 +21,10 @@ defmodule RescordWeb.Roles do
   `complementary/1`, `article/1`, `heading/0..3`, `button/1`, `link/1`,
   `field/1`, `table/1`, `row/1`, `alert/0` and `status/0`.
 
-  The queries `has?/2`, `all/2`, `one/2`, `text/2` and `names/2` read a
-  session, the HTML of a controller or the HTML of a component.
+  The queries `has?/2`, `all/2`, `one/2`, `text/2`, `names/2` and
+  `description/2` (what `aria-describedby` names: the hint or the problem
+  of a field) read a session, the HTML of a controller or the HTML of a
+  component.
 
   The accessible name is a short form of the W3C computation: the text of
   `aria-labelledby`, else `aria-label`, else the `<label>` of a field, else
@@ -211,6 +213,27 @@ defmodule RescordWeb.Roles do
   @doc "The words of the one element, with spaces folded and icons left out."
   @spec text(source, t) :: String.t()
   def text(source, locator), do: source |> one(locator) |> visible_text()
+
+  @doc """
+  The words that describe the one element: those of the elements that its
+  `aria-describedby` names, as a screen reader says them after its name.
+  A hint or a problem below a field. `""` when nothing describes it.
+  """
+  @spec description(source, t) :: String.t()
+  def description(source, locator) do
+    root = document(source)
+
+    case root |> one(locator) |> attribute("aria-describedby") do
+      nil ->
+        ""
+
+      ids ->
+        ids
+        |> String.split()
+        |> Enum.map_join(" ", &(root |> LazyHTML.query_by_id(&1) |> visible_text()))
+        |> fold()
+    end
+  end
 
   @doc "Where the one link that the locator finds leads."
   @spec href(source, t) :: String.t() | nil

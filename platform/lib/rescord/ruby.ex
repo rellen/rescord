@@ -480,6 +480,19 @@ defmodule Rescord.Ruby do
     end
   end
 
+  @doc """
+  Whether the person of `opts` reads the conversations of each member of
+  the organisation: a member whose role has the power `settings`. A root
+  user who is no member does not: the conversations have no bypass.
+  """
+  @spec reads_conversations?(keyword) :: boolean
+  def reads_conversations?(opts) do
+    case Granted.role_of(opts[:actor], Keyword.fetch!(opts, :tenant)) do
+      nil -> false
+      role -> Rescord.Accounts.granted?(role, Conversation, :of_member)
+    end
+  end
+
   @doc "Whether the person of `opts` can change the settings of Ruby of the organisation."
   @spec sets?(keyword) :: boolean
   def sets?(opts), do: can_set?(opts)

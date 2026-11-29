@@ -20,6 +20,8 @@ defmodule RescordWeb.NotificationsLive do
     * "ntfy": a topic of the person's own, with its address, a new address,
       and a stop.
     * "What goes where": the channels of each kind of notification.
+    * "Keyboard shortcuts": the letter shortcuts of the person on or off
+      (issue 40, WCAG 2.1.4).
 
   A device and a topic are of the person, not of the organisation: they
   get the notifications of each organisation of the person. The page acts
@@ -146,6 +148,29 @@ defmodule RescordWeb.NotificationsLive do
     end
   end
 
+  # The letter shortcuts of the keyboard of the person (issue 40). The page
+  # changes only the user who is signed in.
+  def handle_event("shortcuts", %{"shortcuts" => %{"on" => on}}, socket)
+      when on in ["true", "false"] do
+    user = socket.assigns.current_user
+
+    case Rescord.Accounts.set_keyboard_shortcuts(user, on == "true", actor: user) do
+      {:ok, changed} ->
+        on? = changed.keyboard_shortcuts?
+
+        {:noreply,
+         socket
+         |> assign(current_user: %{user | keyboard_shortcuts?: on?}, problems: [])
+         |> put_flash(
+           :info,
+           if(on?, do: "The keyboard shortcuts are on.", else: "The keyboard shortcuts are off.")
+         )}
+
+      {:error, error} ->
+        {:noreply, assign(socket, problems: Rescord.Accounts.error_messages(error))}
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   defp offered(offer) do
@@ -251,6 +276,29 @@ defmodule RescordWeb.NotificationsLive do
           </fieldset>
           <p><small>Each notification is on this page in any case.</small></p>
           <footer><button type="submit">Save</button></footer>
+        </form>
+      </section>
+
+      <section aria-labelledby="shortcuts-setting-heading">
+        <h2 id="shortcuts-setting-heading">Keyboard shortcuts</h2>
+        <form id="shortcuts-form" phx-change="shortcuts">
+          <input type="hidden" name="shortcuts[on]" value="false" />
+          <label>
+            <input
+              type="checkbox"
+              name="shortcuts[on]"
+              value="true"
+              checked={@current_user.keyboard_shortcuts?}
+              aria-describedby="shortcuts-setting-hint"
+            /> Letter shortcuts, such as n for a new record
+          </label>
+          <p id="shortcuts-setting-hint">
+            <small>
+              The same on each device where you sign in. A screen reader or a voice control can use the
+              same letters: turn them off then. Escape and Ctrl+Enter stay. Press ? for the list,
+              or read it in the <a href={~p"/colophon#keyboard-shortcuts"}>colophon</a>.
+            </small>
+          </p>
         </form>
       </section>
     </Layouts.app>
