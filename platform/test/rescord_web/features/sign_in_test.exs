@@ -14,6 +14,7 @@ defmodule RescordWeb.Features.SignInTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   setup do
     root = root!()
@@ -26,13 +27,16 @@ defmodule RescordWeb.Features.SignInTest do
     {:ok, organisation: organisation, address: to_string(user.email)}
   end
 
+  defp title, do: main() |> heading(level: 1)
+  defp site, do: banner() |> navigation("Site")
+
   # Asks for a link on the sign-in page, as a person does.
   defp ask_for_link(session, address) do
     session
     |> visit(~p"/sign-in")
     |> fill_in("Email address", with: address)
     |> click_button("Send me a link")
-    |> assert_has("h1", text: "Look in your email")
+    |> assert_has(title(), text: "Look in your email")
   end
 
   # The link in the email for an address. The email leaves from a task, so
@@ -53,33 +57,33 @@ defmodule RescordWeb.Features.SignInTest do
     # The page of the link does not sign the person in. The button does.
     session
     |> visit(link)
-    |> assert_has("h1", text: "Sign in to Rescord")
-    |> assert_has("nav a", text: "Sign in")
-    |> refute_has("nav a", text: "Sign out")
+    |> assert_has(title(), text: "Sign in to Rescord")
+    |> assert_has(site() |> link("Sign in"))
+    |> refute_has(site() |> link("Sign out"))
     |> click_button("Sign in")
     |> assert_path(~p"/")
-    |> assert_has("hgroup p", text: "You are signed in as #{address}.")
-    |> assert_has("nav span", text: address)
+    |> assert_has(main(), text: "You are signed in as #{address}.")
+    |> assert_has(site(), text: address)
 
     # The page of the organisation is a LiveView. Its socket has the session.
     session
-    |> click_link("main a", "Wattle Creek")
+    |> click(main() |> link("Wattle Creek"))
     |> assert_path(~p"/o/#{organisation.short_name}")
     |> assert_connected()
-    |> assert_has("h1", text: "Wattle Creek")
-    |> assert_has("main", text: "Your role in this organisation: Member.")
+    |> assert_has(title(), text: "Wattle Creek")
+    |> assert_has(main(), text: "Your role in this organisation: Member.")
 
     session
     |> click_link("Sign out")
     |> assert_path(~p"/sign-in")
-    |> assert_has("nav a", text: "Sign in")
-    |> refute_has("nav a", text: "Sign out")
+    |> assert_has(site() |> link("Sign in"))
+    |> refute_has(site() |> link("Sign out"))
 
     # After the sign-out, the page of the organisation does not open.
     session
     |> visit(~p"/o/#{organisation.short_name}")
     |> assert_path(~p"/")
-    |> assert_has("hgroup p", text: "Sign in to go on.")
+    |> assert_has(main(), text: "Sign in to go on.")
   end
 
   test "an address with no user gets the same page, and no email", %{conn: session} do
@@ -99,15 +103,15 @@ defmodule RescordWeb.Features.SignInTest do
     session
     |> visit(link)
     |> click_button("Sign in")
-    |> assert_has("hgroup p", text: "You are signed in as #{address}.")
+    |> assert_has(main(), text: "You are signed in as #{address}.")
     |> click_link("Sign out")
     |> assert_path(~p"/sign-in")
 
     session
     |> visit(link)
     |> click_button("Sign in")
-    |> assert_has("h1", text: "This link does not work")
-    |> assert_has("nav a", text: "Sign in")
+    |> assert_has(title(), text: "This link does not work")
+    |> assert_has(site() |> link("Sign in"))
     |> click_link("Ask for a new link")
     |> assert_path(~p"/sign-in")
   end
