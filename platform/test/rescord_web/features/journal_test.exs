@@ -14,6 +14,7 @@ defmodule RescordWeb.Features.JournalTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
 
@@ -45,7 +46,7 @@ defmodule RescordWeb.Features.JournalTest do
     |> fill_in("Value", with: "1095")
     |> select("Unit", option: "g")
     |> click_button("Write the entry")
-    |> assert_has("article p", text: "Weight: 1,095 g")
+    |> assert_has(main() |> article(nil), text: "Weight: 1,095 g")
     |> assert_connected()
 
     # A refusal keeps the form open, with what the member typed.
@@ -55,13 +56,13 @@ defmodule RescordWeb.Features.JournalTest do
     |> fill_in("Note", with: "Given in the left leg.")
     |> evaluate("document.querySelector('#entry [name=\"entry[vaccine]\"]').required = false")
     |> click_button("Write the entry")
-    |> assert_has("main p[role=alert]", text: "Vaccine is required")
+    |> assert_has(main() |> alert(), text: "Vaccine is required")
     # The words of a text area are its value, and not its text.
     |> evaluate("document.querySelector('#entry textarea').value", fn value ->
       assert value == "Given in the left leg."
     end)
     |> fill_in("Vaccine", with: "A sample vaccine")
     |> click_button("Write the entry")
-    |> assert_has("article p", text: "Vaccine: A sample vaccine")
+    |> assert_has(main() |> article(nil), text: "Vaccine: A sample vaccine")
   end
 end
