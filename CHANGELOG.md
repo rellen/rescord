@@ -1267,6 +1267,16 @@ release (ADR 0047).
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.
 
+- The chosen tasks of a day have a bar of their own at the foot of the
+  list (issue 49, ADR 0137): how many are chosen, "Clear the choice", and
+  "Mark done" and "Take", which were the buttons "Mark the chosen done"
+  and "Take the chosen" above the list. The bar shows only while a task
+  is chosen, stays at the foot of the screen while the list shows, and
+  never covers the last task. On a phone a message sits above it, the box
+  of each task is as large as a finger, and "Choose all on this page"
+  stays above the cards. A change of the search, a filter, the sort, the
+  page or the day clears the choice, and a task that another member
+  finishes leaves it.
 - A text field reaches the server when a person leaves it, not at each
   key (issue 48). The notes of a lost connection say that what a person
   typed stays on the page. The form of a comment is empty after a send

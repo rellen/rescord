@@ -112,6 +112,10 @@ defmodule RescordWeb.TaskComponents do
     default: false,
     doc: "the person can mark several tasks done, or take them, at once (issue 39)"
 
+  attr :chosen, :any,
+    default: MapSet.new(),
+    doc: "the ids of the chosen tasks, which `RescordWeb.Choice` holds (ADR 0137)"
+
   attr :drafts, :map, default: %{}, doc: "what the person typed and has not sent (issue 48)"
 
   attr :allergies, :map,
@@ -126,7 +130,8 @@ defmodule RescordWeb.TaskComponents do
   of earlier days that are still due come first, each with its day.
 
   A person who can complete or take a task chooses open tasks with the
-  checkbox of each row, and marks them done or takes them with one press.
+  checkbox of each row, and marks them done or takes them with one press
+  in the bar of the chosen tasks (ADR 0137), at the end of the section.
   """
   def tasks(assigns) do
     ~H"""
@@ -144,23 +149,10 @@ defmodule RescordWeb.TaskComponents do
         page_size={[default: 50, options: [50, 100, 200]]}
         search={[label: "Search", placeholder: "A word of the title"]}
         selectable={if @can_choose?, do: &(&1.state == :due), else: false}
+        on_selection_change={:chosen}
+        on_query_change={:collection_read}
         click={fn _task -> nil end}
       >
-        <:bulk_action
-          :if={Tasks.role_can?(@role, :complete)}
-          action={&Tasks.complete_chosen/2}
-          label="Mark the chosen done ({count})"
-          on_success={:chosen_done}
-          on_error={:chosen_refused}
-        />
-        <:bulk_action
-          :if={Tasks.role_can?(@role, :take)}
-          action={&Tasks.take_chosen/2}
-          label="Take the chosen ({count})"
-          variant={:secondary}
-          on_success={:chosen_taken}
-          on_error={:chosen_refused}
-        />
         <:filter
           field="who"
           type="select"
@@ -227,6 +219,25 @@ defmodule RescordWeb.TaskComponents do
           <.actions task={task} user={@user} role={@role} drafts={@drafts} />
         </:col>
       </Cinder.collection>
+      <.chosen_bar
+        id="chosen-tasks"
+        label="Chosen tasks"
+        count={RescordWeb.Choice.count(@chosen)}
+        one="task"
+        many="tasks"
+      >
+        <.button
+          :if={Tasks.role_can?(@role, :complete)}
+          type="button"
+          variant="primary"
+          phx-click="complete_chosen"
+        >
+          <.icon name="check" /> Mark done
+        </.button>
+        <.button :if={Tasks.role_can?(@role, :take)} type="button" phx-click="take_chosen">
+          <.icon name="user" /> Take
+        </.button>
+      </.chosen_bar>
     </section>
     """
   end

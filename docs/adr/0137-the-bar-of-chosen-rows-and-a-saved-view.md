@@ -1,0 +1,92 @@
+# ADR 0137: The bar of chosen rows, and a saved view for each member
+
+Status: accepted. Issue 49 is the design; the maintainer kept each of its
+judgement calls, and confirmed call 7, the view on the server
+(28 November 2026). It amends ADR 0127, whose two buttons move into the
+bar. This record holds what is built: the bar on the tasks of a day
+(parts 1 to 5 of the issue).
+
+## Context
+
+ADR 0127 put a choice of rows on the tasks of a day, with Cinder's
+`selectable` and two `:bulk_action` slots. Cinder 0.18.1 drew the two
+buttons in its own toolbar above the table, which no rule of Rescord's
+CSS placed: on a phone, where a table is a list of cards (ADR 0061), the
+buttons were out of sight after the first scroll, and the flash at the
+foot of a phone had no rule beside them.
+
+## Decision
+
+### What Cinder 0.18.1 gives the page
+
+The build read `deps/cinder` first:
+
+- `on_selection_change={:event}` sends the page
+  `{:event, %{selected_ids: MapSet, selected_count:, component_id:, action:}}`
+  at each toggle, "all on this page", clear, removal, and when the query
+  of the collection changes. `on_query_change={:event}` sends
+  `{:event, %{query:, count:, id:}}` after each read, with the query that
+  Cinder ran, with its filters, search and sort and without its page.
+- Cinder keeps the choice across a change of a filter, the search, the
+  sort and the page, and a read again does not prune it. It clears it
+  when the `query` struct changes, so the page makes the query once for
+  each address: a query made again in a render is another struct, and
+  cleared the choice at each render of the page.
+- No function changes the choice from the page. `Cinder.Update.remove_items/3`
+  drops rows from the data too.
+- A collection with no `:bulk_action` slot draws no toolbar.
+  `Cinder.BulkActionExecutor.execute/2` is public, and narrows the query
+  of the collection to the chosen ids, as a bulk action of Cinder does.
+
+### The bar
+
+1. **`RescordWeb.Choice`** holds the ids in the assign `chosen`, from
+   `on_selection_change`. It runs an action of the bar with
+   `BulkActionExecutor.execute/2`, as the person of the page, so a forged
+   id outside the query does nothing. It changes Cinder's choice with
+   `send_update(Cinder.LiveComponent, id: ..., selected_ids: ...)`, the
+   assign under which Cinder keeps it and sends it: the page tests of the
+   choice fail when a version of Cinder renames it.
+2. **`<.chosen_bar>`** in `CoreComponents`: a `section[data-chosen-bar]`
+   named for its list ("Chosen tasks") at the end of the section of the
+   collection, drawn only while a row is chosen, with the count
+   (`Locale.count/3`, "3 tasks chosen"), **Clear the choice**, and the
+   actions. Cinder's toolbar is not drawn: the collection has no
+   `:bulk_action` slot.
+3. **Its place.** `position: sticky; inset-block-end: 0` inside the
+   section, at each width: at the foot of the screen while the list
+   shows, and under the last row after it. On a phone it has two rows,
+   the count with Clear and then the actions side by side, each `--tap`
+   high; from 40rem one row. Its height is the token `--chosen-bar`.
+4. **The flash.** While a bar shows, the flash group of a phone sits
+   above it (`:root:has([data-chosen-bar])`); on a wide screen it stays in
+   the top corner. The root has `scroll-padding-block-end:
+   var(--chosen-bar)`, so a focused box is never under the bar
+   (WCAG 2.4.11). An action clears the choice, so its status shows alone.
+5. **The box in a card.** `vendor.css` draws the box of Cinder 44px
+   square, with a box of 24px in its middle, at the start of the line of
+   the title (the system box comes back in forced colours). The header of
+   a table with a box stays on a phone, as a header with a sort does, and
+   says "Choose all on this page" beside its box. The rules of ADR 0127 on
+   the box move from `elements.css` to `vendor.css`, the layer of the
+   markup of a dependency.
+6. **The rules of a choice.** A new address (a filter, the search, the
+   sort, the page, the day) clears the choice. After each read, the page
+   asks the domain which chosen rows the query still holds and can still
+   be chosen (`Rescord.Tasks.choosable/2`), and the others leave the
+   choice. The choice is not in the address. A refused action keeps it.
+
+### The tasks
+
+The buttons of ADR 0127 are "Mark done" and "Take" in the bar: the bar
+says the count, and two short words fit side by side on a screen of
+320px. After a press the status says "Marked 3 tasks done.", the choice
+is cleared, and the focus goes to the heading of the list, as before.
+
+## Consequences
+
+- Cinder's `:bulk_action` slots, `on_success` and `on_error` are not used.
+  A new version of Cinder is checked with the page tests of the choice.
+- A row chosen and the bar are in the accessibility test (ADR 0090), and
+  `PhoneTest` holds the bar at 320px: it fits, the flash is above it, and
+  the last row shows above it.

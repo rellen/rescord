@@ -54,7 +54,6 @@ defmodule RescordWeb.Features.AccessibilityTest do
   defp shortcuts, do: dialog("Keyboard shortcuts")
 
   defp focused(session, locator), do: within(session, locator, &assert_has(&1, ":scope:focus"))
-  defp enabled(session, locator), do: within(session, locator, &assert_has(&1, ":scope:enabled"))
 
   defp invalid(session, locator),
     do: within(session, locator, &assert_has(&1, ":scope[aria-invalid=true]"))
@@ -181,7 +180,16 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_has(shortcuts())
       |> problems("the list of the shortcuts")
 
-    found = errors ++ menu ++ filter ++ notice ++ shortcuts
+    # A row chosen, with the bar of the chosen tasks (ADR 0137).
+    chosen =
+      session
+      |> visit("#{home}/tasks")
+      |> assert_connected()
+      |> click("tbody input[data-key=selection_checkbox_class]:not([disabled])")
+      |> assert_has(main() |> region("Chosen tasks"), text: "1 task chosen")
+      |> problems("a row chosen")
+
+    found = errors ++ menu ++ filter ++ notice ++ shortcuts ++ chosen
     assert found == [], Enum.join(found, "\n\n")
   end
 
@@ -361,7 +369,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
   end
 
   # Marking chosen tasks done (issue 39): each checkbox says which task it
-  # chooses, and after the press the focus goes to the heading of the list.
+  # chooses, the bar of the chosen tasks says how many (ADR 0137), and after
+  # the press the focus goes to the heading of the list.
   @tag browser_context_opts: [viewport: @wide]
   test "a person chooses tasks with the keyboard and marks them done with one press",
        %{conn: session, home: home, organisation: organisation, root: root} = context do
@@ -386,11 +395,10 @@ defmodule RescordWeb.Features.AccessibilityTest do
       ~s|document.querySelector("input[aria-label='Choose Brush Sir Reginald']").focus()|
     )
     |> press(":focus", "Space")
-    |> enabled(main() |> button("Mark the chosen done (2)"))
-    |> evaluate("""
-    Array.from(document.querySelectorAll("button"))
-      .find((button) => button.innerText.trim() === "Mark the chosen done (2)").focus()
-    """)
+    |> assert_has(main() |> region("Chosen tasks"), text: "2 tasks chosen")
+    |> evaluate(
+      ~s|document.querySelector("[data-chosen-bar] [phx-click=complete_chosen]").focus()|
+    )
     |> press(":focus", "Enter")
     |> assert_has(status(), text: "Marked 2 tasks done.")
     |> focused(day())

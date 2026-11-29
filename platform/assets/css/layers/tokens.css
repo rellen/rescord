@@ -117,6 +117,12 @@
   /* The height of the site bar, which stays at the top of a phone. */
   --bar-size: 3.5rem;
 
+  /* The height of the bar of chosen rows (ADR 0137), which stays at the foot
+     of a list: on a phone two rows, the count with Clear and then the
+     actions, each as high as a finger; from 40rem one row. The flash and
+     the scroll of the focus keep clear of it. */
+  --chosen-bar: calc(2 * var(--tap) + 1.5rem + 2px);
+
   /* Three grounds, one above the other: the page, a card on it, and a menu
      or a list of choices above a card. In the dark scheme a shadow does not
      show, so the raised ground is lighter than the card. */
@@ -169,4 +175,10 @@
   --tint: color-mix(in srgb, var(--text) 6%, transparent);
 
   --shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.35);
+}
+
+@media (width >= 40rem) {
+  :root {
+    --chosen-bar: calc(var(--tap) + 1rem + 2px);
+  }
 }

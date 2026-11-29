@@ -29,7 +29,7 @@ defmodule RescordWeb.TasksLive do
   import RescordWeb.TaskComponents
 
   alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Tasks}
-  alias RescordWeb.TaskWords
+  alias RescordWeb.{Choice, TaskWords}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -44,6 +44,7 @@ defmodule RescordWeb.TasksLive do
     {:ok,
      socket
      |> LiveChanges.listen([Tasks], &read_again/1)
+     |> Choice.start()
      |> assign(
        page_title: "Tasks",
        allergies: allergies,
@@ -79,15 +80,32 @@ defmodule RescordWeb.TasksLive do
         _not_a_date -> today
       end
 
+    query = query_of(uri)
+
+    # A new address is a new filter, search, sort, page or day: the choice
+    # holds only the rows on the screen (ADR 0137).
     {:noreply,
      socket
-     |> assign(day: day, today: today, now: DateTime.utc_now(), query: query_of(uri))
+     |> Choice.changed("tasks", socket.assigns[:query], query)
+     |> assign(day: day, today: today, now: DateTime.utc_now(), query: query)
+     |> assign_day_query()
      |> assign_form()}
   end
 
   defp options(socket) do
     [actor: socket.assigns.current_user, tenant: socket.assigns.organisation]
   end
+
+  # The query of the collection, made once for each address: Cinder clears
+  # the choice when its query changes, and a query made again in a render is
+  # another struct.
+  defp assign_day_query(socket),
+    do:
+      assign(
+        socket,
+        :day_query,
+        Tasks.query_to_day(socket.assigns.day, day_options(socket.assigns))
+      )
 
   # After a change of another person (ADR 0096): the rows stay on the page
   # while Cinder reads.
@@ -223,35 +241,57 @@ defmodule RescordWeb.TasksLive do
         &Tasks.skip_task(&1, %{skip_reason: non_blank(reason)}, options(socket))
       )
 
-  # Ignore an event that this page does not know.
-  def handle_event(_event, _params, socket), do: {:noreply, socket}
+  def handle_event("complete_chosen", _params, socket),
+    do: {:noreply, chosen(socket, &Tasks.complete_chosen/2, "done")}
 
-  # After a press on the chosen tasks (issue 39): the status says what
-  # changed, and the focus goes to the heading of the list, because the
-  # button is disabled now that nothing is chosen.
-  @impl true
-  def handle_info({:chosen_done, result}, socket), do: {:noreply, chosen(socket, result, "done")}
+  def handle_event("take_chosen", _params, socket),
+    do: {:noreply, chosen(socket, &Tasks.take_chosen/2, "taken")}
 
-  def handle_info({:chosen_taken, result}, socket),
-    do: {:noreply, chosen(socket, result, "taken")}
-
-  def handle_info({:chosen_refused, %{reason: reason}}, socket) do
+  def handle_event("clear_choice", _params, socket) do
     {:noreply,
      socket
-     |> assign(problems: Accounts.error_messages(reason), refused_form?: false)
+     |> Choice.clear("tasks")
      |> push_event("focus", %{to: "#day-heading"})}
   end
 
+  # Ignore an event that this page does not know.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  # The choice of the rows, as Cinder tells it (ADR 0137).
+  @impl true
+  def handle_info({:chosen, %{component_id: "tasks"} = payload}, socket),
+    do: {:noreply, Choice.heard(socket, payload)}
+
+  # Cinder read the tasks again: a chosen task that left the list, or that
+  # is no longer due, leaves the choice.
+  def handle_info({:collection_read, %{id: "tasks", query: query}}, socket),
+    do: {:noreply, Choice.read(socket, "tasks", query, &Tasks.choosable/2)}
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  defp chosen(socket, %{result: count}, done) when is_integer(count) do
-    socket
-    |> assign(problems: [], refused_form?: false, now: DateTime.utc_now())
-    |> put_flash(:info, chosen_words(count, done))
-    |> push_event("focus", %{to: "#day-heading"})
-  end
+  # A press in the bar of the chosen tasks (issue 39, ADR 0137): the status
+  # says what changed, the choice is cleared, and the focus goes to the
+  # heading of the list, because the bar is gone. A refusal keeps the
+  # choice.
+  defp chosen(socket, action, done) do
+    case Choice.run(socket, action, socket.assigns.day_query) do
+      {:ok, count} when is_integer(count) ->
+        socket
+        |> assign(problems: [], refused_form?: false, now: DateTime.utc_now())
+        |> Choice.clear("tasks")
+        |> Cinder.Refresh.refresh_table("tasks")
+        |> put_flash(:info, chosen_words(count, done))
+        |> push_event("focus", %{to: "#day-heading"})
 
-  defp chosen(socket, _result, _done), do: socket
+      {:error, reason} ->
+        socket
+        |> assign(problems: Accounts.error_messages(reason), refused_form?: false)
+        |> push_event("focus", %{to: "#day-heading"})
+
+      _other ->
+        socket
+    end
+  end
 
   defp chosen_words(0, "done"), do: "No chosen task was still due."
   defp chosen_words(0, "taken"), do: "No chosen task was left to take."
@@ -384,7 +424,7 @@ defmodule RescordWeb.TasksLive do
       <.tasks
         day={@day}
         today={@today}
-        query={Tasks.query_to_day(@day, day_options(assigns))}
+        query={@day_query}
         url_state={@url_state}
         organisation={@organisation}
         members={@members}
@@ -395,6 +435,7 @@ defmodule RescordWeb.TasksLive do
         role={@role}
         now={@now}
         can_choose?={@can_choose?}
+        chosen={@chosen}
         drafts={@drafts}
         allergies={@allergies}
       />

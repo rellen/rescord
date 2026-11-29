@@ -427,6 +427,12 @@ in `CHANGELOG.md` names the KF number.
     `Rescord.Inventory.query_to_history/2` does.
   - A short list with no filter, no sort and no pages stays a table by
     hand (ADR 0079).
+  - **A choice of rows** (`selectable`) has no `:bulk_action` slot: the
+    page holds the choice with `RescordWeb.Choice` (`on_selection_change`
+    and `on_query_change`), draws `<.chosen_bar>` at the end of the
+    section of the collection, and runs each action itself (ADR 0137).
+    Make the query of such a collection once for each address, in
+    `handle_params`: Cinder clears the choice when its query changes.
   - Cinder has a LiveComponent inside. That does not change "No
     LiveComponents":
     we write none.

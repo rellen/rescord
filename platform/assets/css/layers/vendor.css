@@ -259,11 +259,13 @@
 /*
  * On a phone the header of a table is not shown (layer elements). The sort
  * controls of Cinder are in the header, so a header with a sort stays: its
- * row is a line of the sort controls, each as high as a finger. A column
- * with no sort keeps its header for a screen reader alone.
+ * row is a line of the sort controls, each as high as a finger. So does a
+ * header with the box "Choose all on this page" (ADR 0137), which then
+ * stays in view above the cards. A column with no sort keeps its header
+ * for a screen reader alone.
  */
 @media (width < 40rem) {
-  [data-key="thead_class"]:has([phx-click="toggle_sort"]) {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"], [data-key="selection_checkbox_class"]) {
     position: static;
     display: block;
     inline-size: auto;
@@ -273,7 +275,7 @@
     white-space: normal;
   }
 
-  [data-key="thead_class"]:has([phx-click="toggle_sort"]) > [data-key="header_row_class"] {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"], [data-key="selection_checkbox_class"]) > [data-key="header_row_class"] {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.25rem;
@@ -281,13 +283,13 @@
     border-block-end: 1px solid var(--border);
   }
 
-  [data-key="thead_class"]:has([phx-click="toggle_sort"]) [data-key="th_class"] {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"], [data-key="selection_checkbox_class"]) [data-key="th_class"] {
     display: block;
     padding: 0;
     border: none;
   }
 
-  [data-key="thead_class"]:has([phx-click="toggle_sort"]) [data-key="th_class"]:not(:has([phx-click="toggle_sort"])) {
+  [data-key="thead_class"]:has([phx-click="toggle_sort"], [data-key="selection_checkbox_class"]) [data-key="th_class"]:not(:has([phx-click="toggle_sort"], [data-key="selection_checkbox_class"])) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -430,6 +432,115 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: 1rem;
+}
+
+/*
+ * The box that chooses a row (ADR 0127, ADR 0137). Cinder draws it with no
+ * label, so the box itself is what a finger presses: 44px square, with a
+ * box of 24px drawn in its middle. Its name comes from `cinder_tables.ts`.
+ */
+input[data-key="selection_checkbox_class"] {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  margin: -0.625rem;
+  appearance: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+}
+
+input[data-key="selection_checkbox_class"]::before,
+input[data-key="selection_checkbox_class"]::after {
+  grid-area: 1 / 1;
+  content: "";
+}
+
+input[data-key="selection_checkbox_class"]::before {
+  box-sizing: border-box;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  background: var(--surface);
+  border: 2px solid var(--field);
+  border-radius: 0.25rem;
+}
+
+input[data-key="selection_checkbox_class"]:checked::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The tick of a chosen row, in the colour that the accent carries. */
+input[data-key="selection_checkbox_class"]:checked::after {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  background: var(--on-accent);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+input[data-key="selection_checkbox_class"]:disabled {
+  cursor: default;
+}
+
+input[data-key="selection_checkbox_class"]:disabled::before {
+  background: var(--tint);
+  border-color: var(--border);
+}
+
+input[data-key="selection_checkbox_class"]:focus-visible {
+  outline-offset: -0.5rem;
+}
+
+/* In the colours of the system the drawn box would not show: the box of the
+   browser comes back. */
+@media (forced-colors: active) {
+  input[data-key="selection_checkbox_class"] {
+    appearance: auto;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: 0;
+  }
+
+  input[data-key="selection_checkbox_class"]::before,
+  input[data-key="selection_checkbox_class"]::after {
+    content: none;
+  }
+}
+
+@media (width < 40rem) {
+  /* On a card the box is at the start of the line of the title, and the
+     title is the cell after it. */
+  td:first-child:has(> input[data-key="selection_checkbox_class"]) {
+    flex: 0 0 auto;
+    align-self: center;
+    font-weight: 400;
+  }
+
+  td:first-child:has(> input[data-key="selection_checkbox_class"]) + td {
+    flex: 1 0 calc(100% - var(--tap) - 1rem);
+    align-self: center;
+    font-weight: 600;
+  }
+
+  /* The box of the header chooses each row of the page, and says so in
+     the line of the sort controls. A screen reader has its name. */
+  [data-key="thead_class"] [data-key="th_class"]:has(> input[data-key="selection_checkbox_class"]) {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    gap: 0.25rem;
+    padding-inline: 0.625rem 0.5rem;
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  [data-key="thead_class"] [data-key="th_class"]:has(> input[data-key="selection_checkbox_class"])::after {
+    font-weight: 400;
+    content: "Choose all on this page";
+    content: "Choose all on this page" / "";
+  }
 }
 
 /* A row or an item that the user selected. */

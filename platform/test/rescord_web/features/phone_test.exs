@@ -282,8 +282,13 @@ defmodule RescordWeb.Features.PhoneTest do
           // The checkbox is on the line of the title.
           beside: row.querySelector("td:nth-child(1)").getBoundingClientRect().top <
             row.querySelector("td:nth-child(2)").getBoundingClientRect().bottom,
-          // The header row is not in view, and is still in the page.
+          // The header row is the line of the box that chooses each row of
+          // the page (ADR 0137), which says so.
           header: document.querySelector("thead").getBoundingClientRect().height,
+          all: getComputedStyle(document.querySelector("thead th:first-child"), "::after").content,
+          // What a finger presses to choose a row is 44px square.
+          box: Math.min(...["width", "height"].map((side) =>
+            row.querySelector("td:nth-child(1) input").getBoundingClientRect()[side])),
           label: label.content
         };
       })()
@@ -292,7 +297,9 @@ defmodule RescordWeb.Features.PhoneTest do
         assert card["in_view"], "the button Done is outside the screen"
         assert card["stacked"], "the cells of a task are side by side"
         assert card["beside"], "the checkbox of a task is not beside its title"
-        assert card["header"] <= 1
+        assert card["header"] >= 43.5, "the line of Choose all is #{card["header"]}px high"
+        assert card["all"] =~ "Choose all on this page"
+        assert card["box"] >= 43.5, "the box that chooses a task is #{card["box"]}px"
         assert card["label"] =~ "Who"
       end
     )
@@ -303,6 +310,69 @@ defmodule RescordWeb.Features.PhoneTest do
     |> evaluate(
       "document.querySelector('[data-key=th_class] [phx-click]').getBoundingClientRect().height",
       fn height -> assert height >= 43.5, "the sort control is #{height}px high" end
+    )
+  end
+
+  # The bar of the chosen rows (ADR 0137) on the least screen.
+  @tag browser_context_opts: @small
+  test "the bar of chosen tasks fits a small phone, under the flash and after the last row",
+       %{conn: session, home: home, organisation: organisation, root: root} do
+    {:ok, due_at} =
+      Rescord.Accounts.local_instant(
+        organisation,
+        "#{Date.to_iso8601(Rescord.Accounts.today(organisation))}T23:00"
+      )
+
+    for pen <- 1..8 do
+      Rescord.Tasks.plan_task!(%{title: "Muck out pen #{pen}", due_at: due_at},
+        actor: root,
+        tenant: organisation
+      )
+    end
+
+    session
+    |> sign_in_with_link(@address)
+    |> visit("#{home}/tasks")
+    |> assert_connected()
+    |> click("input[aria-label='Choose Muck out pen 1']")
+    |> click("input[aria-label='Choose Muck out pen 2']")
+    |> assert_has(main() |> region("Chosen tasks"), text: "2 tasks chosen")
+    # A press on one row while the bar shows: its status shows too.
+    |> click(main() |> button("Take the task Muck out pen 3"))
+    |> assert_has(status(), text: "The task Muck out pen 3 is yours.")
+    |> assert_has(main() |> region("Chosen tasks"), text: "2 tasks chosen")
+    |> evaluate(
+      """
+      (() => {
+        const root = document.documentElement;
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const bar = box("[data-chosen-bar]");
+        const flash = box("[data-flash]");
+        const pressed = Array.from(document.querySelectorAll("[data-chosen-bar] button"))
+          .map((button) => button.getBoundingClientRect());
+        window.scrollTo(0, root.scrollHeight);
+        const last = box("#day-tasks tbody tr:last-child");
+        const end = box("[data-chosen-bar]");
+        return {
+          wider: root.scrollWidth - root.clientWidth,
+          inside: bar.left >= 0 && bar.right <= root.clientWidth,
+          foot: window.innerHeight - bar.bottom,
+          flash: bar.top - flash.bottom,
+          lowest: Math.min(...pressed.map((button) => button.height)),
+          rows: new Set(pressed.map((button) => Math.round(button.top))).size,
+          last: end.top - last.bottom
+        };
+      })()
+      """,
+      fn bar ->
+        assert bar["wider"] == 0, "the page scrolls sideways by #{bar["wider"]}px"
+        assert bar["inside"], "the bar is wider than the screen"
+        assert bar["foot"] >= 0 and bar["foot"] <= 1, "the bar is #{bar["foot"]}px above the foot"
+        assert bar["flash"] >= 0, "the flash covers the bar by #{-bar["flash"]}px"
+        assert bar["lowest"] >= 43.5, "a button of the bar is #{bar["lowest"]}px high"
+        assert bar["rows"] == 2, "the bar has its buttons in #{bar["rows"]} rows"
+        assert bar["last"] >= 0, "the bar covers the last row by #{-bar["last"]}px"
+      end
     )
   end
 

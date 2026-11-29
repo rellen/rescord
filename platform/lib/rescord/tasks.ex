@@ -862,6 +862,26 @@ defmodule Rescord.Tasks do
   def role_can?(role, action), do: Rescord.Accounts.granted?(role, Task, action)
 
   @doc """
+  The ids of the tasks of `query` that a person can still choose in a list
+  (ADR 0137): those that are due. A page that holds a choice of tasks asks
+  this after the list reads again, with the query of the list narrowed to
+  the chosen ids, so a task that another member finished, or that left the
+  list, leaves the choice.
+  """
+  @spec choosable(Ash.Query.t(), keyword) :: {:ok, [String.t()]} | {:error, term}
+  def choosable(query, opts \\ []) do
+    query
+    |> Ash.Query.unset([:load])
+    |> Ash.Query.filter(state == :due)
+    |> Ash.Query.select([:id])
+    |> Ash.read(Keyword.take(opts, [:actor, :tenant]))
+    |> case do
+      {:ok, tasks} -> {:ok, Enum.map(tasks, & &1.id)}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc """
   Marks done each task of `query` that is still due (issue 39): the tasks
   that a person chose in a list, as a collection of Cinder gives them. Each
   task is done with its own action, as the Done button does, in one

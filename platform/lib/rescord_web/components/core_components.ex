@@ -601,6 +601,42 @@ defmodule RescordWeb.CoreComponents do
     """
   end
 
+  @doc """
+  The bar of the rows that a person chose in a collection (ADR 0137): how
+  many, a button that clears the choice, and the actions on them. It is
+  drawn only while a row is chosen, at the end of the section of the
+  collection, and it stays at the foot of the screen while the list shows
+  (`position: sticky`). `RescordWeb.Choice` holds the choice.
+
+  The press of "Clear the choice" sends the event `clear_choice` to the
+  page. An action is a button, or a `<details name="chosen-action">` whose
+  form opens above the bar.
+
+  ## Examples
+
+      <.chosen_bar id="chosen-tasks" label="Chosen tasks" count={2} one="task" many="tasks">
+        <.button type="button" phx-click="complete_chosen">Mark done</.button>
+      </.chosen_bar>
+  """
+  attr :id, :string, required: true
+  attr :label, :string, required: true, doc: "the name of the bar, after its list"
+  attr :count, :integer, required: true, doc: "how many rows are chosen"
+  attr :one, :string, required: true, doc: "the word for one row, such as \"task\""
+  attr :many, :string, required: true, doc: "the word for several rows, such as \"tasks\""
+  slot :inner_block, required: true, doc: "the actions"
+
+  def chosen_bar(assigns) do
+    ~H"""
+    <section :if={@count > 0} id={@id} data-chosen-bar aria-label={@label}>
+      <p>{RescordWeb.Locale.count(@count, "#{@one} chosen", "#{@many} chosen")}</p>
+      <button type="button" phx-click="clear_choice">
+        Clear the choice
+      </button>
+      <div data-chosen-actions>{render_slot(@inner_block)}</div>
+    </section>
+    """
+  end
+
   ## JS Commands
 
   @doc "Shows the element that `selector` names."

@@ -324,30 +324,30 @@ defmodule RescordWeb.TaskPagesTest do
       end)
     end
 
-    # The bulk actions of the list, in their order: done, then take.
-    defp press_chosen(session, index) do
-      unwrap(session, fn view ->
-        view
-        |> element("[data-key=bulk_actions_container_class] > span:nth-child(#{index})")
-        |> render_click()
-      end)
-    end
+    # The bar of the chosen tasks (ADR 0137).
+    defp chosen_bar, do: tasks() |> region("Chosen tasks")
 
-    test "are marked done with one press, and the others stay due", context do
+    test "are marked done with one press in the bar, and the others stay due", context do
       [hay, pellets, water] = context.tasks
 
       context.conn
       |> visit(context.day_path)
+      # No bar while nothing is chosen.
+      |> refute_has(chosen_bar())
       |> pick(hay)
+      |> assert_has(chosen_bar(), text: "1 task chosen")
       |> pick(pellets)
-      |> assert_has(tasks() |> button("Mark the chosen done (2)"))
-      |> press_chosen(1)
+      |> assert_has(chosen_bar(), text: "2 tasks chosen")
+      # Cinder's own bar of actions is not drawn.
+      |> refute_has("[data-key=bulk_actions_container_class]")
+      |> click(chosen_bar() |> button("Mark done"))
       |> assert_has(status(), text: "Marked 2 tasks done.")
       |> within(task_row("Hay"), &assert_has(&1, "[data-state=ok]", text: "Done"))
       |> within(task_row("Pellets"), &assert_has(&1, "[data-state=ok]", text: "Done"))
       |> within(task_row("Water"), &assert_has(&1, "[data-state=info]", text: "Due"))
       # Nothing is chosen now, and a done task has no checkbox to choose.
-      |> assert_has(tasks() |> button("Mark the chosen done (0)"))
+      |> refute_has(chosen_bar())
+      |> refute_has("tr[data-item-id] input[type=checkbox]:checked")
       |> assert_has("tr[data-item-id='#{hay.id}'] input[type=checkbox][disabled]")
 
       for task <- [hay, pellets] do
@@ -366,11 +366,75 @@ defmodule RescordWeb.TaskPagesTest do
       |> visit(context.day_path)
       |> pick(hay)
       |> pick(water)
-      |> press_chosen(2)
+      |> click(chosen_bar() |> button("Take"))
       |> assert_has(status(), text: "Took 2 tasks.")
       |> assert_has(task_row("Hay"), text: to_string(context.member.email))
       |> assert_has(task_row("Water"), text: to_string(context.member.email))
       |> refute_has(task_row("Pellets"), text: to_string(context.member.email))
+    end
+
+    test "are cleared with Clear the choice, and nothing changes", context do
+      [hay, pellets, _water] = context.tasks
+
+      context.conn
+      |> visit(context.day_path)
+      |> pick(hay)
+      |> pick(pellets)
+      |> click(chosen_bar() |> button("Clear the choice"))
+      |> refute_has(chosen_bar())
+      |> refute_has("tr[data-item-id] input[type=checkbox]:checked")
+
+      assert {:ok, %{state: :due}} = Tasks.task_of_day(context.day, hay.id, context.options)
+    end
+
+    test "are cleared by a change of the search or a filter", context do
+      [hay, _pellets, _water] = context.tasks
+
+      session =
+        context.conn
+        |> visit(context.day_path)
+        |> pick(hay)
+        |> assert_has(chosen_bar(), text: "1 task chosen")
+
+      # The search keeps Hay on the screen, and still clears the choice.
+      session
+      |> within(tasks(), &fill_in(&1, "Search", with: "hay"))
+      |> unwrap(&render_async/1)
+      |> assert_has(task_row("Hay"))
+      |> refute_has(chosen_bar())
+      |> refute_has("tr[data-item-id] input[type=checkbox]:checked")
+      |> pick(hay)
+      |> unwrap(fn view ->
+        view
+        |> element("#tasks-filter-form")
+        |> render_change(%{"filters" => %{"state" => "due"}})
+
+        assert_patch(view)
+        render_async(view)
+      end)
+      |> refute_has(chosen_bar())
+    end
+
+    test "a task that another member finished leaves the choice, and the count follows",
+         context do
+      [hay, pellets, _water] = context.tasks
+
+      session =
+        context.conn
+        |> visit(context.day_path)
+        |> pick(hay)
+        |> pick(pellets)
+        |> assert_has(chosen_bar(), text: "2 tasks chosen")
+
+      other = [actor: context.other, tenant: context.organisation]
+      {:ok, _done} = Tasks.complete_task(hay, %{}, other)
+
+      session
+      |> render_changes()
+      |> unwrap(&render_async/1)
+      |> assert_has(chosen_bar(), text: "1 task chosen")
+      |> refute_has("tr[data-item-id='#{hay.id}'] input[type=checkbox]:checked")
+      |> assert_has("tr[data-item-id='#{pellets.id}'] input[type=checkbox]:checked")
     end
 
     test "a task that another member finished a moment before is left as it is", context do
@@ -383,7 +447,7 @@ defmodule RescordWeb.TaskPagesTest do
       {:ok, _done} = Tasks.complete_task(hay, %{}, other)
 
       session
-      |> press_chosen(1)
+      |> click(chosen_bar() |> button("Mark done"))
       |> assert_has(status(), text: "Marked 1 task done.")
 
       {:ok, hay} = Tasks.task_of_day(context.day, hay.id, context.options)

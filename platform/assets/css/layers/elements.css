@@ -270,13 +270,6 @@ td > :is(a, button) + :is(a, button) {
     white-space: nowrap;
   }
 
-  /* The header is out of sight on a phone, so its checkbox that chooses
-     each row of the page (ADR 0127) would take the focus where nobody sees
-     it. Each row keeps its own. */
-  thead input[data-key="selection_checkbox_class"] {
-    display: none;
-  }
-
   tbody tr {
     display: flex;
     flex-wrap: wrap;
@@ -298,18 +291,6 @@ td > :is(a, button) + :is(a, button) {
   td:first-child,
   tbody th {
     flex: 1 0 100%;
-    font-weight: 600;
-  }
-
-  /* The checkbox that chooses a row (ADR 0127) is beside the title of the
-     card, and the title is the cell after it. */
-  td:first-child:has(> input[data-key="selection_checkbox_class"]) {
-    flex: 0 0 auto;
-    font-weight: 400;
-  }
-
-  td:first-child:has(> input[data-key="selection_checkbox_class"]) + td {
-    flex: 1 0 calc(100% - 3rem);
     font-weight: 600;
   }
 
@@ -477,13 +458,6 @@ input:is([type="checkbox"], [type="radio"]) {
   block-size: 1.25rem;
   margin: 0;
   accent-color: var(--accent);
-}
-
-/* The checkbox of a row of a list (ADR 0127) has no label to press: the
-   box itself is the 24 pixels of WCAG 2.5.8. */
-input[data-key="selection_checkbox_class"] {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
 }
 
 /* The label of a box is what a finger presses: the whole line, as high as

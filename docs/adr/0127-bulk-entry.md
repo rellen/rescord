@@ -1,5 +1,9 @@
 # ADR 0127: Bulk entry, the weights of a group and the chosen tasks
 
+Amended by ADR 0137: the two buttons of the chosen tasks are "Mark done"
+and "Take" in a bar of the chosen rows at the foot of the list, and
+Cinder's toolbar is not drawn.
+
 Status: accepted. Issue 39 is the design; the maintainer chose to build it
 as designed (28 November 2026). It follows the keyboard assessment of
 ADR 0111, which counted 96 keys and 16 page changes to weigh the 4
