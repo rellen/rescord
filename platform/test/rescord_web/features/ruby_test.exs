@@ -47,6 +47,21 @@ defmodule RescordWeb.Features.RubyTest do
 
   defp work!, do: Oban.drain_queue(queue: :ruby, with_safety: false)
 
+  defp chat, do: main() |> region("Conversation")
+  defp question, do: chat() |> article("You said")
+  defp reply, do: chat() |> article("Ruby")
+  defp working, do: chat() |> article("Ruby is working")
+  defp last, do: main() |> complementary("Your last conversations")
+  defp card, do: main() |> link("About Biscuit")
+
+  # The link of a conversation is named by its name and its time.
+  defp shown?(session, name),
+    do:
+      within(session, last() |> link(~r/^#{name} /), &assert_has(&1, ":scope[aria-current=page]"))
+
+  defp links_to(session, locator, path),
+    do: within(session, locator, &assert_has(&1, ":scope[href=\"#{path}\"]"))
+
   # A conversation of the member with a question and its answer, and a name.
   defp conversation!(context, name) do
     conversation = Rescord.Ruby.start_conversation!(%{}, context.as)
@@ -63,7 +78,7 @@ defmodule RescordWeb.Features.RubyTest do
       session
       |> sign_in_with_link(@address)
       |> visit(ruby)
-      |> assert_has("h1", text: "Ruby")
+      |> assert_has(main() |> heading(level: 1), text: "Ruby", exact: true)
       |> assert_connected()
       # The one line that a member must not miss, in the size of the others.
       |> assert_has(region("A new conversation"),
@@ -71,18 +86,18 @@ defmodule RescordWeb.Features.RubyTest do
           "The administrators of Wattle Creek, whose role can change its settings, can read what you ask Ruby."
       )
       |> click_button("Who is on medication today?")
-      |> assert_has("article[data-from=member]", text: "Who is on medication today?")
-      |> assert_has("#ruby-answer", text: "is working")
-      |> assert_has("button", text: "Stop")
+      |> assert_has(question(), text: "Who is on medication today?")
+      |> assert_has(working())
+      |> assert_has(main() |> button("Stop"))
 
     ScriptedModel.script([{:text, "Two residents are on **medication** today."}])
     work!()
 
     session
-    |> assert_has("article[data-from=ruby] strong", text: "medication")
-    |> refute_has("#ruby-answer")
-    |> assert_has("button", text: "Send")
-    |> assert_has("[role=status]", text: "Ruby answered.")
+    |> within(reply(), &assert_has(&1, "strong", text: "medication"))
+    |> refute_has(working())
+    |> assert_has(main() |> button("Send"))
+    |> assert_has(main() |> status(), text: "Ruby answered.")
   end
 
   test "Enter sends from the field on a keyboard with a mouse, and Shift+Enter does not",
@@ -93,10 +108,10 @@ defmodule RescordWeb.Features.RubyTest do
     |> assert_connected()
     |> fill_in("Message to Ruby", with: "Who arrived this week?")
     |> press("#ruby-message", "Shift+Enter")
-    |> refute_has("article[data-from=member]")
+    |> refute_has(question())
     |> press("#ruby-message", "Enter")
-    |> assert_has("article[data-from=member]", text: "Who arrived this week?")
-    |> assert_has("#ruby-answer", text: "is working")
+    |> assert_has(question(), text: "Who arrived this week?")
+    |> assert_has(working())
   end
 
   @tag browser_context_opts: @small
@@ -105,14 +120,14 @@ defmodule RescordWeb.Features.RubyTest do
     session
     |> sign_in_with_link(@from_a_resident)
     |> visit(biscuit)
-    |> assert_has("header > nav > a[data-ruby]", text: "Ruby")
-    |> click_link("#ask-ruby", "Ask Ruby")
-    |> assert_has("h1", text: "Ruby")
-    |> assert_has("a#ruby-about[href=\"#{biscuit}\"]", text: "Biscuit")
+    |> assert_has(banner() |> navigation("Site") |> link("Ruby"))
+    |> click(main() |> link("Ask Ruby"))
+    |> assert_has(main() |> heading(level: 1), text: "Ruby", exact: true)
+    |> links_to(card(), biscuit)
     |> assert_connected()
     |> click_button("What happened to Biscuit this week?")
-    |> assert_has("article[data-from=member]", text: "What happened to Biscuit this week?")
-    |> assert_has("a#ruby-about[href=\"#{biscuit}\"]", text: "Biscuit")
+    |> assert_has(question(), text: "What happened to Biscuit this week?")
+    |> links_to(card(), biscuit)
   end
 
   @tag browser_context_opts: [viewport: %{width: 1280, height: 800}]
@@ -154,7 +169,7 @@ defmodule RescordWeb.Features.RubyTest do
     |> sign_in_with_link(@address)
     |> visit(context.ruby <> "/" <> pens.id)
     |> assert_connected()
-    |> assert_has("aside a[aria-current=page]", text: "Who is in the pens")
+    |> shown?("Who is in the pens")
     |> evaluate(
       """
       (() => {
@@ -167,9 +182,9 @@ defmodule RescordWeb.Features.RubyTest do
         assert boxes["beside"]["right"] <= boxes["log"]["left"], "they are not beside it"
       end
     )
-    |> click(main() |> complementary("Your last conversations") |> link(~r/^Hay for December /))
+    |> click(last() |> link(~r/^Hay for December /))
     |> assert_has(main() |> heading(level: 1), text: "Hay for December")
-    |> assert_has("aside a[aria-current=page]", text: "Hay for December")
+    |> shown?("Hay for December")
     |> assert_path(context.ruby <> "/" <> hay.id)
   end
 
@@ -183,6 +198,6 @@ defmodule RescordWeb.Features.RubyTest do
     |> assert_connected()
     |> assert_has(main() |> heading(level: 1), text: "Who is in the pens")
     # Hidden, so neither in view nor a landmark that a screen reader names.
-    |> refute_has(main() |> complementary("Your last conversations"))
+    |> refute_has(last())
   end
 end
