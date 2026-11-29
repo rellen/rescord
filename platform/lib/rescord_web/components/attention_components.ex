@@ -26,7 +26,7 @@ defmodule RescordWeb.AttentionComponents do
   # The title of each part, and the words of the link to its page.
   @parts [
     tasks: {"Tasks", "All the tasks of today"},
-    inventory: {"Stock", "The whole inventory"},
+    inventory: {"Stock", "Each item that needs attention"},
     residents: {"Residents", "All the residents"},
     housing: {"Housing", "The whole housing"},
     transfers: {"Transfers and partners", "All the transfers"},
@@ -139,7 +139,11 @@ defmodule RescordWeb.AttentionComponents do
   defp link_words(part), do: @parts |> Keyword.fetch!(part) |> elem(1)
 
   defp part_path(organisation, :tasks), do: ~p"/o/#{organisation.short_name}/tasks"
-  defp part_path(organisation, :inventory), do: ~p"/o/#{organisation.short_name}/inventory"
+  # The items with a fault, as the filter of the inventory page gives them
+  # (ADR 0088).
+  defp part_path(organisation, :inventory),
+    do: ~p"/o/#{organisation.short_name}/inventory?#{[state: "attention"]}"
+
   defp part_path(organisation, :residents), do: ~p"/o/#{organisation.short_name}/residents"
   defp part_path(organisation, :housing), do: ~p"/o/#{organisation.short_name}/housing"
   defp part_path(organisation, :transfers), do: ~p"/o/#{organisation.short_name}/transfers"

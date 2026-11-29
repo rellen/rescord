@@ -1134,6 +1134,10 @@ release (ADR 0047).
 
 ### Changed
 
+- The part "Stock" of the first page of an organisation links to the
+  items that need attention ("Each item that needs attention"), and no
+  longer to the whole inventory.
+
 - A text field reaches the server when a person leaves it, not at each
   key (issue 48). The notes of a lost connection say that what a person
   typed stays on the page. The form of a comment is empty after a send

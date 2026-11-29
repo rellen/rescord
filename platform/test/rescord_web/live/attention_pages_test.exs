@@ -168,7 +168,9 @@ defmodule RescordWeb.AttentionPagesTest do
 
     # Each part has a link to its page.
     assert href(session, part("Tasks") |> link("All the tasks of today")) == "/o/#{short}/tasks"
-    assert href(session, part("Stock") |> link("The whole inventory")) == "/o/#{short}/inventory"
+
+    assert href(session, part("Stock") |> link("Each item that needs attention")) ==
+             "/o/#{short}/inventory?state=attention"
 
     assert href(session, part("Residents") |> link("All the residents")) ==
              "/o/#{short}/residents"
