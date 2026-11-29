@@ -2,16 +2,20 @@ defmodule RescordWeb.MeasurementPagesTest do
   @moduledoc """
   Holds the pages of the measurements over time (ADR 0080): the page of a
   resident with a card, a chart and a table for each kind, the page of a
-  group, and the newest values on the page of a resident.
+  group, and the newest values on the page of a resident. The tests find
+  what a person finds (ADR 0107); what a chart draws is read inside its
+  figure.
 
   Each test creates an organisation, so the tests do not run beside others
   (see `Rescord.Accounts.OrganisationTest`).
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
-  import Phoenix.LiveViewTest
-  import RescordWeb.Roles, only: [has?: 2, main: 0, alert: 1]
+  import Phoenix.LiveViewTest,
+    only: [form: 3, render_async: 1, render_click: 3, render_submit: 2, render_submit: 3]
+
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
@@ -37,11 +41,6 @@ defmodule RescordWeb.MeasurementPagesTest do
      base: ~p"/o/#{organisation.short_name}",
      path: ~p"/o/#{organisation.short_name}/residents/#{biscuit.id}/measurements",
      conn: sign_in(context.conn, member)}
-  end
-
-  defp open(conn, path) do
-    {:ok, view, _html} = live(conn, path)
-    {view, render_async(view)}
   end
 
   # The page after a measurement of a kind: the form is open again with
@@ -79,6 +78,51 @@ defmodule RescordWeb.MeasurementPagesTest do
     end
   end
 
+  # The pages read with async assigns, after the first render.
+  defp open(conn, path), do: conn |> visit(path) |> loaded()
+  defp loaded(session), do: unwrap(session, &render_async/1)
+
+  defp card(kind), do: main() |> article(kind)
+  defp chart(kind), do: card(kind) |> image(~r/^#{kind} of /)
+  defp row_of(kind, words), do: card(kind) |> row(~r/^#{Regex.escape(words)}\b/)
+  defp ranges, do: main() |> navigation("Time range")
+  defp record, do: main() |> details("Record a measurement")
+  defp picked(kind), do: card(kind) |> status()
+
+  # What a part of the page holds that no role names: the value in bold of
+  # a card or a tile, the mark of a change, the sparkline beside a value.
+  defp inside(session, part, css),
+    do: session |> one(part) |> LazyHTML.query(css) |> Enum.map(&LazyHTML.text/1)
+
+  defp assert_inside(session, part, css, words \\ "") do
+    found = inside(session, part, css)
+
+    assert Enum.any?(found, &(&1 =~ words)),
+           "no #{css} with #{inspect(words)} in #{inspect(found)}"
+
+    session
+  end
+
+  defp refute_inside(session, part, css) do
+    assert inside(session, part, css) == []
+    session
+  end
+
+  # The newest value of a card, which is its figure, and the change of it.
+  defp assert_newest(session, kind, words),
+    do: assert_inside(session, card(kind), "[data-figure] strong", words)
+
+  defp assert_change(session, part, direction, words),
+    do: assert_inside(session, part, "[data-change=#{direction}]", words)
+
+  defp refute_change(session, part), do: refute_inside(session, part, "[data-change]")
+
+  # The words of each option of a select.
+  defp options_of(session, locator),
+    do: session |> one(locator) |> LazyHTML.query("option") |> Enum.map(&visible_text/1)
+
+  defp current(session, locator), do: attribute(session, locator, "aria-current") == "true"
+
   test "the pages do not open for a user of another organisation, or with no sign-in", context do
     other = organisation!(context.root, "Other")
     {_, outsider} = member!(other, :administrator, context.root)
@@ -86,171 +130,123 @@ defmodule RescordWeb.MeasurementPagesTest do
     group_path = "#{context.base}/groups/#{group.id}/measurements"
 
     for path <- [context.path, group_path] do
-      assert {:error, {:redirect, %{to: "/"}}} = build_conn() |> sign_in(outsider) |> live(path)
-      assert {:error, {:redirect, %{to: "/"}}} = live(build_conn(), path)
+      build_conn() |> sign_in(outsider) |> visit(path) |> assert_path("/")
+      build_conn() |> visit(path) |> refute_path(path)
     end
 
-    missing = "#{context.base}/residents/#{Ash.UUID.generate()}/measurements"
-    assert {:error, {:redirect, %{to: to}}} = live(context.conn, missing)
-    assert to == "#{context.base}/residents"
+    context.conn
+    |> visit("#{context.base}/residents/#{Ash.UUID.generate()}/measurements")
+    |> assert_path("#{context.base}/residents")
 
-    missing = "#{context.base}/groups/#{Ash.UUID.generate()}/measurements"
-    assert {:error, {:redirect, %{to: to}}} = live(context.conn, missing)
-    assert to == "#{context.base}/groups"
+    context.conn
+    |> visit("#{context.base}/groups/#{Ash.UUID.generate()}/measurements")
+    |> assert_path("#{context.base}/groups")
   end
 
   describe "the measurements of a resident" do
     test "with none, the page says so and offers the form", context do
-      {view, html} = open(context.conn, context.path)
-
-      assert html =~ "Measurements of Biscuit"
-      assert html =~ "No measurement yet. Record the first one with the form above."
-      assert has_element?(view, "#record #measurement")
-      refute has_element?(view, "nav[data-choice]")
-      refute has_element?(view, "article[data-measure]")
+      context.conn
+      |> open(context.path)
+      |> assert_has(main() |> heading(level: 1), text: "Measurements of Biscuit")
+      |> assert_has(main(), text: "No measurement yet. Record the first one with the form above.")
+      |> assert_has(record() |> field("What was measured"))
+      |> refute_has(ranges())
+      |> refute_has(main() |> article(~r/./))
     end
 
     test "has a card for each kind, with the newest value and its change", context do
       weights!(context)
       measure!(context, context.biscuit, :temperature, "38.5", nil, 2)
-      kinds = context.lists.measure_kind
 
-      {view, _html} = open(context.conn, context.path)
-
-      assert has_element?(view, "#measure-#{kinds.weight} h2", "Weight")
-      assert has_element?(view, "#measure-#{kinds.weight} p[data-figure] strong", "915 g")
-
-      assert has_element?(
-               view,
-               "#measure-#{kinds.weight} p[data-change=up]",
-               "45 g more than on #{date(context, 7)}"
-             )
-
-      # One measurement is no chart, and has no change.
-      assert has_element?(view, "#measure-#{kinds.temperature} p[data-figure] strong", "38.5")
-      refute has_element?(view, "#measure-#{kinds.temperature} [data-change]")
-      refute has_element?(view, "#measure-#{kinds.temperature} figure")
-
-      assert has_element?(
-               view,
-               "#measure-#{kinds.temperature}",
-               "A chart starts with the second one"
-             )
+      session =
+        context.conn
+        |> open(context.path)
+        |> assert_newest("Weight", "915 g")
+        |> assert_change(card("Weight"), "up", "45 g more than on #{date(context, 7)}")
+        # One measurement is no chart, and has no change.
+        |> assert_newest("Temperature", "38.5")
+        |> refute_change(card("Temperature"))
+        |> refute_has(card("Temperature") |> figure(nil))
+        |> assert_has(card("Temperature"), text: "A chart starts with the second one")
 
       # The cards are in the order of the names of the kinds.
-      assert view
-             |> render()
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("article[data-measure] h2")
-             |> Enum.map(&LazyHTML.text/1) == ["Temperature", "Weight"]
+      assert names(session, main() |> article(~r/./) |> heading(level: 2)) == [
+               "Temperature",
+               "Weight"
+             ]
     end
 
     test "has a chart that is an image with a name and words that say what it shows", context do
       weights!(context)
-      kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.path)
+      session =
+        context.conn
+        |> open(context.path)
+        |> assert_has(card("Weight") |> image("Weight of Biscuit, in g"))
 
-      assert has_element?(
-               view,
-               "#chart-#{kind} svg[role=img][aria-label='Weight of Biscuit, in g'][aria-describedby='chart-#{kind}-summary']"
-             )
-
-      assert has_element?(
-               view,
-               "figcaption#chart-#{kind}-summary",
+      assert description(session, chart("Weight")) ==
                "5 measurements from #{date(context, 23)} to #{date(context, 0)}. " <>
                  "The lowest is 672 g, on #{date(context, 19)}. " <>
                  "The highest is 915 g, on #{date(context, 0)}. The newest is 915 g."
-             )
 
-      assert view
-             |> element("#chart-#{kind} [data-dots]")
-             |> render()
-             |> String.split("<circle")
-             |> length() == 6
-
-      assert has_element?(view, "#chart-#{kind} p[data-span] span", date(context, 23))
+      figure = one(session, card("Weight") |> figure(nil))
+      assert figure |> LazyHTML.query("[data-dots] circle") |> Enum.count() == 5
+      assert figure |> LazyHTML.query("p[data-span]") |> LazyHTML.text() =~ date(context, 23)
     end
 
     test "has each value of a chart in a table, with its change and a link to its entry",
          context do
       [first | _rest] = weights!(context)
-      kind = context.lists.measure_kind.weight
-
       measure!(context, context.biscuit, :weight, "740", :g, 16, %{note: "After a meal"})
+      oldest = row_of("Weight", date(context, 23))
 
-      {view, _html} = open(context.conn, context.path)
+      session =
+        context.conn
+        |> open(context.path)
+        |> assert_has(card("Weight") |> details("The 6 measurements as a table"))
+        |> assert_has(oldest, text: "690 g")
+        # The first measurement has no change: the cell is empty, so the card
+        # of a phone leaves it out.
+        |> refute_change(oldest)
+        |> within(oldest, &assert_has(&1, "td[data-label=Change]:empty"))
+        |> assert_change(row_of("Weight", date(context, 19)), "down", "18 g less")
+        |> assert_change(row_of("Weight", date(context, 14)), "up", "20 g more")
+        |> assert_change(row_of("Weight", date(context, 16)), "up", "68 g more")
+        |> assert_has(row_of("Weight", date(context, 16)), text: "After a meal")
 
-      assert has_element?(view, "details#table-#{kind} summary", "The 6 measurements as a table")
-      assert has_element?(view, "#table-#{kind} th[scope=col]", "Value")
+      assert href(session, oldest |> link(date(context, 23))) ==
+               "#{context.base}/residents/#{context.biscuit.id}/journal?entry=#{first.id}"
 
-      row = "#table-#{kind} tr#point-#{first.id}"
-      assert has_element?(view, "#{row} th[scope=row] a", date(context, 23))
-
-      assert has_element?(
-               view,
-               "#{row} a[href='#{context.base}/residents/#{context.biscuit.id}/journal?entry=#{first.id}']"
-             )
-
-      assert has_element?(view, "#{row} td[data-label=Value]", "690 g")
-      # The first measurement has no change: the cell is empty, so the card
-      # of a phone leaves it out.
-      refute has_element?(view, "#{row} [data-change]")
-      assert has_element?(view, "#{row} td[data-label=Change]:empty")
-
-      assert has_element?(
-               view,
-               "#table-#{kind} td[data-label=Change] [data-change=down]",
-               "18 g less"
-             )
-
-      assert has_element?(
-               view,
-               "#table-#{kind} td[data-label=Change] [data-change=up]",
-               "68 g more"
-             )
-
-      assert has_element?(view, "#table-#{kind} td[data-label=Note]", "After a meal")
-
-      # The newest row is the first.
-      rows =
-        view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query("#table-#{kind} tbody tr")
-
-      assert rows |> Enum.at(0) |> LazyHTML.text() =~ "915 g"
+      # The newest row is the first, below the row of the names of the columns.
+      assert [heads, newest | _rest] = names(session, card("Weight") |> row(~r/./))
+      assert heads == "When Value Change Note"
+      assert newest =~ "915 g"
     end
 
     test "shows a measurement in another unit in the unit of the newest one", context do
       measure!(context, context.biscuit, :weight, "0.61", :kg, 5)
       measure!(context, context.biscuit, :weight, "690", :g, 1)
-      kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.path)
-
-      assert has_element?(view, "#measure-#{kind} p[data-change=up]", "80 g more than on")
-      assert has_element?(view, "#table-#{kind} td[data-label=Value]", "610 g")
-
-      assert has_element?(
-               view,
-               "#table-#{kind} td[data-label=Value] small",
-               "recorded as 0.61 kg"
-             )
+      context.conn
+      |> open(context.path)
+      |> assert_change(card("Weight"), "up", "80 g more than on")
+      |> assert_has(row_of("Weight", date(context, 5)), text: "610 g recorded as 0.61 kg")
     end
 
     test "says which measurements are not in the chart, and has them in the table", context do
       measure!(context, context.biscuit, :weight, "2", :bag, 6)
       measure!(context, context.biscuit, :weight, "85", :g, 5)
       measure!(context, context.biscuit, :weight, "110", :g, 1)
-      kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.path)
+      session =
+        context.conn
+        |> open(context.path)
+        |> assert_has(card("Weight"), text: "One measurement is not in the chart")
+        |> assert_has(card("Weight") |> details("The 3 measurements as a table"))
+        |> assert_has(row_of("Weight", date(context, 6)), text: "2 bag Not in the chart")
 
-      assert has_element?(view, "#measure-#{kind}", "One measurement is not in the chart")
-      assert has_element?(view, "#table-#{kind} summary", "The 3 measurements as a table")
-      assert has_element?(view, "#table-#{kind} td[data-label=Value]", "2 bag")
-      assert has_element?(view, "#table-#{kind} td[data-label=Change]", "Not in the chart")
       # The chart has the two points in grams.
-      assert has_element?(view, "figcaption", "2 measurements from")
+      assert description(session, chart("Weight")) =~ "2 measurements from"
     end
 
     test "writes two measurements of one day with their times", context do
@@ -262,19 +258,18 @@ defmodule RescordWeb.MeasurementPagesTest do
         })
       end
 
-      {view, _html} = open(context.conn, context.path)
-
-      assert has_element?(
-               view,
-               "p[data-figure] span",
-               "#{date(context, 1)}, #{RescordWeb.Locale.time(~T[17:40:00])}"
-             )
-
-      assert has_element?(
-               view,
-               "p[data-change=up]",
-               "0.3 more than on #{date(context, 1)}, #{RescordWeb.Locale.time(~T[08:05:00])}"
-             )
+      context.conn
+      |> open(context.path)
+      |> assert_inside(
+        card("Temperature"),
+        "[data-figure]",
+        "#{date(context, 1)}, #{RescordWeb.Locale.time(~T[17:40:00])}"
+      )
+      |> assert_change(
+        card("Temperature"),
+        "up",
+        "0.3 more than on #{date(context, 1)}, #{RescordWeb.Locale.time(~T[08:05:00])}"
+      )
     end
   end
 
@@ -287,77 +282,86 @@ defmodule RescordWeb.MeasurementPagesTest do
     end
 
     test "is each measurement at first, and the address holds another choice", context do
-      {view, _html} = open(context.conn, context.path)
+      session = open(context.conn, context.path)
 
-      assert has_element?(view, "nav[data-choice] a[aria-current=true]", "All")
-      assert has_element?(view, "figcaption", "6 measurements from #{date(context, 200)}")
+      assert current(session, ranges() |> link("All"))
+      assert description(session, chart("Weight")) =~ "6 measurements from #{date(context, 200)}"
 
-      html = view |> element("nav[data-choice] a", "30 days") |> render_click()
-      assert_patch(view, context.path <> "?range=30")
-      assert html =~ "5 measurements from #{date(context, 23)}"
-      assert has_element?(view, "nav[data-choice] a[aria-current=true]", "30 days")
-      refute has_element?(view, "nav[data-choice] a[aria-current=true]", "All")
+      session = click(session, ranges() |> link("30 days"))
+      assert_path(session, context.path, query_params: %{range: "30"})
+      assert description(session, chart("Weight")) =~ "5 measurements from #{date(context, 23)}"
+      assert current(session, ranges() |> link("30 days"))
+      refute current(session, ranges() |> link("All"))
     end
 
     test "keeps the newest value of a kind with no measurement in the range", context do
-      kind = context.lists.measure_kind.temperature
-      {view, _html} = open(context.conn, context.path <> "?range=90")
-
-      assert has_element?(view, "#measure-#{kind} p[data-figure] strong", "38.5")
-      assert has_element?(view, "#measure-#{kind}", "No measurement in this time.")
-      refute has_element?(view, "#measure-#{kind} figure")
-      refute has_element?(view, "#measure-#{kind} details")
+      context.conn
+      |> open(context.path <> "?range=90")
+      |> assert_newest("Temperature", "38.5")
+      |> assert_has(card("Temperature"), text: "No measurement in this time.")
+      |> refute_has(card("Temperature") |> figure(nil))
+      |> refute_has(card("Temperature") |> details(~r/./))
     end
 
     test "keeps the change of the first point of the range from the point before it", context do
-      kind = context.lists.measure_kind.weight
-      {view, _html} = open(context.conn, context.path <> "?range=30")
-
       # 690 g is the first of the range, and 400 g came before it.
-      assert has_element?(view, "#table-#{kind} [data-change=up]", "290 g more")
+      context.conn
+      |> open(context.path <> "?range=30")
+      |> assert_change(row_of("Weight", date(context, 23)), "up", "290 g more")
     end
 
     test "is each measurement for a range that the page does not know", context do
-      {view, _html} = open(context.conn, context.path <> "?range=7000")
+      session = open(context.conn, context.path <> "?range=7000")
 
-      assert has_element?(view, "nav[data-choice] a[aria-current=true]", "All")
-      assert has_element?(view, "figcaption", "6 measurements")
+      assert current(session, ranges() |> link("All"))
+      assert description(session, chart("Weight")) =~ "6 measurements"
     end
   end
 
   describe "a point of a chart" do
+    # A point of the chart is a button of the pointer, which the table
+    # stands in for on a keyboard (ADR 0080).
+    defp press(session, point),
+      do: unwrap(session, &render_click(&1, "pick", %{"point" => point.id}))
+
     test "that a person presses is written in words, and a second press lets it go", context do
       [_first, second | _rest] = weights!(context)
       kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.path)
-      refute has_element?(view, "p[data-picked]")
+      session =
+        context.conn
+        |> open(context.path)
+        |> refute_has(picked("Weight"))
+        |> unwrap(fn view ->
+          view
+          |> Phoenix.LiveViewTest.element("#chart-#{kind} g[phx-value-point='#{second.id}']")
+          |> Phoenix.LiveViewTest.render_click()
+        end)
+        |> assert_inside(picked("Weight"), "strong", "672 g")
+        |> assert_has(picked("Weight"), text: "on #{date(context, 19)}")
+        |> assert_has(picked("Weight"), text: "18 g less than on #{date(context, 23)}")
 
-      point = "#chart-#{kind} [data-points] g[phx-value-point='#{second.id}']"
-      view |> element(point) |> render_click()
-
-      assert has_element?(view, "#measure-#{kind} p[data-picked][role=status] strong", "672 g")
-      assert has_element?(view, "p[data-picked]", "on #{date(context, 19)}")
-      assert has_element?(view, "p[data-picked]", "18 g less than on #{date(context, 23)}")
-
-      assert has_element?(
-               view,
-               "p[data-picked] a[href='#{context.base}/residents/#{context.biscuit.id}/journal?entry=#{second.id}']",
-               "Open the entry"
-             )
+      assert href(session, picked("Weight") |> link("Open the entry")) ==
+               "#{context.base}/residents/#{context.biscuit.id}/journal?entry=#{second.id}"
 
       # The chart and the table mark the point.
-      assert has_element?(view, "#{point}[data-selected]")
-      assert has_element?(view, "tr#point-#{second.id}[aria-current=true]")
+      figure = one(session, card("Weight") |> figure(nil))
 
-      view |> element(point) |> render_click()
-      refute has_element?(view, "p[data-picked]")
-      refute has_element?(view, "[data-selected]")
+      assert figure
+             |> LazyHTML.query("g[data-selected][phx-value-point='#{second.id}']")
+             |> Enum.count() == 1
+
+      assert current(session, row_of("Weight", date(context, 19)))
+
+      session
+      |> press(second)
+      |> refute_has(picked("Weight"))
+      |> refute_inside(main(), "[data-selected]")
     end
 
     test "that is not on the page changes nothing", context do
       weights!(context)
-      {view, _html} = open(context.conn, context.path)
+      session = open(context.conn, context.path)
 
       for params <- [
             %{"point" => Ash.UUID.generate()},
@@ -365,95 +369,77 @@ defmodule RescordWeb.MeasurementPagesTest do
             %{"other" => "field"},
             %{}
           ] do
-        render_click(view, "pick", params)
-        refute has_element?(view, "p[data-picked]")
+        session
+        |> unwrap(&render_click(&1, "pick", params))
+        |> refute_has(picked("Weight"))
       end
     end
 
     test "is let go when the time range changes", context do
       [first | _rest] = weights!(context)
-      {view, _html} = open(context.conn, context.path)
 
-      render_click(view, "pick", %{"point" => first.id})
-      assert has_element?(view, "p[data-picked]")
-
-      view |> element("nav[data-choice] a", "90 days") |> render_click()
-      refute has_element?(view, "p[data-picked]")
+      context.conn
+      |> open(context.path)
+      |> press(first)
+      |> assert_has(picked("Weight"))
+      |> click(ranges() |> link("90 days"))
+      |> refute_has(picked("Weight"))
     end
   end
 
   describe "the form that records a measurement" do
     test "is open again after a measurement, with its kind, and the value takes the focus",
          context do
-      weight = context.lists.measure_kind.weight
-      {view, _html} = open(context.conn, context.path)
+      session = open(context.conn, context.path)
+      refute open?(session, record())
+      assert attribute(session, record() |> field("Value"), "autofocus") == nil
 
-      refute has_element?(view, "details#record[open]")
-      refute has_element?(view, "#measurement input[autofocus]")
-
-      {view, _html} = open(context.conn, again(context, :weight))
-
-      assert has_element?(view, "details#record[open]")
-      assert has_element?(view, "#measurement option[selected][value='#{weight}']", "Weight")
-      assert has_element?(view, "#measurement input[name='measurement[value]'][autofocus]")
+      session = open(context.conn, again(context, :weight))
+      assert open?(session, record())
+      assert value(session, record() |> field("What was measured")) == "Weight"
+      assert attribute(session, record() |> field("Value"), "autofocus") != nil
     end
 
     test "is closed for a kind that is not of the page", context do
-      {view, _html} = open(context.conn, context.path <> "?again=no-such-kind")
-
-      refute has_element?(view, "details#record[open]")
+      session = open(context.conn, context.path <> "?again=no-such-kind")
+      refute open?(session, record())
     end
 
     test "writes a journal entry, and the page shows the new value", context do
-      lists = context.lists
-      {view, _html} = open(context.conn, context.path)
-
-      {:ok, view, _html} =
-        view
-        |> form("#measurement",
-          measurement: %{
-            measure_kind_id: lists.measure_kind.weight,
-            value: "1095",
-            unit_id: lists.unit.g,
-            note: "Before breakfast"
-          }
-        )
-        |> render_submit()
-        |> follow_redirect(context.conn, again(context, :weight))
-
-      assert render(view) =~ "The measurement is recorded."
-      assert has_element?(view, "p[data-figure] strong", "1,095 g")
+      context.conn
+      |> open(context.path)
+      |> select("What was measured", option: "Weight")
+      |> fill_in("Value", with: "1095")
+      |> select("Unit", option: "g")
+      |> fill_in("Note", with: "Before breakfast")
+      |> click_button("Record the measurement")
+      |> loaded()
+      |> assert_path(context.path, query_params: %{again: context.lists.measure_kind.weight})
+      |> assert_has(status(), text: "The measurement is recorded.")
+      |> assert_newest("Weight", "1,095 g")
 
       {:ok, [entry]} = Journal.entries(context.biscuit.id, context.options)
       assert entry.kind == :measurement
       assert entry.note == "Before breakfast"
       assert entry.author_id == context.member.id
       assert Decimal.equal?(entry.measurement.value, 1095)
-      assert entry.measurement.unit_id == lists.unit.g
+      assert entry.measurement.unit_id == context.lists.unit.g
     end
 
     test "records at the time that the member gives, in the zone of the organisation", context do
-      lists = context.lists
       day = Date.add(Accounts.today(context.organisation), -3)
-      {view, _html} = open(context.conn, context.path <> "?range=30")
+      temperature = context.lists.measure_kind.temperature
 
-      {:ok, view, _html} =
-        view
-        |> form("#measurement",
-          measurement: %{
-            measure_kind_id: lists.measure_kind.temperature,
-            value: "38.5",
-            at: "#{Date.to_iso8601(day)}T07:15"
-          }
-        )
-        |> render_submit()
-        # The page keeps its time range.
-        |> follow_redirect(
-          context.conn,
-          context.path <> "?again=#{lists.measure_kind.temperature}&range=30"
-        )
-
-      assert has_element?(view, "p[data-figure] span", date(context, 3))
+      context.conn
+      |> open(context.path <> "?range=30")
+      |> select("What was measured", option: "Temperature")
+      |> fill_in("Value", with: "38.5")
+      |> fill_in("When it was measured, if not now", with: "#{Date.to_iso8601(day)}T07:15")
+      |> click_button("Record the measurement")
+      |> loaded()
+      # The page keeps its time range.
+      |> assert_path(context.path, query_params: %{again: temperature, range: "30"})
+      |> assert_inside(card("Temperature"), "[data-figure]", date(context, 3))
 
       {:ok, [entry]} = Journal.entries(context.biscuit.id, context.options)
 
@@ -473,38 +459,19 @@ defmodule RescordWeb.MeasurementPagesTest do
       )
 
       measure!(context, context.biscuit, :weight, "0.61", :kg, 2)
-
-      {view, _html} = open(context.conn, context.path)
+      unit = record() |> field("Unit")
 
       # No kind yet: each unit of the organisation.
-      assert has_element?(view, "#measurement select[name='measurement[unit_id]'] option", "bag")
+      session = open(context.conn, context.path)
+      assert "bag" in options_of(session, unit)
 
-      view
-      |> form("#measurement", measurement: %{measure_kind_id: lists.measure_kind.weight})
-      |> render_change()
-
-      refute has_element?(view, "#measurement select[name='measurement[unit_id]'] option", "bag")
-
-      assert has_element?(
-               view,
-               "#measurement select[name='measurement[unit_id]'] option[selected][value='#{lists.unit.kg}']"
-             )
+      session = select(session, "What was measured", option: "Weight")
+      refute "bag" in options_of(session, unit)
+      assert value(session, unit) == "kg"
 
       # The person chooses another unit, and the form keeps it while they type.
-      view
-      |> form("#measurement",
-        measurement: %{
-          measure_kind_id: lists.measure_kind.weight,
-          unit_id: lists.unit.g,
-          value: "7"
-        }
-      )
-      |> render_change()
-
-      assert has_element?(
-               view,
-               "#measurement select[name='measurement[unit_id]'] option[selected][value='#{lists.unit.g}']"
-             )
+      session = session |> select("Unit", option: "g") |> fill_in("Value", with: "7")
+      assert value(session, unit) == "g"
     end
 
     test "says what the journal refused, and keeps what the person typed", context do
@@ -515,42 +482,44 @@ defmodule RescordWeb.MeasurementPagesTest do
         tenant: context.organisation
       )
 
-      {view, _html} = open(context.conn, context.path)
-
       # A unit that the kind does not accept: the browser offers only grams,
       # so this is a request that a person wrote by hand.
-      render_submit(view, "record", %{
-        "measurement" => %{
-          "measure_kind_id" => lists.measure_kind.weight,
-          "value" => "12",
-          "unit_id" => lists.unit.bag
-        }
-      })
+      session =
+        context.conn
+        |> open(context.path)
+        |> unwrap(
+          &render_submit(&1, "record", %{
+            "measurement" => %{
+              "measure_kind_id" => lists.measure_kind.weight,
+              "value" => "12",
+              "unit_id" => lists.unit.bag
+            }
+          })
+        )
+        |> assert_has(main() |> alert())
 
-      assert has?(view, main() |> alert())
-      assert has_element?(view, "#measurement input[name='measurement[value]'][value='12']")
+      assert value(session, record() |> field("Value")) == "12"
       assert {:ok, []} = Journal.entries(context.biscuit.id, context.options)
 
       # A time after now.
-      html =
-        render_submit(view, "record", %{
-          "measurement" => %{
-            "measure_kind_id" => lists.measure_kind.weight,
-            "value" => "12",
-            "at" => "2999-01-01T08:00"
-          }
-        })
-
-      assert html =~ "The time cannot be after now"
-
+      session
+      |> select("What was measured", option: "Weight")
+      |> fill_in("Value", with: "12")
+      |> fill_in("When it was measured, if not now", with: "2999-01-01T08:00")
+      |> click_button("Record the measurement")
+      |> assert_has(main() |> alert(), text: "The time cannot be after now")
       # A request with a shape that the page does not know changes nothing.
-      for params <- [
-            %{"measurement" => "text"},
-            %{"measurement" => %{"value" => %{"a" => 1}}},
-            %{}
-          ] do
-        render_submit(view, "record", params)
-      end
+      |> unwrap(fn view ->
+        for params <- [
+              %{"measurement" => "text"},
+              %{"measurement" => %{"value" => %{"a" => 1}}},
+              %{}
+            ] do
+          render_submit(view, "record", params)
+        end
+
+        Phoenix.LiveViewTest.render(view)
+      end)
 
       assert {:ok, []} = Journal.entries(context.biscuit.id, context.options)
     end
@@ -572,18 +541,20 @@ defmodule RescordWeb.MeasurementPagesTest do
           tenant: context.organisation
         )
 
-      {view, _html} = open(sign_in(build_conn(), reader), context.path)
-
-      assert has_element?(view, "p[data-figure] strong", "915 g")
-      refute has_element?(view, "#record")
-
+      build_conn()
+      |> sign_in(reader)
+      |> open(context.path)
+      |> assert_newest("Weight", "915 g")
+      |> refute_has(record())
       # The action refuses a request that the reader writes by hand.
-      render_submit(view, "record", %{
-        "measurement" => %{
-          "measure_kind_id" => context.lists.measure_kind.weight,
-          "value" => "1"
-        }
-      })
+      |> unwrap(
+        &render_submit(&1, "record", %{
+          "measurement" => %{
+            "measure_kind_id" => context.lists.measure_kind.weight,
+            "value" => "1"
+          }
+        })
+      )
 
       {:ok, entries} = Journal.entries(context.biscuit.id, context.options)
       assert length(entries) == 5
@@ -606,145 +577,104 @@ defmodule RescordWeb.MeasurementPagesTest do
       measure!(context, context.biscuit, :weight, "690", :g, 5)
       measure!(context, context.biscuit, :weight, "0.76", :kg, 1)
       standard!(context, :g)
-      kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.path)
-
-      assert has_element?(view, "#measure-#{kind} p[data-figure] strong", "760 g")
-      assert has_element?(view, "#measure-#{kind} p[data-change=up]", "70 g more than on")
-
-      assert has_element?(
-               view,
-               "#chart-#{kind} svg[role=img][aria-label='Weight of Biscuit, in g']"
-             )
-
-      assert has_element?(view, "#table-#{kind} td[data-label=Value]", "760 g")
-
-      assert has_element?(
-               view,
-               "#table-#{kind} td[data-label=Value] small",
-               "recorded as 0.76 kg"
-             )
+      context.conn
+      |> open(context.path)
+      |> assert_newest("Weight", "760 g")
+      |> assert_change(card("Weight"), "up", "70 g more than on")
+      |> assert_has(card("Weight") |> image("Weight of Biscuit, in g"))
+      |> assert_has(row_of("Weight", date(context, 1)), text: "760 g recorded as 0.76 kg")
 
       # Another standard unit changes the page, and no record.
       standard!(context, :kg)
-      {view, _html} = open(context.conn, context.path)
 
-      assert has_element?(view, "#measure-#{kind} p[data-figure] strong", "0.76 kg")
-
-      assert has_element?(
-               view,
-               "#chart-#{kind} svg[role=img][aria-label='Weight of Biscuit, in kg']"
-             )
-
-      assert has_element?(view, "#table-#{kind} td[data-label=Value] small", "recorded as 690 g")
+      context.conn
+      |> open(context.path)
+      |> assert_newest("Weight", "0.76 kg")
+      |> assert_has(card("Weight") |> image("Weight of Biscuit, in kg"))
+      |> assert_has(row_of("Weight", date(context, 5)), text: "recorded as 690 g")
     end
 
     test "has the standard unit chosen in the form, and no choice of no unit", context do
-      lists = context.lists
-      unit = "#measurement select[name='measurement[unit_id]']"
+      unit = record() |> field("Unit")
 
       # The newest measurement is in kg: the form chooses the standard unit.
       measure!(context, context.biscuit, :weight, "0.61", :kg, 2)
       standard!(context, :g)
 
-      {view, _html} = open(context.conn, context.path)
-      assert has_element?(view, "#{unit} option", "No unit")
+      session = open(context.conn, context.path)
+      assert "No unit" in options_of(session, unit)
 
-      view
-      |> form("#measurement", measurement: %{measure_kind_id: lists.measure_kind.weight})
-      |> render_change()
-
-      assert has_element?(view, "#{unit}[required] option[selected][value='#{lists.unit.g}']")
-      assert has_element?(view, "#{unit} option", "kg")
-      refute has_element?(view, "#{unit} option", "bag")
-      refute has_element?(view, "#{unit} option", "No unit")
+      session = select(session, "What was measured", option: "Weight")
+      assert value(session, unit) == "g"
+      assert attribute(session, unit, "required") != nil
+      assert "kg" in options_of(session, unit)
+      refute "bag" in options_of(session, unit)
+      refute "No unit" in options_of(session, unit)
 
       # A kind with no standard unit has each unit, and no unit.
-      view
-      |> form("#measurement", measurement: %{measure_kind_id: lists.measure_kind.temperature})
-      |> render_change()
-
-      assert has_element?(view, "#{unit} option", "bag")
-      assert has_element?(view, "#{unit} option", "No unit")
-      refute has_element?(view, "#{unit}[required]")
+      session = select(session, "What was measured", option: "Temperature")
+      assert "bag" in options_of(session, unit)
+      assert "No unit" in options_of(session, unit)
+      assert attribute(session, unit, "required") == nil
     end
 
     test "with a retired standard unit still needs a unit, and offers the others", context do
-      lists = context.lists
       admin = [actor: context.administrator, tenant: context.organisation]
-      unit = "#measurement select[name='measurement[unit_id]']"
+      unit = record() |> field("Unit")
       standard!(context, :g)
-      {:ok, _} = Rescord.Lists.retire_value(:unit, lists.unit.g, admin)
+      {:ok, _} = Rescord.Lists.retire_value(:unit, context.lists.unit.g, admin)
 
-      {view, _html} = open(context.conn, context.path)
+      session =
+        context.conn
+        |> open(context.path)
+        |> select("What was measured", option: "Weight")
 
-      view
-      |> form("#measurement", measurement: %{measure_kind_id: lists.measure_kind.weight})
-      |> render_change()
-
-      assert has_element?(view, "#{unit}[required] option", "kg")
-      refute has_element?(view, "#{unit} option[value='#{lists.unit.g}']")
-      refute has_element?(view, "#{unit} option", "bag")
-      refute has_element?(view, "#{unit} option", "No unit")
+      assert attribute(session, unit, "required") != nil
+      assert options_of(session, unit) == ["kg"]
     end
 
     test "records another unit of the same sort as the person typed it", context do
-      lists = context.lists
       standard!(context, :g)
-      {view, _html} = open(context.conn, context.path)
 
-      view
-      |> form("#measurement", measurement: %{measure_kind_id: lists.measure_kind.weight})
-      |> render_change()
-
-      {:ok, view, _html} =
-        view
-        |> form("#measurement",
-          measurement: %{
-            measure_kind_id: lists.measure_kind.weight,
-            value: "1.095",
-            unit_id: lists.unit.kg
-          }
-        )
-        |> render_submit()
-        |> follow_redirect(context.conn, again(context, :weight))
-
-      assert has_element?(view, "p[data-figure] strong", "1,095 g")
+      context.conn
+      |> open(context.path)
+      |> select("What was measured", option: "Weight")
+      |> fill_in("Value", with: "1.095")
+      |> select("Unit", option: "kg")
+      |> click_button("Record the measurement")
+      |> loaded()
+      |> assert_newest("Weight", "1,095 g")
 
       {:ok, [entry]} = Journal.entries(context.biscuit.id, context.options)
       assert Decimal.equal?(entry.measurement.value, Decimal.new("1.095"))
-      assert entry.measurement.unit_id == lists.unit.kg
+      assert entry.measurement.unit_id == context.lists.unit.kg
     end
 
     test "says why the journal refused a unit that the form did not offer", context do
       lists = context.lists
       standard!(context, :g)
-      {view, _html} = open(context.conn, context.path)
+      unit = record() |> field("Unit")
 
-      html =
-        render_submit(view, "record", %{
-          "measurement" => %{
-            "measure_kind_id" => lists.measure_kind.weight,
-            "value" => "2",
-            "unit_id" => lists.unit.bag
-          }
-        })
-
-      assert html =~ "Unit is not a unit that Rescord converts to g, the unit of this kind"
+      session =
+        context.conn
+        |> open(context.path)
+        |> unwrap(
+          &render_submit(&1, "record", %{
+            "measurement" => %{
+              "measure_kind_id" => lists.measure_kind.weight,
+              "value" => "2",
+              "unit_id" => lists.unit.bag
+            }
+          })
+        )
+        |> assert_has(main() |> alert(),
+          text: "Unit is not a unit that Rescord converts to g, the unit of this kind"
+        )
 
       # The field says it too, and a screen reader hears it there (ADR 0111).
-      assert has_element?(
-               view,
-               "#measurement select[name='measurement[unit_id]'][aria-invalid=true][aria-describedby^=measurement_unit_id-error]"
-             )
-
-      assert has_element?(
-               view,
-               "#measurement_unit_id-error",
-               "Unit is not a unit that Rescord converts"
-             )
-
+      assert attribute(session, unit, "aria-invalid") == "true"
+      assert description(session, unit) =~ "Unit is not a unit that Rescord converts"
       assert {:ok, []} = Journal.entries(context.biscuit.id, context.options)
     end
 
@@ -760,44 +690,45 @@ defmodule RescordWeb.MeasurementPagesTest do
       measure!(context, context.biscuit, :weight, "0.915", :kg, 1)
       measure!(context, crumpet, :weight, "1095", :g, 2)
       standard!(context, :g)
+      tiles = main() |> list("Each resident")
 
-      {view, _html} = open(context.conn, "#{context.base}/groups/#{group.id}/measurements")
-
-      assert has_element?(view, "ul[data-multiples] strong", "915 g")
-      assert has_element?(view, "ul[data-multiples] strong", "1,095 g")
-      assert has_element?(view, "p[data-scale]", "Weight in g.")
+      context.conn
+      |> open("#{context.base}/groups/#{group.id}/measurements")
+      |> assert_has(tiles |> item(~r/^Biscuit\b/), text: "915 g")
+      |> assert_has(tiles |> item(~r/^Crumpet\b/), text: "1,095 g")
+      |> assert_has(main(), text: "Weight in g.")
     end
   end
 
   describe "the page of a resident" do
+    defp newest(kind), do: main() |> region("Journal") |> definition(kind)
+
     test "has the newest value of each kind with a sparkline, and a link to the measurements",
          context do
       weights!(context)
       measure!(context, context.biscuit, :temperature, "38.5", nil, 2)
 
-      {view, _html} = open(context.conn, "#{context.base}/residents/#{context.biscuit.id}")
+      session =
+        context.conn
+        |> open("#{context.base}/residents/#{context.biscuit.id}")
+        |> assert_has(newest("Weight"), text: "915 g, #{date(context, 0)}")
+        |> assert_change(newest("Weight"), "up", "45 g more")
+        |> assert_inside(newest("Weight"), "svg[data-spark][aria-hidden=true]")
+        # One measurement has no line and no change.
+        |> assert_has(newest("Temperature"), text: "38.5, #{date(context, 2)}")
+        |> refute_inside(newest("Temperature"), "svg[data-spark]")
+        |> refute_change(newest("Temperature"))
 
-      assert has_element?(view, "dl[data-measures] dt", "Weight")
-      assert has_element?(view, "dl[data-measures] dd", "915 g, #{date(context, 0)}")
-      assert has_element?(view, "dl[data-measures] dd [data-change=up]", "45 g more")
-      assert has_element?(view, "dl[data-measures] dd svg[data-spark][aria-hidden=true]")
-      # One measurement has no line and no change.
-      assert has_element?(view, "dl[data-measures] dd", "38.5, #{date(context, 2)}")
-
-      assert view
-             |> render()
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("svg[data-spark]")
-             |> Enum.count() == 1
-
-      assert has_element?(view, "a[href='#{context.path}']", "Measurements")
+      assert href(session, main() |> region("Journal") |> link("Measurements")) == context.path
     end
 
     test "with no measurement says so, and links to the page to record one", context do
-      {view, html} = open(context.conn, "#{context.base}/residents/#{context.biscuit.id}")
+      session =
+        context.conn
+        |> open("#{context.base}/residents/#{context.biscuit.id}")
+        |> assert_has(main() |> region("Journal"), text: "No weight or other measurement yet.")
 
-      assert html =~ "No weight or other measurement yet."
-      assert has_element?(view, "a[href='#{context.path}']", "Measurements")
+      assert href(session, main() |> region("Journal") |> link("Measurements")) == context.path
     end
   end
 
@@ -836,83 +767,81 @@ defmodule RescordWeb.MeasurementPagesTest do
       end
     end
 
+    defp tiles, do: main() |> list("Each resident")
+    defp tile(name), do: tiles() |> item(~r/^#{name}\b/)
+    defp group_record, do: main() |> details("Record for the group")
+    defp row_for(name), do: group_record() |> group(name)
+
+    defp assert_scale(session, words),
+      do: within(session, main(), &assert_has(&1, "p[data-scale]", text: words))
+
     test "has a link on the page of the group", context do
-      {view, _html} = open(context.conn, "#{context.base}/groups/#{context.group.id}")
-      assert has_element?(view, "a[href='#{context.group_path}']", "Measurements")
+      session = open(context.conn, "#{context.base}/groups/#{context.group.id}")
+      assert href(session, main() |> link("Measurements")) == context.group_path
     end
 
     test "with no measurement says so", context do
-      {view, html} = open(context.conn, context.group_path)
-
-      assert html =~ "Measurements of The spring litter"
-      assert html =~ "No resident in the group has a measurement yet."
-      refute has_element?(view, "ul[data-multiples]")
-      refute has_element?(view, "nav[data-choice]")
+      context.conn
+      |> open(context.group_path)
+      |> assert_has(main() |> heading(level: 1), text: "Measurements of The spring litter")
+      |> assert_has(main(), text: "No resident in the group has a measurement yet.")
+      |> refute_has(tiles())
+      |> refute_has(ranges())
     end
 
     test "has a tile for each member, with its newest value and its change", context do
       litter_weights!(context)
-      {view, _html} = open(context.conn, context.group_path)
-
-      tiles =
-        view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query("ul[data-multiples] > li")
-
-      assert Enum.count(tiles) == 4
+      session = open(context.conn, context.group_path)
 
       # The members are in the order of their names.
-      assert tiles |> Enum.map(&(&1 |> LazyHTML.query("a") |> LazyHTML.text() |> String.trim())) ==
+      assert session |> names(tiles() |> item(~r/./)) |> Enum.map(&hd(String.split(&1))) ==
                ["Anzac", "Biscuit", "Crumpet", "Scone"]
 
-      biscuit = "ul[data-multiples] > li:nth-child(2)"
-      assert has_element?(view, "#{biscuit} strong", "915 g")
-      assert has_element?(view, "#{biscuit} [data-change=up]", "155 g more")
-      assert has_element?(view, "#{biscuit} svg[data-spark][aria-hidden=true]")
-
-      assert has_element?(
-               view,
-               "#{biscuit} a[href='#{context.base}/residents/#{context.biscuit.id}/measurements?range=all']"
-             )
-
+      session
+      |> assert_inside(tile("Biscuit"), "strong", "915 g")
+      |> assert_change(tile("Biscuit"), "up", "155 g more")
+      |> assert_inside(tile("Biscuit"), "svg[data-spark][aria-hidden=true]")
       # A member with no measurement of the kind has a tile that says so.
-      assert has_element?(view, "ul[data-multiples] > li:nth-child(1) small", "No measurement")
-      refute has_element?(view, "ul[data-multiples] > li:nth-child(1) svg")
+      |> assert_has(tile("Anzac"), text: "No measurement")
+      |> refute_inside(tile("Anzac"), "svg")
+
+      assert href(session, tile("Biscuit") |> link("Biscuit")) ==
+               "#{context.base}/residents/#{context.biscuit.id}/measurements?range=all"
     end
 
     test "puts each member in one unit and on one scale, and says the scale", context do
       litter_weights!(context)
-      {view, _html} = open(context.conn, context.group_path)
 
       # Crumpet was weighed in kg, and the newest measurement of the group is in g.
-      crumpet = "ul[data-multiples] > li:nth-child(3)"
-      assert has_element?(view, "#{crumpet} strong", "1,095 g")
-      assert has_element?(view, "#{crumpet} [data-change=up]", "205 g more")
-
-      assert has_element?(
-               view,
-               "p[data-scale]",
-               "Weight in g. Each chart is from 600 g to 1,100 g, and from #{date(context, 14)} to #{date(context, 1)}."
-             )
+      session =
+        context.conn
+        |> open(context.group_path)
+        |> assert_inside(tile("Crumpet"), "strong", "1,095 g")
+        |> assert_change(tile("Crumpet"), "up", "205 g more")
+        |> assert_scale(
+          "Weight in g. Each chart is from 600 g to 1,100 g, and from #{date(context, 14)} to #{date(context, 1)}."
+        )
 
       # The line of a member is in front of the lines of the two others.
-      html = view |> element(crumpet) |> render()
-      assert html |> String.split("data-context") |> length() == 3
-      assert html |> String.split("data-line") |> length() == 2
+      drawn = one(session, tile("Crumpet"))
+      assert drawn |> LazyHTML.query("[data-context]") |> Enum.count() == 2
+      assert drawn |> LazyHTML.query("[data-line]") |> Enum.count() == 1
     end
 
     test "has a member in a unit that does not convert with its value and no chart", context do
       litter_weights!(context)
       measure!(context, context.anzac, :weight, "3", :bag, 2)
 
-      {view, _html} = open(context.conn, context.group_path)
-
-      anzac = "ul[data-multiples] > li:nth-child(1)"
-      assert has_element?(view, "#{anzac} strong", "3 bag")
-      assert has_element?(view, "#{anzac} small", "In another unit, so not in a chart")
-      refute has_element?(view, "#{anzac} svg[data-spark]")
+      session =
+        context.conn
+        |> open(context.group_path)
+        |> assert_inside(tile("Anzac"), "strong", "3 bag")
+        |> assert_has(tile("Anzac"), text: "In another unit, so not in a chart")
+        |> refute_inside(tile("Anzac"), "svg[data-spark]")
 
       # The others do not draw it.
-      html = view |> element("ul[data-multiples] > li:nth-child(2)") |> render()
-      assert html |> String.split("data-context") |> length() == 3
+      assert one(session, tile("Biscuit")) |> LazyHTML.query("[data-context]") |> Enum.count() ==
+               2
     end
 
     test "shows the kind with the most measurements, and another one that the person chooses",
@@ -922,34 +851,32 @@ defmodule RescordWeb.MeasurementPagesTest do
       measure!(context, context.scone, :temperature, "39.1", nil, 2)
       kinds = context.lists.measure_kind
 
-      {view, _html} = open(context.conn, context.group_path)
+      session =
+        context.conn
+        |> open(context.group_path)
+        |> assert_scale("Weight in g.")
 
-      assert has_element?(
-               view,
-               "#kind select option[selected][value='#{kinds.weight}']",
-               "Weight"
-             )
+      assert value(session, main() |> field("Kind of measurement")) == "Weight"
 
-      assert has_element?(view, "p[data-scale]", "Weight in g.")
-
-      view |> form("#kind", %{kind: kinds.temperature}) |> render_change()
-      assert_patch(view, context.group_path <> "?kind=#{kinds.temperature}")
-
-      assert has_element?(view, "p[data-scale]", "Temperature. Each chart is from 38.4 to 39.2")
-      assert has_element?(view, "ul[data-multiples] > li:nth-child(4) strong", "39.1")
-      assert has_element?(view, "ul[data-multiples] > li:nth-child(2) small", "No measurement")
+      session
+      |> select("Kind of measurement", option: "Temperature")
+      |> assert_path(context.group_path, query_params: %{kind: kinds.temperature})
+      |> assert_scale("Temperature. Each chart is from 38.4 to 39.2")
+      |> assert_inside(tile("Scone"), "strong", "39.1")
+      |> assert_has(tile("Biscuit"), text: "No measurement")
 
       # A kind that the page does not know is the one with the most measurements.
-      {view, _html} = open(context.conn, context.group_path <> "?kind=#{Ash.UUID.generate()}")
-      assert has_element?(view, "p[data-scale]", "Weight in g.")
+      context.conn
+      |> open(context.group_path <> "?kind=#{Ash.UUID.generate()}")
+      |> assert_scale("Weight in g.")
     end
 
     test "has no choice of the kind when the members have one kind", context do
       litter_weights!(context)
-      {view, _html} = open(context.conn, context.group_path)
+      session = open(context.conn, context.group_path)
 
-      refute has_element?(view, "#kind")
-      assert has_element?(view, "nav[data-choice] a[aria-current=true]", "All")
+      refute has?(session, main() |> field("Kind of measurement"))
+      assert current(session, ranges() |> link("All"))
     end
 
     test "shows the points of the time range, and keeps the newest value", context do
@@ -957,29 +884,30 @@ defmodule RescordWeb.MeasurementPagesTest do
       measure!(context, context.anzac, :weight, "500", :g, 100)
       kind = context.lists.measure_kind.weight
 
-      {view, _html} = open(context.conn, context.group_path)
-      view |> element("nav[data-choice] a", "30 days") |> render_click()
-      assert_patch(view, context.group_path <> "?kind=#{kind}&range=30")
-
-      # Anzac has no point in the range: the tile has the value and no line.
-      anzac = "ul[data-multiples] > li:nth-child(1)"
-      assert has_element?(view, "#{anzac} strong", "500 g")
-      refute has_element?(view, "#{anzac} svg[data-spark]")
-      assert has_element?(view, "p[data-scale]", "from #{date(context, 14)} to")
+      session =
+        context.conn
+        |> open(context.group_path)
+        |> click(ranges() |> link("30 days"))
+        |> assert_path(context.group_path, query_params: %{kind: kind, range: "30"})
+        # Anzac has no point in the range: the tile has the value and no line.
+        |> assert_inside(tile("Anzac"), "strong", "500 g")
+        |> refute_inside(tile("Anzac"), "svg[data-spark]")
+        |> assert_scale("from #{date(context, 14)} to")
 
       # The link of a tile keeps the range.
-      assert has_element?(
-               view,
-               "#{anzac} a[href='#{context.base}/residents/#{context.anzac.id}/measurements?range=30']"
-             )
+      assert href(session, tile("Anzac") |> link("Anzac")) ==
+               "#{context.base}/residents/#{context.anzac.id}/measurements?range=30"
     end
 
-    # The form of the group (issue 39): the value of each row, by the
-    # resident.
-    defp record_group(view, values, extra \\ %{}) do
-      view
-      |> form("#group-measurement")
-      |> render_submit(%{"group_measurement" => Map.merge(%{"values" => values}, extra)})
+    # The form of the group (issue 39): a row for each resident, a group of
+    # fields named by the resident, each with the same labels. The test
+    # sends the values of the rows as the browser does, by the resident.
+    defp record_group(session, values, extra \\ %{}) do
+      unwrap(session, fn view ->
+        view
+        |> form("#group-measurement", %{})
+        |> render_submit(%{"group_measurement" => Map.merge(%{"values" => values}, extra)})
+      end)
     end
 
     defp weights_of(context, resident) do
@@ -991,40 +919,25 @@ defmodule RescordWeb.MeasurementPagesTest do
     end
 
     test "records a value for each member, and a row with no value records nothing", context do
-      {view, _html} = open(context.conn, context.group_path)
       kind = context.lists.measure_kind.weight
+      g = context.lists.unit.g
 
       # Weight is the kind of a group with no measurement yet; a row for each member.
-      assert has_element?(
-               view,
-               "#group-measurement select[name='group_measurement[measure_kind_id]'] option[selected][value='#{kind}']"
-             )
+      session = open(context.conn, context.group_path)
+      assert value(session, group_record() |> field("What was measured")) == "Weight"
 
-      assert view
-             |> render()
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("fieldset[data-row]")
-             |> Enum.count() == 4
+      assert session |> names(group_record() |> group(~r/./)) |> Enum.sort() ==
+               ["Anzac", "Biscuit", "Crumpet", "Scone"]
 
-      {:ok, view, _html} =
-        view
-        |> record_group(
-          %{
-            context.biscuit.id => "610",
-            context.scone.id => "585",
-            context.anzac.id => ""
-          },
-          %{
-            "unit_id" => context.lists.unit.g,
-            "notes" => %{context.scone.id => "Before the feed."}
-          }
-        )
-        |> follow_redirect(
-          context.conn,
-          context.group_path <> "?again=1&kind=#{kind}&unit=#{context.lists.unit.g}"
-        )
+      session
+      |> record_group(
+        %{context.biscuit.id => "610", context.scone.id => "585", context.anzac.id => ""},
+        %{"unit_id" => g, "notes" => %{context.scone.id => "Before the feed."}}
+      )
+      |> loaded()
+      |> assert_path(context.group_path, query_params: %{again: "1", kind: kind, unit: g})
+      |> assert_has(status(), text: "Recorded 2 measurements.")
 
-      assert render(view) =~ "Recorded 2 measurements."
       assert weights_of(context, context.biscuit) == ["610"]
       assert weights_of(context, context.scone) == ["585"]
       assert weights_of(context, context.anzac) == []
@@ -1039,50 +952,45 @@ defmodule RescordWeb.MeasurementPagesTest do
       kind = context.lists.measure_kind.weight
       kg = context.lists.unit.kg
 
-      {view, _html} =
-        open(context.conn, context.group_path <> "?kind=#{kind}&again=1&unit=#{kg}")
-
-      assert has_element?(view, "details#record[open]")
-      assert has_element?(view, "#group-measurement option[selected][value='#{kg}']")
+      session = open(context.conn, context.group_path <> "?kind=#{kind}&again=1&unit=#{kg}")
+      assert open?(session, group_record())
+      assert value(session, group_record() |> field("Unit, for each resident")) == "kg"
 
       # The first member in care, in the order of the group, with the newest value beside it.
-      assert has_element?(view, "#value-#{context.anzac.id}[autofocus]")
-      refute has_element?(view, "#value-#{context.biscuit.id}[autofocus]")
-      assert has_element?(view, "#group-measurement fieldset", "Newest: 915 g")
+      assert attribute(session, row_for("Anzac") |> field("Weight, in kg"), "autofocus") != nil
+      assert attribute(session, row_for("Biscuit") |> field("Weight, in kg"), "autofocus") == nil
+      assert text(session, row_for("Biscuit")) =~ "Newest: 915 g"
 
       # With no save, the form is closed.
-      {view, _html} = open(context.conn, context.group_path)
-      refute has_element?(view, "details#record[open]")
+      refute open?(open(context.conn, context.group_path), group_record())
     end
 
     test "writes nothing when one row is refused, and shows the problem at its field", context do
-      {view, _html} = open(context.conn, context.group_path)
+      value_of = fn name -> row_for(name) |> field("Weight, in g") end
 
-      html =
-        record_group(
-          view,
+      session =
+        context.conn
+        |> open(context.group_path)
+        |> record_group(
           %{context.biscuit.id => "610", context.scone.id => "0"},
           %{"unit_id" => context.lists.unit.g}
         )
+        |> assert_has(main() |> alert(), text: "Value must be more than 0")
 
-      assert html =~ "Value must be more than 0"
       assert weights_of(context, context.biscuit) == []
-
-      assert has_element?(
-               view,
-               "#value-#{context.scone.id}[aria-invalid=true][aria-describedby^='value-#{context.scone.id}-error']"
-             )
-
-      refute has_element?(view, "#value-#{context.biscuit.id}[aria-invalid]")
+      assert attribute(session, value_of.("Scone"), "aria-invalid") == "true"
+      assert description(session, value_of.("Scone")) =~ "Value must be more than 0"
+      assert attribute(session, value_of.("Biscuit"), "aria-invalid") == nil
       # The typed values stay.
-      assert has_element?(view, "#value-#{context.biscuit.id}[value='610']")
-      assert has_element?(view, "details#record[open]")
+      assert value(session, value_of.("Biscuit")) == "610"
+      assert open?(session, group_record())
     end
 
     test "asks for a value when no row has one", context do
-      {view, _html} = open(context.conn, context.group_path)
-      html = record_group(view, %{context.biscuit.id => " "})
-      assert html =~ "Type a value for at least one resident."
+      context.conn
+      |> open(context.group_path)
+      |> record_group(%{context.biscuit.id => " "})
+      |> assert_has(main() |> alert(), text: "Type a value for at least one resident.")
     end
 
     test "has no row for a member that is away, and ignores a value for it", context do
@@ -1095,23 +1003,17 @@ defmodule RescordWeb.MeasurementPagesTest do
         context.options
       )
 
-      {view, _html} = open(context.conn, context.group_path)
-      refute has_element?(view, "#value-#{context.scone.id}")
-
       kind = context.lists.measure_kind.weight
+      g = context.lists.unit.g
 
-      {:ok, view, _html} =
-        view
-        |> record_group(
-          %{context.biscuit.id => "610", context.scone.id => "585"},
-          %{"unit_id" => context.lists.unit.g}
-        )
-        |> follow_redirect(
-          context.conn,
-          context.group_path <> "?again=1&kind=#{kind}&unit=#{context.lists.unit.g}"
-        )
+      context.conn
+      |> open(context.group_path)
+      |> refute_has(row_for("Scone"))
+      |> record_group(%{context.biscuit.id => "610", context.scone.id => "585"}, %{"unit_id" => g})
+      |> loaded()
+      |> assert_path(context.group_path, query_params: %{again: "1", kind: kind, unit: g})
+      |> assert_has(status(), text: "Recorded 1 measurement.")
 
-      assert render(view) =~ "Recorded 1 measurement."
       assert weights_of(context, context.scone) == []
     end
 
@@ -1123,8 +1025,9 @@ defmodule RescordWeb.MeasurementPagesTest do
         Residents.leave_group!(member, context.options)
       end
 
-      {_view, html} = open(context.conn, context.group_path)
-      assert html =~ "The group has no resident yet."
+      context.conn
+      |> open(context.group_path)
+      |> assert_has(main(), text: "The group has no resident yet.")
     end
   end
 end

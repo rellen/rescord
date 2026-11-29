@@ -1088,7 +1088,9 @@ release (ADR 0047).
   are named by their headings. On the dose calculator, each button "Use
   this weight" is named by the measurement that it uses too, so a screen
   reader tells the buttons apart. On the page of a resident, the lists
-  "Names" and "Desex status" of its history are named by their headings
+  "Names" and "Desex status" of its history are named by their headings.
+  On the measurements of a resident, each card is named by its kind, and
+  on the measurements of a group the tiles are the list "Each resident"
   (issue 33).
 - Each warning and error that Rescord writes goes through one function,
   `Rescord.Log.failure/4`, and a line now reads `words: reason` with the

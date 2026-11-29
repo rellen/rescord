@@ -23,7 +23,7 @@ defmodule RescordWeb.Roles do
 
   The queries `has?/2`, `all/2`, `one/2`, `text/2`, `names/2` and
   `description/2` (what `aria-describedby` names: the hint or the problem
-  of a field) read a session, the HTML of a controller or the HTML of a
+  of a field, or the words of a chart) read a session, the HTML of a controller or the HTML of a
   component.
 
   The accessible name is a short form of the W3C computation: the text of
@@ -68,7 +68,7 @@ defmodule RescordWeb.Roles do
     figure: "figure",
     details: "details",
     definition: "dd",
-    image: "img:not([alt=''])",
+    image: "img:not([alt='']), [role=img]",
     row: "tr",
     list: "ul, ol, [role=list]",
     item: "li",
@@ -134,7 +134,11 @@ defmodule RescordWeb.Roles do
   @doc "A figure, by its name: the words of its `figcaption`."
   def figure(scope \\ nil, name), do: locate(scope, :figure, name)
 
-  @doc "An image, by its `alt`. An image with an empty `alt` is decoration, and is not found."
+  @doc """
+  An image, by its `alt`, or an element of the role `img` (a chart that is
+  an `svg`) by its `aria-label`. An image with an empty `alt` is
+  decoration, and is not found.
+  """
   def image(scope \\ nil, name), do: locate(scope, :image, name)
 
   @doc "A row of a table, by its words: give a regex, such as `row(~r/^Meadow hay/)`."

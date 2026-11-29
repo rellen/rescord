@@ -94,8 +94,12 @@ defmodule RescordWeb.MeasurementComponents do
       )
 
     ~H"""
-    <article data-measure id={"measure-#{@series.kind_id}"}>
-      <h2>{@series.label}</h2>
+    <article
+      data-measure
+      id={"measure-#{@series.kind_id}"}
+      aria-labelledby={"measure-#{@series.kind_id}-heading"}
+    >
+      <h2 id={"measure-#{@series.kind_id}-heading"}>{@series.label}</h2>
       <p data-figure>
         <strong>{MeasurementWords.shown(@series, @newest)}</strong>
         <span>{@date.(@newest.at)}</span>
@@ -423,7 +427,7 @@ defmodule RescordWeb.MeasurementComponents do
 
   def member_tiles(assigns) do
     ~H"""
-    <ul data-multiples>
+    <ul data-multiples aria-label="Each resident">
       <li :for={member <- @members}>
         <.link navigate={
           ~p"/o/#{@organisation.short_name}/residents/#{member.resident.id}/measurements?#{[range: @range]}"
