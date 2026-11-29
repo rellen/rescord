@@ -13,6 +13,7 @@ defmodule RescordWeb.Features.ResidentsTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
 
@@ -28,13 +29,17 @@ defmodule RescordWeb.Features.ResidentsTest do
     {:ok, organisation: organisation, address: to_string(user.email)}
   end
 
+  defp about(term), do: main() |> region("About") |> definition(term)
+  defp stay(term), do: main() |> region("Stay") |> definition(term)
+  defp row_of(name), do: main() |> table(nil) |> row(~r/^#{name}\b/)
+
   test "a member records a guinea pig, marks it as away, and finds it in the list",
        %{conn: session, organisation: organisation, address: address} do
     base = "/o/#{organisation.short_name}"
 
     session
     |> sign_in_with_link(address)
-    |> click_link("main a", "Wattle Creek")
+    |> click(main() |> link("Wattle Creek"))
     |> assert_connected()
     |> click_link("See the residents")
     |> assert_path(base <> "/residents")
@@ -52,26 +57,25 @@ defmodule RescordWeb.Features.ResidentsTest do
     |> select("How the resident came", option: "Stray")
     |> fill_in("Date of the arrival", with: Date.to_iso8601(Date.utc_today()))
     |> click_button("Record the resident")
-    |> assert_has("h1", text: "Biscuit")
+    |> assert_has(main() |> heading(level: 1), text: "Biscuit")
     |> assert_connected()
-    |> assert_has("[data-state=ok]", text: "In care")
-    |> assert_has("dd", text: "About 1 March 2025")
-    |> assert_has("dd", text: "Abyssinian")
-    |> assert_has("dd", text: "Stray")
+    |> assert_has(main(), state: "ok", text: "In care")
+    |> assert_has(about("Born"), text: "About 1 March 2025")
+    |> assert_has(about("Breed"), text: "Abyssinian")
+    |> assert_has(stay("Arrival"), text: "Stray")
 
     # The form of an absence is closed until the person opens it.
     session
     |> click("summary", "Mark as away for a time")
     |> fill_in("Where and why", with: "At the clinic")
     |> click_button("Mark as away")
-    |> assert_has("[data-state=info]", text: "Away for a time")
-    |> assert_has("dd", text: "At the clinic")
+    |> assert_has(main(), state: "info", text: "Away for a time")
+    |> assert_has(stay("Away"), text: "At the clinic")
     |> assert_connected()
 
     session
-    |> click_link("nav[aria-label=Breadcrumb] a", "Residents")
+    |> click(main() |> navigation("Breadcrumb") |> link("Residents"))
     |> assert_path(base <> "/residents")
-    |> assert_has("tbody tr", text: "Biscuit")
-    |> assert_has("tbody [data-state=info]", text: "Away for a time")
+    |> assert_has(row_of("Biscuit"), state: "info", text: "Away for a time")
   end
 end
