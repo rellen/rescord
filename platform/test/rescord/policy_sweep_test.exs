@@ -40,7 +40,7 @@ defmodule Rescord.PolicySweepTest do
   import Rescord.AccountsFixtures
 
   alias Rescord.Accounts
-  alias Rescord.Accounts.{Grants, Member, Organisation, Token, User}
+  alias Rescord.Accounts.{Grants, Member, Organisation, SavedView, Token, User}
   alias Rescord.Health.Watcher
   alias Rescord.Lists
   alias Rescord.Comments.{Comment, Follow}
@@ -107,9 +107,10 @@ defmodule Rescord.PolicySweepTest do
   # with the assistant and its messages. A root user reaches them as a
   # member of the refuge, with the grants of the role, and in no other way.
   # The comments that a person follows, their notifications and where they
-  # go are of one member too (ADR 0106).
+  # go are of one member too (ADR 0106), and so is a saved view of a list
+  # (ADR 0137).
   # The root user of this test is no member of Wattle Creek.
-  @members_alone [Conversation, Message, Follow, Notification, Preference]
+  @members_alone [Conversation, Message, Follow, Notification, Preference, SavedView]
 
   # The resources of one person in no refuge (ADR 0106): a root user reaches
   # their own, as each user does, and no other. The code of Rescord runs

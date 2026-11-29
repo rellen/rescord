@@ -48,7 +48,7 @@ defmodule Rescord.Accounts.Grants do
 
   require Ash.Expr
 
-  alias Rescord.Accounts.{Member, Organisation, Role}
+  alias Rescord.Accounts.{Member, Organisation, Role, SavedView}
 
   @type role :: Ash.Resource.record() | :administrator | :member | nil
   @type scope :: :all | atom
@@ -93,7 +93,16 @@ defmodule Rescord.Accounts.Grants do
     :comments
   ]
 
-  @reads [{Member, :read, :all}, {Member, :with_former, :all}, {Role, :read, :all}]
+  # Each person keeps their own view of a list (ADR 0137): no power
+  # changes that.
+  @reads [
+    {Member, :read, :all},
+    {Member, :with_former, :all},
+    {Role, :read, :all},
+    {SavedView, :read, :own},
+    {SavedView, :save, :all},
+    {SavedView, :forget, :own}
+  ]
 
   @powers %{
     members: [
@@ -220,6 +229,8 @@ defmodule Rescord.Accounts.Grants do
   def filter(_resource, :all, _tenant), do: true
 
   def filter(Member, :members, nil), do: false
+
+  def filter(SavedView, :own, _tenant), do: Ash.Expr.expr(user_id == ^Ash.Expr.actor(:id))
 
   def filter(Member, :members, tenant) do
     managers = managers(tenant)

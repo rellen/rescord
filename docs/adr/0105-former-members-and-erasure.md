@@ -1,5 +1,8 @@
 # ADR 0105: Former members, and the erasure of a member on request
 
+Amended by ADR 0137: the saved views of the lists of an erased person go
+with the listeners of `:member_erased`.
+
 Status: accepted. Issue 31 is the design, and the maintainer answered
 each of its 17 judgement calls on 28 November 2026 (a comment on the
 issue). This ADR records what is built. Part 1, the removal of a
@@ -94,7 +97,7 @@ A new domain, `Rescord.Privacy`, holds the requests
   also a revoked one, becomes "Feed of former member N", and its old name
   is redacted in its versions. The comments of the person go, unless the
   person who erased chose to keep them (the read `of_erased_author` holds
-  the choice); their follows and notifications go.
+  the choice); their follows, notifications and saved views go.
 - **The hold of the money records.** When an expense younger than
   `money_years` (7 at first) names the person as payer, author, decider
   or the person who paid back, the member row keeps `held_email`,

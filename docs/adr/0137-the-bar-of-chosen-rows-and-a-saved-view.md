@@ -3,8 +3,10 @@
 Status: accepted. Issue 49 is the design; the maintainer kept each of its
 judgement calls, and confirmed call 7, the view on the server
 (28 November 2026). It amends ADR 0127, whose two buttons move into the
-bar. This record holds what is built: the bar on the tasks of a day
-(parts 1 to 5 of the issue), and on the residents (part 6).
+bar, and ADR 0105, whose erasure forgets the saved views too. This
+record holds what is built: the bar on the tasks of a day (parts 1 to 5
+of the issue), on the residents (part 6), and the saved view of a list
+(part 7).
 
 ## Context
 
@@ -114,6 +116,33 @@ is cleared, and the focus goes to the heading of the list, as before.
 - The page reads the chosen ids again through the query of the list
   (`Rescord.Residents.choosable/2`) before it acts, so a forged id does
   nothing.
+
+### A saved view
+
+- **`Rescord.Accounts.SavedView`**, in the schema of each organisation:
+  `user_id`, `list` (`:residents` or `:tasks`), `params` (a map of
+  strings) and `updated_at`, with one row for a person and a list (the
+  identity `one_list`). It is a setting of one person, as a preference of
+  the notifications is: not temporal, no paper trail, no archive, and no
+  bypass for a root user. A view of one organisation is not seen in
+  another, by the schema.
+- **`params`** are the names of the address that Cinder writes for the
+  list (ADR 0084). `:save` keeps only the names of
+  `SavedView.names/1`, each with a value that is text and not empty:
+  the filters, `search`, `sort` and `page_size`, never `page`, `day` or
+  `view`. It refuses more than 20 names or a value of more than 200
+  characters (ADR 0115). A value that is gone later, such as a retired
+  species, is ignored by Cinder, so a view never breaks a page.
+- **`:save`** is an upsert on `one_list`, with the actor as the person;
+  `:forget` deletes. `Rescord.Accounts.saved_view/2` reads the view of
+  the actor for a list. The grants are in the reads of each role
+  (`Rescord.Accounts.Grants`): each member reads and forgets their own
+  rows, with the scope `:own`, and saves their own view, whatever their
+  powers. The policy sweep lists it with the resources of the members
+  alone.
+- **The erasure** of a member on request forgets their views, a listener
+  of `:member_erased` (ADR 0105). `Rescord.Export` leaves the table out:
+  a view is a setting of a member, not a record of the organisation.
 
 ## Consequences
 

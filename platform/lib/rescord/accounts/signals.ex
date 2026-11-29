@@ -15,8 +15,9 @@ defmodule Rescord.Accounts.Signals do
     * `:member_erased` - a former member was erased on request: the
       organisation of the action that emitted, with the number of Former
       member N and whether the comments of the person stay. The
-      conversations of the person with Ruby are deleted, and the calendar
-      feeds of the person lose their names (ADR 0105).
+      conversations of the person with Ruby, their notifications, follows
+      and saved views are deleted, and the calendar feeds of the person
+      lose their names (ADR 0105, ADR 0137).
 
   `mix ash.signals` prints what emits each signal and what listens to it.
   """

@@ -112,12 +112,34 @@ defmodule Rescord.Accounts do
       define :holds_ended_before, action: :held_before, args: [:day]
     end
 
+    resource Rescord.Accounts.SavedView do
+      define :save_view, action: :save, args: [:list, :params]
+      define :forget_view, action: :forget
+    end
+
     resource Rescord.Accounts.Role do
       define :roles, action: :read, default_options: [query: [sort: [name: :asc]]]
       define :role, action: :read, get_by: [:id], not_found_error?: false
       define :define_role, action: :define
       define :revise_role, action: :revise
       define :remove_role, action: :remove
+    end
+  end
+
+  @doc """
+  The view of `list` that the actor of `opts` saved (ADR 0137), or `nil`:
+  a `Rescord.Accounts.SavedView` of the organisation of `opts`.
+  """
+  @spec saved_view(atom, keyword) :: {:ok, Rescord.Accounts.SavedView.t() | nil} | {:error, term}
+  def saved_view(list, opts) when is_atom(list) do
+    case Keyword.get(opts, :actor) do
+      %User{id: user_id} ->
+        Rescord.Accounts.SavedView
+        |> Ash.Query.filter(user_id == ^user_id and list == ^list)
+        |> Ash.read_one(opts)
+
+      _nobody ->
+        {:ok, nil}
     end
   end
 

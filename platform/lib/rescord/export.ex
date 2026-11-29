@@ -81,6 +81,8 @@ defmodule Rescord.Export do
     Rescord.Transfers.RefugeKey => "The keys of a refuge are secrets of the transfers.",
     Rescord.Ruby.Provider =>
       "A provider of the assistant is a setting of the server, and no record of a rescue.",
+    Rescord.Accounts.SavedView =>
+      "A saved view of a list is a setting of each member: the filters with which a list opens for them.",
     Rescord.Calendars.Feed =>
       "A calendar feed is a setting of one member, and its row holds the hash of the secret of its address.",
     Rescord.Reports.Report =>

@@ -301,6 +301,9 @@ release (ADR 0047).
     changes no row. Each index takes a `SHARE` lock on its table until the
     migration of the organisation commits, before the server answers, so
     the start after the upgrade takes a little longer on a large journal.
+  - `20261130134623_add_saved_views`, in each organisation: adds the
+    table of the saved views of the lists. It is empty until a member
+    saves a view, and it changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -499,6 +502,11 @@ release (ADR 0047).
 
 ### Added
 
+- Each member can keep a saved view of the residents list and of the
+  tasks, in each organisation (issue 49, ADR 0137): the filters, the
+  search, the sort and the size of a page. Nobody else reads it, a root
+  user neither. The erasure of a member on request deletes their views,
+  and an export of the organisation leaves them out.
 - The residents list has a box on each row and a bar of the chosen
   residents, for a member who can put a resident in a group or move it
   (issue 49, ADR 0137). "Put in a group" puts each chosen resident in an

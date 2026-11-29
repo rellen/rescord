@@ -6,8 +6,8 @@ defmodule Rescord.Privacy.ErasureTest do
       page names them so;
     * a member is removed first, and their tasks let go of them;
     * the money records hold the email until the end of the money period;
-    * the conversations with Ruby go, and the calendar feeds lose their
-      names, also in their versions;
+    * the conversations with Ruby and the saved views of the lists go,
+      and the calendar feeds lose their names, also in their versions;
     * with no membership left, the account loses its email, its tokens and
       its versions' email, and each job that names the email goes;
     * the request is done, keeps what was kept, and a job sends the email;
@@ -141,6 +141,18 @@ defmodule Rescord.Privacy.ErasureTest do
         )
 
       refute ["Kim's phone"] in names
+    end
+
+    test "forgets the saved views of the person, and keeps those of others", context do
+      Accounts.save_view!(:tasks, %{"state" => "done"}, context.options)
+      Accounts.save_view!(:residents, %{"sex" => "female"}, context.options)
+      Accounts.save_view!(:tasks, %{"who" => "mine"}, context.admin)
+
+      erase!(context)
+
+      views = Ash.read!(Accounts.SavedView, tenant: context.organisation, authorize?: false)
+      assert [view] = views
+      assert view.user_id == context.administrator.id
     end
 
     test "erases the account when no membership is left", context do
