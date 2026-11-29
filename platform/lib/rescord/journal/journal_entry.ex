@@ -51,6 +51,7 @@ defmodule Rescord.Journal.JournalEntry do
       argument :unit_id, :uuid
       argument :procedure_kind_id, :uuid
       argument :vaccine, :string
+      argument :next_due_on, :date
       argument :medication, :string
       argument :dose, :string
       argument :route, Journal.Route
@@ -68,6 +69,7 @@ defmodule Rescord.Journal.JournalEntry do
       validate Journal.Validations.SameResident, before_action?: true
       validate Journal.Validations.UnitOfKind, before_action?: true
       validate Journal.Validations.Value, before_action?: true
+      validate Journal.Validations.NextDue, before_action?: true
 
       validate compare(:ends_on, greater_than_or_equal_to: :starts_on),
         where: [present([:starts_on, :ends_on])],
@@ -90,6 +92,7 @@ defmodule Rescord.Journal.JournalEntry do
       argument :unit_id, :uuid
       argument :procedure_kind_id, :uuid
       argument :vaccine, :string
+      argument :next_due_on, :date
       argument :medication, :string
       argument :dose, :string
       argument :route, Journal.Route
@@ -103,6 +106,7 @@ defmodule Rescord.Journal.JournalEntry do
       validate Journal.Validations.SameResident, before_action?: true
       validate Journal.Validations.UnitOfKind, before_action?: true
       validate Journal.Validations.Value, before_action?: true
+      validate Journal.Validations.NextDue, before_action?: true
 
       validate compare(:ends_on, greater_than_or_equal_to: :starts_on),
         where: [present([:starts_on, :ends_on])],

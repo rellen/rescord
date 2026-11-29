@@ -232,7 +232,9 @@ defmodule Rescord.Transfers.Snapshot do
     do: %{"condition" => label(d.condition), "certainty" => text(d.certainty)}
 
   defp entry_facts(%{procedure: %{} = p}), do: %{"procedure" => label(p.procedure_kind)}
-  defp entry_facts(%{vaccination: %{} = v}), do: %{"vaccine" => v.vaccine}
+
+  defp entry_facts(%{vaccination: %{} = v}),
+    do: %{"vaccine" => v.vaccine, "next_due_on" => date(v.next_due_on)}
 
   defp entry_facts(%{prescription: %{} = p}) do
     %{
@@ -460,7 +462,7 @@ defmodule Rescord.Transfers.Snapshot do
       pick(
         if(is_map(entry["facts"]), do: entry["facts"], else: %{}),
         ~w(measure_kind value unit condition procedure vaccine medication dose route amount),
-        dates: ~w(starts_on ends_on)
+        dates: ~w(starts_on ends_on next_due_on)
       )
       |> keep_certainty(entry["facts"])
       |> keep_course(entry["facts"])

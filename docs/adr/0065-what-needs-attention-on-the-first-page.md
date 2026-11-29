@@ -1,5 +1,8 @@
 # ADR 0065: The first page of an organisation says what needs attention
 
+Amended by ADR 0134: the part Tasks lists the boosters that are due and
+that no task names, for a role that can plan a task.
+
 Status: accepted (the maintainer chose it on 28 November 2026, as the
 second of the concepts of the review of Chironium: "A 'needs attention'
 dashboard in place of the list of links on the first page of an

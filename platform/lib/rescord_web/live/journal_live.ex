@@ -73,6 +73,11 @@ defmodule RescordWeb.JournalLive do
            case Journal.allergies_of(resident.id, options) do
              {:ok, allergies} -> allergies
              {:error, _error} -> []
+           end,
+         vaccines:
+           case Journal.vaccines_of(resident.id, options) do
+             {:ok, vaccines} -> vaccines
+             {:error, _error} -> []
            end
        )
        |> allow_files()
@@ -318,6 +323,37 @@ defmodule RescordWeb.JournalLive do
     end
   end
 
+  # Plans a task for the booster of a vaccination of this journal
+  # (ADR 0134). A member who completes that task writes the vaccination.
+  def handle_event("plan_booster", %{"entry_id" => id, "booster" => fields}, socket)
+      when is_binary(id) and is_map(fields) do
+    with %{vaccination: %{}} = entry <- entry(socket, id),
+         {:ok, due_at} <-
+           Accounts.local_instant(
+             socket.assigns.organisation,
+             "#{fields["date"]}T#{fields["time"]}"
+           ),
+         {:ok, _task} <-
+           Tasks.plan_task(
+             %{
+               title: "Vaccinate: #{entry.vaccination.vaccine}",
+               due_at: due_at,
+               vaccination_id: entry.vaccination.id,
+               resident_ids: [socket.assigns.resident.id]
+             },
+             options(socket)
+           ) do
+      {:noreply,
+       socket
+       |> put_flash(:info, "The booster is in the tasks of that day.")
+       |> push_navigate(to: here(socket))}
+    else
+      {:error, error} -> {:noreply, assign(socket, problems: Accounts.error_messages(error))}
+      # No such vaccination in this journal.
+      _nothing -> {:noreply, socket}
+    end
+  end
+
   def handle_event("correct", %{"entry_id" => id, "entry" => fields}, socket)
       when is_binary(id) and is_map(fields) do
     # Only an entry of this journal.
@@ -482,6 +518,7 @@ defmodule RescordWeb.JournalLive do
           unit_id: "unit_id",
           procedure_kind_id: "procedure_kind_id",
           vaccine: "vaccine",
+          next_due_on: "next_due_on",
           medication: "medication",
           dose: "dose",
           route: "route",
@@ -579,6 +616,7 @@ defmodule RescordWeb.JournalLive do
         open?={@open_form?}
         allergies={@allergies}
         allergy_warnings={@allergy_warnings}
+        vaccines={@vaccines}
       />
 
       <p :if={@entry} id="one-entry">

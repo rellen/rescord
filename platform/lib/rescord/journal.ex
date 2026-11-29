@@ -921,6 +921,18 @@ defmodule Rescord.Journal do
   end
 
   @doc """
+  A vaccination with its entry, or `nil` (ADR 0134). A task that gives a
+  booster finds the resident and the vaccine with it.
+  """
+  def vaccination_with_entry(vaccination_id, opts \\ []) do
+    Ash.get(
+      Rescord.Journal.Vaccination,
+      vaccination_id,
+      [not_found_error?: false, load: [:entry]] ++ opts
+    )
+  end
+
+  @doc """
   The last day of a prescription, for the code of Rescord with no person:
   `{:ok, date}`, `{:ok, nil}` for a prescription with no end, or `:none`
   when no prescription has the id now. A routine of the prescription ends
@@ -1146,6 +1158,85 @@ defmodule Rescord.Journal do
   end
 
   @doc """
+  The vaccines of the vaccinations of a resident, each once, by name: the
+  choices of the form of a booster (ADR 0134). Two that differ only in
+  case or in the spaces at their ends are one.
+  """
+  @spec vaccines_of(Ecto.UUID.t(), keyword) :: {:ok, [String.t()]} | {:error, term}
+  def vaccines_of(resident_id, opts \\ []) do
+    Rescord.Journal.Vaccination
+    |> Ash.Query.filter(entry.resident_id == ^resident_id)
+    |> Ash.Query.sort(id: :asc)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, vaccinations} ->
+        {:ok,
+         vaccinations
+         |> Enum.map(&String.trim(&1.vaccine))
+         |> Enum.sort_by(&{String.downcase(&1), &1})
+         |> Enum.uniq_by(&String.downcase/1)}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  @doc """
+  The vaccinations whose next one is due on `:today` of `opts` or before
+  it, and that no later vaccination answers (ADR 0134), for the residents
+  in care or away. A later vaccination of the same resident answers one
+  when its vaccine is the same text, ignoring case and the spaces at its
+  ends.
+
+  Returns `%{entry: entry, vaccination: vaccination, resident: resident,
+  due_on: date}` for each, the earliest due first. The entry has its
+  resident with its name. The reads are as the actor of `opts`.
+  """
+  @spec boosters_due(keyword) :: {:ok, [map]} | {:error, term}
+  def boosters_due(opts) do
+    {today, opts} =
+      Keyword.pop_lazy(opts, :today, fn -> Rescord.Accounts.today(opts[:tenant]) end)
+
+    with {:ok, due} <-
+           JournalEntry
+           |> Ash.Query.filter(exists(vaccination, next_due_on <= ^today))
+           |> Ash.Query.load([:vaccination, resident: [:name, :status]])
+           |> Ash.read(opts),
+         due = Enum.filter(due, &(&1.resident && &1.resident.status in [:in_care, :away])),
+         resident_ids = due |> Enum.map(& &1.resident_id) |> Enum.uniq(),
+         {:ok, all} <-
+           JournalEntry
+           |> Ash.Query.filter(resident_id in ^resident_ids and exists(vaccination, true))
+           |> Ash.Query.load(:vaccination)
+           |> Ash.read(opts) do
+      by_resident = Enum.group_by(all, & &1.resident_id)
+
+      {:ok,
+       for entry <- due,
+           not answered?(entry, Map.get(by_resident, entry.resident_id, [])) do
+         %{
+           entry: entry,
+           vaccination: entry.vaccination,
+           resident: entry.resident,
+           due_on: entry.vaccination.next_due_on
+         }
+       end
+       |> Enum.sort_by(&{Date.to_gregorian_days(&1.due_on), &1.entry.id})}
+    end
+  end
+
+  defp answered?(entry, others) do
+    vaccine = same_vaccine(entry.vaccination.vaccine)
+
+    Enum.any?(others, fn other ->
+      other.id != entry.id and DateTime.compare(other.happened_at, entry.happened_at) == :gt and
+        same_vaccine(other.vaccination.vaccine) == vaccine
+    end)
+  end
+
+  defp same_vaccine(text), do: text |> String.trim() |> String.downcase()
+
+  @doc """
   The allergies and the reactions of a resident (ADR 0133): the ones that
   are not ruled out first, severe first, then by substance; the ruled-out
   ones after, as history.
@@ -1204,13 +1295,14 @@ defmodule Rescord.Journal do
   end
 
   @doc """
-  The allergies that bear on each prescription of a resident with an
-  allergy (ADR 0133), for a page of tasks: a map from the id of a
-  prescription to `%{resident: name, allergies: list, warnings: list}`.
-  `allergies` holds the ones of its resident that are not ruled out,
-  severe first, and `warnings` the ones that the medication may be about
-  (`allergy_warnings/2`). A prescription of a resident with no allergy is
-  not in the map. The reads are as the actor of `opts`.
+  The allergies that bear on each prescription and each vaccination of a
+  resident with an allergy (ADR 0133, ADR 0134), for a page of tasks: a
+  map from the id of a prescription or of a vaccination to
+  `%{resident: name, allergies: list, warnings: list}`. `allergies` holds
+  the ones of its resident that are not ruled out, severe first, and
+  `warnings` the ones that the medication or the vaccine may be about
+  (`allergy_warnings/2`). A prescription or a vaccination of a resident
+  with no allergy is not in the map. The reads are as the actor of `opts`.
   """
   @spec medication_allergies(keyword) :: {:ok, %{Ecto.UUID.t() => map}} | {:error, term}
   def medication_allergies(opts \\ []) do
@@ -1225,18 +1317,24 @@ defmodule Rescord.Journal do
            Rescord.Journal.Prescription
            |> Ash.Query.filter(entry.resident_id in ^resident_ids)
            |> Ash.Query.load(:entry)
+           |> Ash.read(opts),
+         {:ok, vaccinations} <-
+           Rescord.Journal.Vaccination
+           |> Ash.Query.filter(entry.resident_id in ^resident_ids)
+           |> Ash.Query.load(:entry)
            |> Ash.read(opts) do
       {:ok,
-       for %{entry: %{resident_id: resident_id}} = prescription <- prescriptions,
+       for %{entry: %{resident_id: resident_id}} = detail <- prescriptions ++ vaccinations,
            [first | _] = list <- [
              by_resident |> Map.get(resident_id, []) |> Enum.sort_by(&allergy_order/1)
            ],
            into: %{} do
-         {prescription.id,
+         {detail.id,
           %{
             resident: first.resident && first.resident.name && to_string(first.resident.name),
             allergies: list,
-            warnings: allergy_warnings(list, prescription.medication)
+            warnings:
+              allergy_warnings(list, Map.get(detail, :medication) || Map.get(detail, :vaccine))
           }}
        end}
     end

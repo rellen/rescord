@@ -27,6 +27,11 @@ defmodule RescordWeb.JournalComponents do
   attr :resident, :any, default: nil
   attr :open?, :boolean, default: false
   attr :allergies, :list, default: [], doc: "the allergies of the resident (ADR 0133)"
+
+  attr :vaccines, :list,
+    default: [],
+    doc: "the vaccines of the earlier vaccinations of the resident (ADR 0134)"
+
   attr :allergy_warnings, :list, default: [], doc: "the ones that the medication may be about"
 
   def new_entry(assigns) do
@@ -126,7 +131,20 @@ defmodule RescordWeb.JournalComponents do
           type="text"
           label="Vaccine"
           maxlength="120"
+          list="earlier-vaccines"
           required
+        />
+        <%!-- The vaccines of the earlier vaccinations, so that a booster has the
+             same name and answers the due day (ADR 0134). --%>
+        <datalist :if={@kind == :vaccination} id="earlier-vaccines">
+          <option :for={vaccine <- @vaccines} value={vaccine} />
+        </datalist>
+        <.input
+          :if={@kind == :vaccination}
+          field={@form[:next_due_on]}
+          type="date"
+          label="Next due, if the vet gave a date"
+          hint="From that day, the first page lists the booster under Tasks, until a vaccination with the same vaccine answers it."
         />
         <%!-- Where a person gives medication, the allergies show (ADR 0133). --%>
         <RescordWeb.AllergyComponents.allergy_facts
@@ -266,6 +284,21 @@ defmodule RescordWeb.JournalComponents do
           hint="Ruled out ends the condition of this diagnosis when it is the newest. Suspected or confirmed opens it again."
         />
         <.input
+          :if={@entry.vaccination}
+          id={"correct-#{@entry.id}-next-due-on"}
+          name="entry[next_due_on]"
+          type="date"
+          label="Next due, if the vet gave a date"
+          value={
+            Drafts.value(
+              @drafts,
+              "correct-#{@entry.id}",
+              ["entry", "next_due_on"],
+              @entry.vaccination.next_due_on && Date.to_iso8601(@entry.vaccination.next_due_on)
+            )
+          }
+        />
+        <.input
           :if={@entry.prescription}
           id={"correct-#{@entry.id}-course"}
           name="entry[course]"
@@ -319,6 +352,45 @@ defmodule RescordWeb.JournalComponents do
           maxlength="2000"
         />
         <footer><.button type="submit">Save the correction</.button></footer>
+      </form>
+    </details>
+    """
+  end
+
+  @doc """
+  The form that plans the booster of a vaccination as a task (ADR 0134):
+  a day, the due day at first, and a time. The member who completes the
+  task writes the vaccination to the journal, which answers the due day.
+  """
+  attr :entry, :any, required: true
+  attr :today, :any, required: true
+
+  def booster_form(assigns) do
+    ~H"""
+    <details id={"booster-details-#{@entry.id}"}>
+      <summary><.icon name="calendar" /> Plan the booster</summary>
+      <p>
+        The booster is a task. The member who completes it writes the vaccination to this journal.
+      </p>
+      <form id={"plan-booster-#{@entry.id}"} phx-submit="plan_booster">
+        <input type="hidden" name="entry_id" value={@entry.id} />
+        <.input
+          id={"plan-booster-#{@entry.id}-date"}
+          name="booster[date]"
+          type="date"
+          label="Day"
+          value={Date.to_iso8601(@entry.vaccination.next_due_on || @today)}
+          required
+        />
+        <.input
+          id={"plan-booster-#{@entry.id}-time"}
+          name="booster[time]"
+          type="time"
+          label="Time"
+          value="09:00"
+          required
+        />
+        <footer><.button type="submit">Plan the booster</.button></footer>
       </form>
     </details>
     """
@@ -586,6 +658,12 @@ defmodule RescordWeb.JournalComponents do
         today={@today}
         organisation={@organisation}
         can_start_routine?={@can_start_routine?}
+      />
+
+      <.booster_form
+        :if={@entry.vaccination && @can_plan?}
+        entry={@entry}
+        today={@today}
       />
 
       <.addendum_form :if={@can_write?} entry={@entry} drafts={@drafts} />

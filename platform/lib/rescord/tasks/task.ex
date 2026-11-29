@@ -83,7 +83,7 @@ defmodule Rescord.Tasks.Task do
 
     create :plan do
       description "Plans a task, for a time that can be months ahead"
-      accept [:title, :note, :due_at, :kind_id, :assignee_ids, :prescription_id]
+      accept [:title, :note, :due_at, :kind_id, :assignee_ids, :prescription_id, :vaccination_id]
       argument :resident_ids, {:array, :uuid}, default: []
       argument :group_ids, {:array, :uuid}, default: []
       argument :location_ids, {:array, :uuid}, default: []
@@ -126,13 +126,14 @@ defmodule Rescord.Tasks.Task do
     end
 
     update :complete do
-      description "Completes the task. A task with a prescription writes a journal entry for the dose"
+      description "Completes the task. A task with a prescription writes a journal entry for the dose, and one with a vaccination an entry for the booster"
       accept [:note]
       require_atomic? false
       change filter(expr(state == :due))
       change transition_state(:done)
       change Tasks.Changes.Finish
       change Tasks.Changes.WriteDose
+      change Tasks.Changes.WriteVaccination
       change Tasks.Changes.NextOfRoutine
     end
 
@@ -227,6 +228,11 @@ defmodule Rescord.Tasks.Task do
     # period, so each is a plain id.
     attribute :kind_id, :uuid, public?: true
     attribute :prescription_id, :uuid, public?: true
+
+    attribute :vaccination_id, :uuid do
+      public? true
+      description "The vaccination whose booster the task gives (ADR 0134), or none"
+    end
 
     attribute :assignee_ids, {:array, :uuid} do
       allow_nil? false

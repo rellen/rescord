@@ -200,6 +200,21 @@ defmodule Rescord.AllergiesTest do
 
   defp entry(context, id), do: Journal.entry_with_facts(id, context.options)
 
+  test "each vaccination of a resident with an allergy has its allergies (ADR 0134)", context do
+    record!(context, %{substance: "Leptospirosis vaccine", category: :vaccine})
+
+    lepto =
+      Journal.write_entry!(
+        %{resident_id: context.biscuit.id, kind: :vaccination, vaccine: "Leptospirosis"},
+        context.options
+      )
+
+    {:ok, by_detail} = Journal.medication_allergies(context.options)
+    {:ok, %{vaccination: %{id: id}}} = entry(context, lepto.id)
+
+    assert %{warnings: [%{substance: "Leptospirosis vaccine"}]} = by_detail[id]
+  end
+
   test "the timeline says when an allergy was recorded and ruled out", context do
     allergy = record!(context, %{substance: "Chicken", category: :food, certainty: :suspected})
     Journal.revise_allergy!(allergy, %{certainty: :ruled_out}, context.options)

@@ -65,13 +65,14 @@ defmodule RescordWeb.TaskLive do
     )
   end
 
-  # The allergies of the resident of a medication task (ADR 0133), or nil.
-  defp allergies(_socket, %{prescription_id: nil}), do: nil
+  # The allergies of the resident of a medication task or of a booster
+  # (ADR 0133, ADR 0134), or nil.
+  defp allergies(_socket, %{prescription_id: nil, vaccination_id: nil}), do: nil
 
   defp allergies(socket, task) do
     case Journal.medication_allergies(options(socket)) do
-      {:ok, by_prescription} ->
-        Map.get(by_prescription, task.prescription_id, %{
+      {:ok, by_detail} ->
+        Map.get(by_detail, task.prescription_id || task.vaccination_id, %{
           resident: nil,
           allergies: [],
           warnings: []

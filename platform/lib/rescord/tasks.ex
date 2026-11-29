@@ -185,12 +185,26 @@ defmodule Rescord.Tasks do
   `:due` at the instant `:now` of `opts`. There are at most `:limit` rows,
   and `total` counts each such task. A role that cannot complete a task
   gets no row: it can do nothing about one.
+
+  After them come the boosters that are due (ADR 0134, which amends
+  ADR 0065): each vaccination of `Rescord.Journal.boosters_due/1` that no
+  task that is due names, as `%{kind: :booster, record: entry, vaccination:
+  vaccination, due_on: date}`, for a role that can plan a task. A planned
+  booster is thus one row, its task.
   """
   @spec attention(term, keyword) :: {:ok, %{rows: [map], total: non_neg_integer}} | {:error, term}
   def attention(role, opts \\ []) do
     {now, opts} = Keyword.pop(opts, :now, DateTime.utc_now())
     {limit, opts} = Keyword.pop(opts, :limit, 8)
 
+    with {:ok, tasks} <- due_tasks(role, now, limit, opts),
+         {:ok, boosters} <- boosters(role, now, opts) do
+      rows = Enum.take(tasks.rows ++ boosters, limit)
+      {:ok, %{rows: rows, total: tasks.total + length(boosters)}}
+    end
+  end
+
+  defp due_tasks(role, now, limit, opts) do
     if role_can?(role, :complete) do
       today = Rescord.Accounts.local_date(opts[:tenant], now)
       {_start, finish} = Rescord.Accounts.day_range(opts[:tenant], today)
@@ -208,6 +222,35 @@ defmodule Rescord.Tasks do
       end
     else
       {:ok, %{rows: [], total: 0}}
+    end
+  end
+
+  # The boosters that are due and that no due task names.
+  defp boosters(role, now, opts) do
+    if role_can?(role, :plan) do
+      today = Rescord.Accounts.local_date(opts[:tenant], now)
+
+      with {:ok, due} <- Rescord.Journal.boosters_due([today: today] ++ opts),
+           ids = Enum.map(due, & &1.vaccination.id),
+           {:ok, planned} <-
+             Task
+             |> Ash.Query.filter(state == :due and vaccination_id in ^ids)
+             |> Ash.Query.select([:vaccination_id])
+             |> Ash.read(opts) do
+        named = MapSet.new(planned, & &1.vaccination_id)
+
+        {:ok,
+         for booster <- due, not MapSet.member?(named, booster.vaccination.id) do
+           %{
+             kind: :booster,
+             record: booster.entry,
+             vaccination: booster.vaccination,
+             due_on: booster.due_on
+           }
+         end}
+      end
+    else
+      {:ok, []}
     end
   end
 
@@ -569,11 +612,17 @@ defmodule Rescord.Tasks do
 
   @doc """
   Whether a role can complete this task. A task that names a prescription
-  writes the dose in the journal as the member who completes it, so it
-  takes the power to write in the journal as well.
+  or a vaccination (ADR 0134) writes the dose or the booster in the
+  journal as the member who completes it, so it takes the power to write
+  in the journal as well.
   """
   @spec role_can_complete?(atom | nil, map) :: boolean
-  def role_can_complete?(role, %{prescription_id: nil}), do: role_can?(role, :complete)
+  def role_can_complete?(role, %{prescription_id: nil, vaccination_id: nil}),
+    do: role_can?(role, :complete)
+
+  def role_can_complete?(role, %{prescription_id: nil} = task)
+      when not is_map_key(task, :vaccination_id),
+      do: role_can?(role, :complete)
 
   def role_can_complete?(role, _task),
     do: role_can?(role, :complete) and Rescord.Journal.role_can_write?(role)

@@ -154,7 +154,13 @@ defmodule RescordWeb.JournalWords do
     do: "Condition: #{diagnosis.condition.label}" <> certainty_after(diagnosis.certainty)
 
   def facts(%{procedure: %{} = procedure}), do: "Procedure: #{procedure.procedure_kind.label}"
-  def facts(%{vaccination: %{} = vaccination}), do: "Vaccine: #{vaccination.vaccine}"
+
+  def facts(%{vaccination: %{} = vaccination}) do
+    case Map.get(vaccination, :next_due_on) do
+      %Date{} = due -> "Vaccine: #{vaccination.vaccine}, next due #{ResidentWords.date(due)}"
+      _none -> "Vaccine: #{vaccination.vaccine}"
+    end
+  end
 
   def facts(%{prescription: %{} = prescription}) do
     [

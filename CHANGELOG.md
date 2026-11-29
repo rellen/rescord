@@ -262,6 +262,11 @@ release (ADR 0047).
     of the allergies and the reactions of the residents, which keeps each
     version of its rows (issue 44, ADR 0133). It is empty after the
     upgrade. It changes no row.
+  - `20261129125103_add_the_next_vaccination`, in each organisation: adds
+    the day the next vaccination is due to the vaccinations, and the
+    vaccination whose booster a task gives to the tasks (issue 44,
+    ADR 0134). Both are empty after the upgrade, so no booster is due. It
+    changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -460,6 +465,13 @@ release (ADR 0047).
 
 ### Added
 
+- A vaccination can say when the next one is due (issue 44, ADR 0134).
+  "Plan the booster" on the vaccination plans a task, and the member who
+  completes it writes the vaccination to the journal. From its day, a
+  booster that no later vaccination with the same vaccine answers, and
+  that no task names, is a row of Tasks on the first page. The form of a
+  vaccination offers the vaccines of the earlier ones, so that the names
+  match.
 - A resident has allergies and reactions (issue 44, ADR 0133): what it
   reacts to, the kind, the reaction, whether it is severe, how sure, and
   the day of the last one, in a section of the page of the resident. Each

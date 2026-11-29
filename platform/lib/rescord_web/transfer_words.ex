@@ -151,7 +151,13 @@ defmodule RescordWeb.TransferWords do
     do: "Condition: #{f["condition"]}" <> certainty(f["certainty"])
 
   def facts(%{"kind" => "procedure", "facts" => f}), do: "Procedure: #{f["procedure"]}"
-  def facts(%{"kind" => "vaccination", "facts" => f}), do: "Vaccine: #{f["vaccine"]}"
+
+  def facts(%{"kind" => "vaccination", "facts" => f}) do
+    case date(f["next_due_on"]) do
+      nil -> "Vaccine: #{f["vaccine"]}"
+      due -> "Vaccine: #{f["vaccine"]}, next due #{due}"
+    end
+  end
 
   def facts(%{"kind" => "prescription", "facts" => f}) do
     [

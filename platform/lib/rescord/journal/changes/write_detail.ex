@@ -23,7 +23,7 @@ defmodule Rescord.Journal.Changes.WriteDetail do
     diagnosis: {Journal.Diagnosis, [:condition_id, :certainty]},
     measurement: {Journal.Measurement, [:measure_kind_id, :value, :unit_id]},
     procedure: {Journal.Procedure, [:procedure_kind_id]},
-    vaccination: {Journal.Vaccination, [:vaccine]},
+    vaccination: {Journal.Vaccination, [:vaccine, :next_due_on]},
     prescription:
       {Journal.Prescription, [:medication, :dose, :route, :starts_on, :ends_on, :course]},
     dose: {Journal.Dose, [:prescription_id, :amount]}

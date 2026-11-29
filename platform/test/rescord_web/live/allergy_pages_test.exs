@@ -152,7 +152,7 @@ defmodule RescordWeb.AllergyPagesTest do
           title: "Medicate Biscuit",
           prescription_id: prescription.id,
           resident_ids: [context.biscuit.id],
-          due_at: DateTime.add(DateTime.utc_now(), 3600)
+          due_at: DateTime.add(DateTime.utc_now(), -60)
         },
         actor: context.administrator,
         tenant: context.organisation

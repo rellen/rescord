@@ -161,7 +161,7 @@ defmodule RescordWeb.TaskComponents do
           <small :if={task.note}>{task.note}</small>
           <small :if={task.skip_reason}>Skipped: {task.skip_reason}</small>
           <RescordWeb.AllergyComponents.task_allergies allergies={
-            task.prescription_id && @allergies[task.prescription_id]
+            @allergies[task.prescription_id || task.vaccination_id]
           } />
         </:col>
         <:col :let={task} field="due_at" label="Due">
@@ -225,7 +225,7 @@ defmodule RescordWeb.TaskComponents do
       }
       data-hint
     >
-      Only a member who can write in the journal can mark a dose done: it records the dose there.
+      Only a member who can write in the journal can mark a dose or a booster done: it records it there.
     </small>
     <.button
       :if={@task.state != :due and Tasks.role_can?(@role, :reopen)}

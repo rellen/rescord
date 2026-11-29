@@ -268,7 +268,11 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
   end
 
   defp entry_facts(%{vaccination: %{} = vaccination}),
-    do: %{vaccine_text: Shape.cut(vaccination.vaccine, 120)}
+    do:
+      Shoddy.Maps.compact(%{
+        vaccine_text: Shape.cut(vaccination.vaccine, 120),
+        next_due_on: Pick.date(vaccination.next_due_on)
+      })
 
   defp entry_facts(%{procedure: %{} = procedure}),
     do: %{procedure: Pick.label(procedure.procedure_kind)}

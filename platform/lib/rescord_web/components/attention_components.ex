@@ -221,6 +221,21 @@ defmodule RescordWeb.AttentionComponents do
     """
   end
 
+  # A booster that is due, and that no task names (ADR 0134).
+  defp row(%{row: %{kind: :booster}} = assigns) do
+    ~H"""
+    <li id={"attention-booster-#{@row.vaccination.id}"}>
+      <.link navigate={
+        ~p"/o/#{@organisation.short_name}/residents/#{@row.record.resident_id}/journal?entry=#{@row.record.id}"
+      }>
+        {resident_name(@row.record.resident)}: {@row.vaccination.vaccine}
+      </.link>
+      <.state kind="alert">Booster due</.state>
+      <small>Due on {ResidentWords.date(@row.due_on)}. Plan the booster from the vaccination in the journal.</small>
+    </li>
+    """
+  end
+
   defp row(%{row: %{kind: :stock}} = assigns) do
     ~H"""
     <li id={"attention-stock-#{@row.record.id}"}>
