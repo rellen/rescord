@@ -267,6 +267,11 @@ release (ADR 0047).
     vaccination whose booster a task gives to the tasks (issue 44,
     ADR 0134). Both are empty after the upgrade, so no booster is due. It
     changes no row.
+  - `20261129132644_add_an_index_of_the_subjects_of_a_resident`, in each
+    organisation: adds an index of the subjects of the tasks by resident,
+    for the block "Now" of the page of a resident (issue 43). It takes a
+    lock that holds back a write of a subject while it builds, which takes
+    a moment. It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -465,6 +470,13 @@ release (ADR 0047).
 
 ### Added
 
+- The page of a resident starts with "Now" (issue 43, ADR 0136): its
+  allergies, its tasks of today and the overdue ones, with those of its
+  groups and of where it lives marked "For Goat herd" or "For Barn", the
+  medication that runs today and whether it was given, its open
+  conditions, and its temperament and markings. Done marks a task done
+  there. The block shows what another member changes, with no reload.
+  Photos and Expenses moved from the header to the links of the journal.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

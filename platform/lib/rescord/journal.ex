@@ -797,6 +797,56 @@ defmodule Rescord.Journal do
   end
 
   @doc """
+  The medication of one resident on `today`, a date of the organisation
+  (issue 43): each prescription of the resident that runs that day by
+  `running?/4`, the newest first, with the times of the doses given that
+  day, the earliest first, and the newest dose given at all, with its
+  author. Two reads, as the actor.
+
+  Returns `%{entry: entry, prescription: prescription, given_today:
+  [instant], newest: %{at: instant, author_id: id} | nil}` for each.
+  """
+  @spec medication(Ecto.UUID.t(), Date.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def medication(resident_id, %Date{} = today, opts \\ []) do
+    {from, to} = Rescord.Accounts.day_range(opts[:tenant], today)
+
+    with {:ok, entries} <- prescriptions(resident_id, opts),
+         running =
+           Enum.filter(
+             entries,
+             &(&1.prescription && running?(&1.prescription, &1, today, opts[:tenant]))
+           ),
+         ids = Enum.map(running, & &1.prescription.id),
+         {:ok, doses} <-
+           Rescord.Journal.Dose
+           |> Ash.Query.filter(prescription_id in ^ids)
+           |> Ash.Query.load(:entry)
+           |> Ash.read(opts) do
+      by_prescription =
+        doses
+        |> Enum.filter(& &1.entry)
+        |> Enum.group_by(& &1.prescription_id, & &1.entry)
+
+      {:ok,
+       for entry <- running do
+         given = Map.get(by_prescription, entry.prescription.id, [])
+         newest = Enum.max_by(given, & &1.happened_at, DateTime, fn -> nil end)
+
+         %{
+           entry: entry,
+           prescription: entry.prescription,
+           given_today:
+             given
+             |> Enum.map(& &1.happened_at)
+             |> Enum.filter(&(DateTime.compare(&1, from) != :lt and DateTime.compare(&1, to) == :lt))
+             |> Enum.sort(DateTime),
+           newest: newest && %{at: newest.happened_at, author_id: newest.author_id}
+         }
+       end}
+    end
+  end
+
+  @doc """
   Whether a prescription runs on a day: from its first day, or the day it
   was written when it names none, to its last day, or with no end. The
   entry is that of the prescription, for the day it was written.

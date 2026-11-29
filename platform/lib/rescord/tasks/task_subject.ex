@@ -24,6 +24,12 @@ defmodule Rescord.Tasks.TaskSubject do
   postgres do
     table "task_subjects"
 
+    # The tasks of one resident read their subjects by the resident
+    # (issue 43).
+    custom_indexes do
+      index [:resident_id]
+    end
+
     check_constraints do
       check_constraint :resident_id, "one_subject",
         check: "num_nonnulls(resident_id, group_id, location_id) = 1",

@@ -15,8 +15,8 @@ defmodule RescordWeb.ResidentLive do
 
   import RescordWeb.ResidentComponents
 
-  alias Rescord.{Journal, Lists, Locations, Photos, Residents}
-  alias RescordWeb.ResidentWords
+  alias Rescord.{Journal, Lists, Locations, Photos, Residents, Tasks}
+  alias RescordWeb.{CareComponents, ResidentWords}
   alias RescordWeb.Widgets.Comments
 
   @impl true
@@ -33,6 +33,9 @@ defmodule RescordWeb.ResidentLive do
            today: Rescord.Accounts.today(socket.assigns.organisation)
          )
          |> assign(identifier_kinds: Enum.map(kinds, &{to_string(&1.label), &1.id}))
+         |> assign(people: Rescord.Accounts.labels(options(socket)))
+         |> read_now()
+         |> LiveChanges.listen([Tasks, Journal], &read_again/1)
          |> assign_forms()
          |> Comments.assign_widget(:comments, {:resident, socket.assigns.resident.id})}
 
@@ -121,6 +124,34 @@ defmodule RescordWeb.ResidentLive do
   defp homes(resident_id, options) do
     {:ok, homes} = Locations.home(resident_id, options)
     homes
+  end
+
+  # The block "Now" (issue 43, ADR 0136): the tasks of today of the
+  # resident, of its groups and of where it lives, and the medication that
+  # runs today. It reads the relations and the homes as the page has them.
+  defp read_now(socket) do
+    %{resident: resident, today: today, relations: relations, homes: homes} = socket.assigns
+
+    assign(socket,
+      now: CareComponents.facts(resident, today, relations, homes, options(socket)),
+      now_at: DateTime.utc_now()
+    )
+  end
+
+  # After a change of the tasks or of the journal by another person
+  # (ADR 0096): the block, the conditions, the allergies and the newest
+  # measurements. No form is assigned, so what the person typed stays.
+  defp read_again(socket) do
+    id = socket.assigns.resident.id
+
+    socket
+    |> assign(
+      today: Rescord.Accounts.today(socket.assigns.organisation),
+      episodes: episodes(id, options(socket)),
+      allergies: allergies(id, options(socket)),
+      measurements: measurements(id, options(socket))
+    )
+    |> read_now()
   end
 
   defp assign_forms(socket) do
@@ -291,7 +322,32 @@ defmodule RescordWeb.ResidentLive do
     end
   end
 
-  # Ignore an event that this page does not know.
+  # Done on a task of the block "Now". Only a task that the block shows:
+  # another id does nothing. The action refuses a task that another member
+  # finished first. The block reads again, with no navigation, so the focus
+  # stays near (ADR 0090).
+  def handle_event("complete", %{"id" => id}, socket) when is_binary(id) do
+    with %{tasks: rows} <- socket.assigns.now,
+         %{task: task} <- Enum.find(rows, &(&1.task.id == id)) do
+      case Tasks.complete_task(task, %{}, options(socket)) do
+        {:ok, _task} ->
+          {:noreply,
+           socket
+           |> assign(problems: [], problems_at: nil)
+           |> put_flash(:info, "The task #{task.title} is done.")
+           |> read_again()}
+
+        {:error, error} ->
+          {:noreply,
+           socket
+           |> refuse(:now, Rescord.Accounts.error_messages(error))
+           |> read_again()}
+      end
+    else
+      _not_on_the_page -> {:noreply, socket}
+    end
+  end
+
   # The allergies of the resident (ADR 0133). A change or a removal is of
   # an allergy of this page: the page has them in hand.
   def handle_event("record_allergy", %{"allergy" => fields}, socket) when is_map(fields) do
@@ -331,6 +387,7 @@ defmodule RescordWeb.ResidentLive do
     end
   end
 
+  # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
@@ -424,18 +481,6 @@ defmodule RescordWeb.ResidentLive do
             <.icon name={Icons.section(:ruby)} /> Ask Ruby
           </.link>
           <.link
-            navigate={~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/photos"}
-            data-variant="secondary"
-          >
-            <.icon name="photo" /> Photos
-          </.link>
-          <.link
-            navigate={~p"/o/#{@organisation.short_name}/expenses?resident=#{@resident.id}"}
-            data-variant="secondary"
-          >
-            <.icon name={Icons.section(:expenses)} /> Expenses
-          </.link>
-          <.link
             :if={can?(@role, :resident, :revise)}
             navigate={~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/edit"}
             data-variant="secondary"
@@ -453,7 +498,40 @@ defmodule RescordWeb.ResidentLive do
         resident={@resident}
       />
 
-      <.about resident={@resident} today={@today} />
+      <CareComponents.now
+        now={@now}
+        resident={@resident}
+        organisation={@organisation}
+        role={@role}
+        today={@today}
+        at={@now_at}
+        people={@people}
+        problems={@problems}
+        problems_at={@problems_at}
+      />
+
+      <.journal_summary
+        measurements={@measurements}
+        organisation={@organisation}
+        resident={@resident}
+      />
+
+      <RescordWeb.ConditionComponents.resident_conditions
+        episodes={@episodes}
+        organisation={@organisation}
+        resident={@resident}
+        today={@today}
+        can_write?={Journal.role_can_write?(@role)}
+      />
+
+      <RescordWeb.AllergyComponents.resident_allergies
+        allergies={@allergies}
+        resident={@resident}
+        today={@today}
+        can_record?={Journal.role_can_allergy?(@role, :record)}
+        can_remove?={Journal.role_can_allergy?(@role, :remove)}
+        drafts={@drafts}
+      />
 
       <.stay
         homes={@homes}
@@ -467,28 +545,7 @@ defmodule RescordWeb.ResidentLive do
         problems_at={@problems_at}
       />
 
-      <RescordWeb.AllergyComponents.resident_allergies
-        allergies={@allergies}
-        resident={@resident}
-        today={@today}
-        can_record?={Journal.role_can_allergy?(@role, :record)}
-        can_remove?={Journal.role_can_allergy?(@role, :remove)}
-        drafts={@drafts}
-      />
-
-      <RescordWeb.ConditionComponents.resident_conditions
-        episodes={@episodes}
-        organisation={@organisation}
-        resident={@resident}
-        today={@today}
-        can_write?={Journal.role_can_write?(@role)}
-      />
-
-      <.journal_summary
-        measurements={@measurements}
-        organisation={@organisation}
-        resident={@resident}
-      />
+      <.about resident={@resident} today={@today} />
 
       <.relations
         relations={@relations}

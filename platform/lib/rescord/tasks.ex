@@ -166,6 +166,53 @@ defmodule Rescord.Tasks do
   def for_person(%Ash.Query{} = query, user_id) when is_binary(user_id),
     do: Ash.Query.filter(query, ^user_id in assignee_ids)
 
+  @doc """
+  The tasks of one resident on `today`, a date of the organisation
+  (issue 43): each task that names the resident in a subject and is due on
+  that day, in any state, and each task of an earlier day that is still
+  due, the earliest first. With `:group_ids` and `:location_ids` of `opts`,
+  the tasks of the groups of the resident and of where it lives come too.
+  The read is as the actor.
+
+  Returns `%{task: task, via: via}` for each, where `via` is `nil` for a
+  task that names the resident, and else the group or the location of the
+  subject that brought it, which the page names ("For Goat herd").
+  """
+  @spec of_resident(Ecto.UUID.t(), Date.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def of_resident(resident_id, %Date{} = today, opts \\ []) do
+    {group_ids, opts} = Keyword.pop(opts, :group_ids, [])
+    {location_ids, opts} = Keyword.pop(opts, :location_ids, [])
+    {from, to} = Rescord.Accounts.day_range(opts[:tenant], today)
+
+    Task
+    |> Ash.Query.filter(
+      exists(
+        subjects,
+        resident_id == ^resident_id or group_id in ^group_ids or location_id in ^location_ids
+      )
+    )
+    |> Ash.Query.filter((due_at >= ^from and due_at < ^to) or (state == :due and due_at < ^from))
+    |> Ash.Query.sort(due_at: :asc, title: :asc, id: :asc)
+    |> Ash.Query.load(@facts)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, tasks} ->
+        {:ok, for(task <- tasks, do: %{task: task, via: via(task, resident_id)})}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  # Where a task of a resident comes from: nil when a subject names it.
+  defp via(task, resident_id) do
+    if Enum.any?(task.subjects, &(&1.resident_id == resident_id)) do
+      nil
+    else
+      Enum.find_value(task.subjects, &(&1.group || &1.location))
+    end
+  end
+
   @doc "The tasks that are due and whose time is before `now`, the oldest first."
   def overdue(%DateTime{} = now, opts \\ []) do
     Task

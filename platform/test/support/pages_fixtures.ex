@@ -103,6 +103,42 @@ defmodule RescordWeb.PagesFixtures do
         options
       )
 
+    # A prescription that runs, with a dose given, and an allergy: the
+    # block Now of the page of the resident (issue 43) has each part.
+    prescription =
+      Journal.write_entry!(
+        %{
+          resident_id: resident.id,
+          kind: :prescription,
+          medication: "A sample antibiotic",
+          dose: "0.3 mL",
+          route: :oral,
+          course: :short,
+          starts_on: Date.add(Accounts.today(organisation), -2),
+          ends_on: Date.add(Accounts.today(organisation), 5)
+        },
+        options
+      )
+
+    {:ok, %{prescription: %{id: prescription_id}}} =
+      Journal.entry_with_facts(prescription.id, options)
+
+    Journal.write_entry!(
+      %{resident_id: resident.id, kind: :dose, prescription_id: prescription_id},
+      options
+    )
+
+    Journal.record_allergy!(
+      %{
+        resident_id: resident.id,
+        substance: "Penicillin",
+        category: :medication,
+        reaction: "Hives on the ears and a swollen face",
+        severe: true
+      },
+      options
+    )
+
     shed = Locations.add_location!(%{name: "Feed shed"}, options)
     hay = Inventory.add_item!(%{name: "Meadow hay", unit_id: lists.unit.bag}, options)
 

@@ -286,6 +286,18 @@ defmodule RescordWeb.ResidentComponents do
         >
           <.icon name="calculator" /> Calculate a dose
         </.link>
+        <.link
+          navigate={~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/photos"}
+          data-variant="secondary"
+        >
+          <.icon name="photo" /> Photos
+        </.link>
+        <.link
+          navigate={~p"/o/#{@organisation.short_name}/expenses?resident=#{@resident.id}"}
+          data-variant="secondary"
+        >
+          <.icon name={Icons.section(:expenses)} /> Expenses
+        </.link>
       </p>
     </section>
     """

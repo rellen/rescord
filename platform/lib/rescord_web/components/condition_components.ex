@@ -39,12 +39,13 @@ defmodule RescordWeb.ConditionComponents do
   attr :episodes, :list, required: true
   attr :organisation, :any, required: true
   attr :today, :any, required: true
+  attr :id_prefix, :string, default: "condition", doc: "the start of the id of each row"
   attr :rest, :global
 
   def condition_list(assigns) do
     ~H"""
     <ul data-conditions {@rest}>
-      <li :for={episode <- @episodes} id={"condition-#{episode.id}"}>
+      <li :for={episode <- @episodes} id={"#{@id_prefix}-#{episode.id}"}>
         <.link navigate={journal_path(@organisation, episode.resident_id, episode: episode.id)}>
           {episode.condition.label}
         </.link>

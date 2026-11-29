@@ -1,5 +1,8 @@
 # ADR 0096: Pages hear a change, and where streams and reads after the mount fit
 
+Amended by ADR 0136: the page of a resident listens for the tasks and the
+journal, for its block "Now"; the residents and the places still wait.
+
 Status: accepted (the maintainer asked on 28 November 2026: "Are we using
 Ash notifications and pubsub to allow views to update live? Are we using
 async assigns, streaming etc?"). The three decisions are built: each

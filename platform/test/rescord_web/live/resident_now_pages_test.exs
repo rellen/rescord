@@ -1,0 +1,197 @@
+defmodule RescordWeb.ResidentNowPagesTest do
+  @moduledoc """
+  Holds the block "Now" of the page of a resident (issue 43, ADR 0136):
+  what each part shows, Done on a task, what a role with no power sees,
+  the words when nothing is due, and the change that another member makes.
+  The tests find what a person finds (ADR 0107).
+
+  Each test creates an organisation, so the tests do not run beside others
+  (see `Rescord.Accounts.OrganisationTest`).
+  """
+
+  use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
+
+  import Phoenix.LiveViewTest, only: [render_async: 1]
+  import Rescord.AccountsFixtures
+  import Rescord.ResidentsFixtures
+
+  alias Rescord.{Accounts, ClockFixtures, Journal, Locations, Residents, Tasks}
+
+  setup context do
+    root = root!()
+    organisation = organisation!(root, "Wattle Creek")
+    {_, administrator} = member!(organisation, :administrator, root)
+    {_, member} = member!(organisation, :member, administrator)
+    lists = lists!(organisation, root)
+    options = [actor: member, tenant: organisation]
+    ClockFixtures.clear_of_midnight(organisation)
+
+    biscuit = resident!(lists, options, %{name: "Biscuit", markings: "White blaze"})
+
+    {:ok,
+     organisation: organisation,
+     administrator: administrator,
+     member: member,
+     lists: lists,
+     options: options,
+     admin: [actor: administrator, tenant: organisation],
+     today: Accounts.today(organisation),
+     biscuit: biscuit,
+     path: ~p"/o/#{organisation.short_name}/residents/#{biscuit.id}",
+     conn: sign_in(context.conn, member)}
+  end
+
+  defp open(conn, path), do: conn |> visit(path) |> unwrap(&render_async/1)
+  defp open_as(user, path), do: build_conn() |> sign_in(user) |> open(path)
+
+  defp now, do: main() |> region("Now")
+  defp tasks, do: now() |> list("Tasks")
+
+  # A task a minute ago: it is of today, and overdue (`Rescord.ClockFixtures`).
+  defp plan!(context, title, subjects) do
+    Tasks.plan_task!(
+      Map.merge(%{title: title, due_at: DateTime.add(DateTime.utc_now(), -60)}, subjects),
+      context.options
+    )
+  end
+
+  defp prescribe!(context) do
+    entry =
+      Journal.write_entry!(
+        %{
+          resident_id: context.biscuit.id,
+          kind: :prescription,
+          medication: "Meloxicam",
+          dose: "0.2 mL",
+          route: :oral,
+          course: :long_term
+        },
+        context.options
+      )
+
+    {:ok, %{prescription: prescription}} = Journal.entry_with_facts(entry.id, context.options)
+    prescription
+  end
+
+  # A member whose role has no power: the person reads, and changes nothing.
+  defp reader!(context) do
+    {:ok, role} = Accounts.define_role(%{name: "Reader", powers: []}, context.admin)
+    {membership, person} = member!(context.organisation, :member, context.administrator)
+    {:ok, _member} = Accounts.set_member_role(membership, role.id, context.admin)
+    person
+  end
+
+  test "shows the allergies, the tasks, the medication, the conditions and the handling",
+       context do
+    Journal.record_allergy!(
+      %{resident_id: context.biscuit.id, substance: "Penicillin", category: :medication, severe: true},
+      context.options
+    )
+
+    pepper = resident!(context.lists, context.options, %{name: "Pepper"})
+
+    group =
+      Residents.form_group!(
+        %{name: "Goat herd", resident_ids: [context.biscuit.id, pepper.id]},
+        context.options
+      )
+
+    barn = Locations.add_location!(%{name: "Barn"}, context.admin)
+    {:ok, _placement} = Locations.settle({:resident, context.biscuit.id}, barn.id, context.options)
+
+    plan!(context, "Brush Biscuit", %{resident_ids: [context.biscuit.id]})
+    plan!(context, "Move the herd", %{group_ids: [group.id]})
+    plan!(context, "Sweep the barn", %{location_ids: [barn.id]})
+    plan!(context, "Feed Pepper", %{resident_ids: [pepper.id]})
+    prescribe!(context)
+
+    Journal.write_entry!(
+      %{
+        resident_id: context.biscuit.id,
+        kind: :diagnosis,
+        condition_id: context.lists.condition.respiratory_infection
+      },
+      context.options
+    )
+
+    context.conn
+    |> open(context.path)
+    |> assert_has(now() |> list("Allergies and reactions"), text: "Penicillin Severe")
+    |> assert_has(tasks() |> item(~r/^Brush Biscuit/), text: "Overdue")
+    |> assert_has(tasks() |> item(~r/^Move the herd/), text: "For Goat herd")
+    |> assert_has(tasks() |> item(~r/^Sweep the barn/), text: "For Barn")
+    |> refute_has(tasks(), text: "Feed Pepper")
+    |> assert_has(tasks() |> item(~r/^Brush Biscuit/) |> button("Done with the task Brush Biscuit"))
+    |> assert_has(now() |> list("Medication today") |> item(~r/^Meloxicam/),
+      text: "0.2 mL, by mouth, long-term"
+    )
+    |> assert_has(now() |> list("Medication today"), text: "Not given today.")
+    |> assert_has(now() |> list("Conditions") |> link("Respiratory infection"))
+    |> assert_has(now() |> definition("Markings"), text: "White blaze")
+  end
+
+  test "Done marks the task done, and the block keeps it among those done today", context do
+    plan!(context, "Brush Biscuit", %{resident_ids: [context.biscuit.id]})
+
+    context.conn
+    |> open(context.path)
+    |> click(tasks() |> button("Done with the task Brush Biscuit"))
+    |> assert_has(status(), text: "The task Brush Biscuit is done.")
+    |> assert_has(now(), text: "Nothing is left to do today.")
+    |> assert_has(now() |> details("Done or skipped today (1)"), text: "Brush Biscuit Done")
+  end
+
+  test "a role with no power over the tasks has no Done", context do
+    plan!(context, "Brush Biscuit", %{resident_ids: [context.biscuit.id]})
+
+    context
+    |> reader!()
+    |> open_as(context.path)
+    |> assert_has(tasks() |> item(~r/^Brush Biscuit/))
+    |> refute_has(button("Done with the task Brush Biscuit"))
+  end
+
+  test "says when nothing is due, and a member can plan a task", context do
+    plain = resident!(context.lists, context.options, %{name: "Clover"})
+    path = ~p"/o/#{context.organisation.short_name}/residents/#{plain.id}"
+
+    context.conn
+    |> open(path)
+    |> assert_has(now(), text: "Nothing is due for Clover today.")
+    |> assert_has(now() |> link("Plan a task on the page of the tasks."))
+
+    context
+    |> reader!()
+    |> open_as(path)
+    |> assert_has(now(), text: "Nothing is due for Clover today.")
+    |> refute_has(now() |> link("Plan a task on the page of the tasks."))
+  end
+
+  test "a resident that left has no block", context do
+    {:ok, _} =
+      Residents.record_departure(
+        %{resident_id: context.biscuit.id, kind: :release, departed_on: context.today},
+        context.options
+      )
+
+    context.conn
+    |> open(context.path)
+    |> refute_has(now())
+  end
+
+  test "shows a dose that another member gives, with no reload", context do
+    prescription = prescribe!(context)
+    session = open(context.conn, context.path)
+    assert_has(session, now() |> list("Medication today"), text: "Not given today.")
+
+    Journal.write_entry!(
+      %{resident_id: context.biscuit.id, kind: :dose, prescription_id: prescription.id},
+      context.admin
+    )
+
+    session
+    |> assert_has(now() |> list("Medication today"), text: "Given today at")
+    |> refute_has(now() |> list("Medication today"), text: "Not given today.")
+  end
+end

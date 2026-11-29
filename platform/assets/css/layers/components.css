@@ -3718,3 +3718,55 @@ div[data-allergy-warning] > p {
   color: var(--text);
   font-weight: 600;
 }
+
+/* The block "Now" of the page of a resident (ADR 0136): each part is a
+   list of rows, as the conditions are, and the allergies have the mark
+   of an alert. A row of a task has its name and state on one line, and
+   its time, where it comes from and Done below. */
+section[data-now] > section {
+  margin-block: 0 1rem;
+}
+
+section[data-now] > section > h3 {
+  margin-block: 0 0.5rem;
+}
+
+section[data-now] > section > ul,
+section[data-now] details > ul {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin-block: 0 0.5rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+section[data-now] > section[data-allergies] > ul {
+  border-inline-start: 0.25rem solid var(--alert);
+}
+
+section[data-now] > section > ul > li,
+section[data-now] details > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0.625rem 1rem;
+}
+
+section[data-now] > section > ul > li + li,
+section[data-now] details > ul > li + li {
+  border-block-start: 1px solid var(--border);
+}
+
+section[data-now] li > small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+section[data-now] li > button {
+  margin-inline-start: auto;
+}
