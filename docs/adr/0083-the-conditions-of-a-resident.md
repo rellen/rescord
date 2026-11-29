@@ -1,5 +1,8 @@
 # ADR 0083: The conditions of a resident are records, which a diagnosis starts
 
+Amended by ADR 0131: a diagnosis and a condition are suspected, confirmed or
+ruled out, and a ruled-out condition is history that no count counts.
+
 Status: accepted (the maintainer asked on 28 November 2026 if Rescord
 tracks the conditions that residents have, temporary or chronic, "so we
 can see trends or filter records/journals". The design is issue 11). It

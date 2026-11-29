@@ -610,4 +610,94 @@ defmodule RescordWeb.ConditionPagesTest do
       |> refute_has(main(), text: "Clover")
     end
   end
+
+  describe "how sure a diagnosis is (ADR 0131)" do
+    test "the form asks suspected or confirmed, and offers ruled out for a condition now",
+         context do
+      diagnose!(context, context.bumblefoot)
+
+      session =
+        context.conn
+        |> open(context.path <> "?new=diagnosis")
+        |> within(new_entry(), &select(&1, "Condition", option: "Respiratory infection"))
+
+      assert value(session, new_entry() |> field("How sure")) == "Confirmed"
+      refute_has(session, new_entry() |> field("How sure"), text: "Ruled out")
+
+      session
+      |> within(new_entry(), &select(&1, "Condition", option: "Bumblefoot"))
+      |> within(new_entry(), &select(&1, "How sure", option: "Ruled out"))
+      |> assert_has(new_entry(), text: "This entry rules it out")
+      |> within(new_entry(), &fill_in(&1, "Note", with: "Culture negative."))
+      |> click(button("Write the entry"))
+      |> unwrap(&render_async/1)
+
+      assert [%{state: :ruled_out, ended_on: ended_on}] = episodes(context)
+      assert ended_on == context.today
+    end
+
+    test "a suspected condition says so, and its card confirms it or rules it out", context do
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      [episode] = episodes(context)
+      filtered = "#{context.path}?episode=#{episode.id}"
+
+      session =
+        context.conn
+        |> open(filtered)
+        |> assert_has(card(), state: "info", text: "Suspected")
+        |> assert_has(card() |> definition("How sure"), text: "Suspected")
+
+      confirm = href(session, card() |> link("Confirm"))
+      rule_out = href(session, card() |> link("Rule out"))
+      assert confirm =~ "new=diagnosis"
+      assert confirm =~ "certainty=confirmed"
+      assert confirm =~ "condition=#{context.bumblefoot}"
+      assert rule_out =~ "certainty=ruled_out"
+
+      session =
+        context.conn
+        |> open(rule_out)
+        |> assert_has(new_entry(), text: "This entry rules it out")
+
+      assert value(session, new_entry() |> field("Condition")) == "Bumblefoot"
+      assert value(session, new_entry() |> field("How sure")) == "Ruled out"
+
+      session
+      |> within(new_entry(), &fill_in(&1, "Note", with: "Culture negative."))
+      |> click(button("Write the entry"))
+      |> unwrap(&render_async/1)
+
+      context.conn
+      |> open(filtered)
+      |> assert_has(card(), state: "none", text: "Ruled out")
+      |> refute_has(card() |> details("Open again"))
+      |> refute_has(card() |> link("Rule out"))
+    end
+
+    test "an address with a certainty or a condition that is not known starts as confirmed",
+         context do
+      session =
+        context.conn
+        |> open(
+          context.path <> "?new=diagnosis&certainty=maybe&condition=#{Ecto.UUID.generate()}"
+        )
+
+      assert value(session, new_entry() |> field("How sure")) == "Confirmed"
+      assert value(session, new_entry() |> field("Condition")) == "Choose"
+    end
+
+    test "the page Conditions counts no ruled-out condition, and filters on how sure", context do
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      diagnose!(context, context.uri, %{certainty: :suspected})
+      diagnose!(context, context.uri, %{certainty: :ruled_out})
+
+      context.conn
+      |> open(context.conditions_path)
+      |> assert_has(main() |> region("Now"), text: "1 resident in care has 1 ongoing condition.")
+      |> assert_has(main() |> region("Each condition") |> row(~r/Respiratory infection/),
+        text: "Ruled out"
+      )
+      |> assert_has(main() |> region("Each condition") |> row(~r/Bumblefoot/), text: "Suspected")
+    end
+  end
 end

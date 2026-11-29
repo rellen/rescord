@@ -49,10 +49,20 @@ defmodule RescordWeb.JournalComponents do
           options={@lists.condition}
           required
         />
+        <.input
+          :if={@kind == :diagnosis}
+          field={@form[:certainty]}
+          type="select"
+          label="How sure"
+          options={certainty_options(@joins)}
+          hint="Suspected while a test or the vet has not confirmed it. Ruled out ends a condition that the resident does not have: no count of the conditions counts it."
+        />
         <p :if={@kind == :diagnosis and @joins} id="entry-joins">
           {name(@resident)} has {@joins.condition.label} since {RescordWeb.ResidentWords.date(
             @joins.started_on
-          )}. This entry joins it.
+          )}. {if ruling_out?(@form),
+            do: "This entry rules it out, and ends it on the day of the entry.",
+            else: "This entry joins it."}
         </p>
         <.input
           :if={@kind == :diagnosis and is_nil(@joins)}
@@ -211,6 +221,26 @@ defmodule RescordWeb.JournalComponents do
               @entry.measurement.value |> Decimal.normalize() |> Decimal.to_string(:normal)
             )
           }
+        />
+        <.input
+          :if={certain?(@entry)}
+          id={"correct-#{@entry.id}-certainty"}
+          name="entry[certainty]"
+          type="select"
+          label="How sure"
+          options={
+            for certainty <- [:suspected, :confirmed, :ruled_out],
+                do: {JournalWords.certainty(certainty), Atom.to_string(certainty)}
+          }
+          value={
+            Drafts.value(
+              @drafts,
+              "correct-#{@entry.id}",
+              ["entry", "certainty"],
+              Atom.to_string(@entry.diagnosis.certainty)
+            )
+          }
+          hint="Ruled out ends the condition of this diagnosis when it is the newest. Suspected or confirmed opens it again."
         />
         <.input
           :if={about?(@entry) and @conditions != []}
@@ -506,6 +536,20 @@ defmodule RescordWeb.JournalComponents do
     </article>
     """
   end
+
+  # How sure a diagnosis is (ADR 0131). "Ruled out" is a choice when the
+  # resident has the condition now: a ruled-out diagnosis ends it.
+  defp certainty_options(joins) do
+    for certainty <- [:suspected, :confirmed] ++ if(joins, do: [:ruled_out], else: []),
+        do: {JournalWords.certainty(certainty), Atom.to_string(certainty)}
+  end
+
+  defp ruling_out?(form), do: form[:certainty].value in ["ruled_out", :ruled_out]
+
+  # A diagnosis that a correction can make suspected, confirmed or ruled
+  # out: not an addendum.
+  defp certain?(entry),
+    do: entry.kind == :diagnosis and is_nil(entry.follows_id) and not is_nil(entry.diagnosis)
 
   # An entry that a correction can give a condition: a diagnosis has the
   # condition that it names, and an addendum the one of its entry.

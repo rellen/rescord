@@ -591,6 +591,38 @@ defmodule Rescord.Transfers.ExportImportTest do
       assert Snapshot.clean("text") == :error
     end
 
+    test "keeps a certainty that Rescord knows, of a condition and of a diagnosis (ADR 0131)" do
+      copy = %{
+        "facts" => %{"name" => "Biscuit"},
+        "medical" => [
+          %{
+            "kind" => "diagnosis",
+            "facts" => %{"condition" => "Ringworm", "certainty" => "suspected"}
+          },
+          %{"kind" => "diagnosis", "facts" => %{"condition" => "Cold", "certainty" => "certain"}}
+        ],
+        "conditions" => [
+          %{"condition" => "Ringworm", "started_on" => "2026-11-01", "certainty" => "ruled_out"},
+          %{"condition" => "Cold", "started_on" => "2026-11-01", "certainty" => 3},
+          %{"condition" => "Mites", "started_on" => "2026-11-01"}
+        ]
+      }
+
+      assert {:ok, clean} = Snapshot.clean(copy)
+
+      assert [%{"certainty" => "suspected"}, cold] = Enum.map(clean["medical"], & &1["facts"])
+      refute Map.has_key?(cold, "certainty")
+
+      assert [
+               %{"certainty" => "ruled_out"},
+               cold,
+               mites
+             ] = clean["conditions"]
+
+      refute Map.has_key?(cold, "certainty")
+      refute Map.has_key?(mites, "certainty")
+    end
+
     test "keeps the conditions that have a name and a first day, and what an entry is about" do
       assert {:ok, clean} =
                Snapshot.clean(%{

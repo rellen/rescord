@@ -117,9 +117,39 @@ defmodule RescordWeb.JournalLive do
        query: query_of(uri),
        open_form?: new != nil
      )
-     |> assign_form(%{"kind" => kind, "episode_id" => (episode && episode.id) || ""})
+     |> assign_form(form_fields(socket, kind, episode, params))
      |> comments_of()}
   end
+
+  # The fields that the form of a new entry starts with. "Confirm" and
+  # "Rule out" of a condition open a diagnosis of that condition with its
+  # certainty (ADR 0131): only a condition of the list of the organisation,
+  # and only a certainty that Rescord knows.
+  defp form_fields(socket, "diagnosis", episode, params) do
+    condition_id =
+      Enum.find_value(socket.assigns.lists.condition, fn {_label, id} ->
+        if id == params["condition"], do: id
+      end)
+
+    certainty =
+      if params["certainty"] in ~w(suspected confirmed ruled_out),
+        do: params["certainty"],
+        else: "confirmed"
+
+    %{
+      "kind" => "diagnosis",
+      "episode_id" => (episode && episode.id) || "",
+      "condition_id" => condition_id || "",
+      "certainty" => certainty
+    }
+  end
+
+  defp form_fields(_socket, kind, episode, _params),
+    do: %{
+      "kind" => kind,
+      "episode_id" => (episode && episode.id) || "",
+      "certainty" => "confirmed"
+    }
 
   # The one entry has its comments (ADR 0106).
   defp comments_of(socket) do
@@ -435,6 +465,7 @@ defmodule RescordWeb.JournalLive do
   defp facts(fields) do
     for {key, field} <- [
           condition_id: "condition_id",
+          certainty: "certainty",
           measure_kind_id: "measure_kind_id",
           value: "value",
           unit_id: "unit_id",
@@ -516,6 +547,8 @@ defmodule RescordWeb.JournalLive do
         episode={@episode}
         today={@today}
         can={@can_episode}
+        can_write?={@can_write?}
+        organisation={@organisation}
         drafts={@drafts}
       />
 

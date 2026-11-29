@@ -17,6 +17,14 @@ defmodule Rescord.Journal.Episode do
   `start` or for `rename`, so the policy of the entry decides. Each other
   entry can name an episode of its resident in `episode_id`.
 
+  ## How sure it is
+
+  `certainty` is the one of the newest diagnosis of the episode (ADR 0131):
+  suspected, confirmed or ruled out. Only `LinkEpisode` writes it, with the
+  action `certify`. A diagnosis that rules the condition out ends the
+  episode on the day of the entry, and `reopen` refuses a ruled-out episode:
+  a correction of that diagnosis to suspected or confirmed opens it again.
+
   A member marks an episode as resolved, opens it again, and revises its
   days, its mark and its note. `remove` archives an episode that was a
   mistake. The entries that named it stay, and are then about no condition.
@@ -52,7 +60,7 @@ defmodule Rescord.Journal.Episode do
 
     create :start do
       description "Starts a condition of a resident. A diagnosis in the journal runs it"
-      accept [:resident_id, :condition_id, :started_on, :chronic, :note]
+      accept [:resident_id, :condition_id, :started_on, :chronic, :note, :certainty]
 
       change {Journal.Changes.EpisodeDay, attribute: :started_on}
       validate Journal.Validations.EpisodeDays
@@ -70,6 +78,10 @@ defmodule Rescord.Journal.Episode do
     update :reopen do
       description "Opens a resolved condition of a resident again: it was not over"
       accept []
+
+      validate attribute_does_not_equal(:certainty, :ruled_out),
+        message: "is ruled out: correct the diagnosis that ruled it out"
+
       change set_attribute(:ended_on, nil)
     end
 
@@ -77,6 +89,14 @@ defmodule Rescord.Journal.Episode do
       description "Changes the first day, the last day, the chronic mark or the note of a condition of a resident"
       require_atomic? false
       accept [:started_on, :ended_on, :chronic, :note]
+
+      validate Journal.Validations.EpisodeDays
+    end
+
+    update :certify do
+      description "Gives a condition the certainty of its newest diagnosis, and ends it when that rules it out. A diagnosis in the journal runs it"
+      require_atomic? false
+      accept [:certainty, :ended_on]
 
       validate Journal.Validations.EpisodeDays
     end
@@ -118,6 +138,14 @@ defmodule Rescord.Journal.Episode do
       description "The last day of the condition. Empty while the condition is ongoing"
     end
 
+    attribute :certainty, Journal.Certainty do
+      allow_nil? false
+      default :confirmed
+      public? true
+
+      description "How sure the newest diagnosis of the condition is: suspected, confirmed or ruled out"
+    end
+
     attribute :chronic, :boolean do
       allow_nil? false
       default false
@@ -156,9 +184,15 @@ defmodule Rescord.Journal.Episode do
   calculations do
     calculate :state,
               Journal.EpisodeState,
-              expr(if is_nil(ended_on), do: :ongoing, else: :resolved) do
+              expr(
+                cond do
+                  certainty == :ruled_out -> :ruled_out
+                  is_nil(ended_on) -> :ongoing
+                  true -> :resolved
+                end
+              ) do
       public? true
-      description "Whether the condition is ongoing or resolved"
+      description "Whether the condition is ongoing, resolved or ruled out"
     end
 
     calculate :condition_label, :ci_string, expr(condition.label) do

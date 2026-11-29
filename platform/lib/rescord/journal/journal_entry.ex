@@ -45,6 +45,7 @@ defmodule Rescord.Journal.JournalEntry do
       accept [:resident_id, :kind, :note, :happened_at, :follows_id, :episode_id]
 
       argument :condition_id, :uuid
+      argument :certainty, Journal.Certainty
       argument :measure_kind_id, :uuid
       argument :value, :decimal
       argument :unit_id, :uuid
@@ -82,6 +83,7 @@ defmodule Rescord.Journal.JournalEntry do
       accept [:note, :happened_at, :episode_id]
 
       argument :condition_id, :uuid
+      argument :certainty, Journal.Certainty
       argument :measure_kind_id, :uuid
       argument :value, :decimal
       argument :unit_id, :uuid

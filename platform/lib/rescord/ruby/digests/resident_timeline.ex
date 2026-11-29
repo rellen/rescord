@@ -177,7 +177,7 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
     %{
       kind: "condition #{Pick.words(event.kind)}",
       condition: Map.get(event, :condition),
-      ended_on: if(event.kind == :resolved, do: Pick.date(event.record.ended_on))
+      ended_on: if(event.kind in [:resolved, :ruled_out], do: Pick.date(event.record.ended_on))
     }
   end
 
@@ -264,8 +264,12 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
   defp entry_facts(%{procedure: %{} = procedure}),
     do: %{procedure: Pick.label(procedure.procedure_kind)}
 
+  # The certainty, so a suspicion is never read as a fact (ADR 0131).
   defp entry_facts(%{diagnosis: %{} = diagnosis}),
-    do: %{condition: Pick.label(diagnosis.condition)}
+    do: %{
+      condition: Pick.label(diagnosis.condition),
+      certainty: diagnosis.certainty && Pick.words(diagnosis.certainty)
+    }
 
   defp entry_facts(_entry), do: %{}
 end

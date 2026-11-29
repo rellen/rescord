@@ -147,7 +147,9 @@ defmodule RescordWeb.TransferWords do
     "#{f["measure_kind"]}: #{f["value"]}#{unit}"
   end
 
-  def facts(%{"kind" => "diagnosis", "facts" => f}), do: "Condition: #{f["condition"]}"
+  def facts(%{"kind" => "diagnosis", "facts" => f}),
+    do: "Condition: #{f["condition"]}" <> certainty(f["certainty"])
+
   def facts(%{"kind" => "procedure", "facts" => f}), do: "Procedure: #{f["procedure"]}"
   def facts(%{"kind" => "vaccination", "facts" => f}), do: "Vaccine: #{f["vaccine"]}"
 
@@ -168,9 +170,12 @@ defmodule RescordWeb.TransferWords do
 
   @doc """
   The state of a condition of a copy, as the kind of a state and its word:
-  resolved with a last day, and else chronic or ongoing.
+  ruled out, resolved with a last day, and else suspected, chronic or
+  ongoing (ADR 0131).
   """
+  def condition_state(%{"certainty" => "ruled_out"}), do: {"none", "Ruled out"}
   def condition_state(%{"ended_on" => day}) when is_binary(day), do: {"ok", "Resolved"}
+  def condition_state(%{"certainty" => "suspected"}), do: {"info", "Suspected"}
   def condition_state(%{"chronic" => true}), do: {"info", "Chronic"}
   def condition_state(_ongoing), do: {"info", "Ongoing"}
 
@@ -190,6 +195,12 @@ defmodule RescordWeb.TransferWords do
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" · ")
   end
+
+  # The certainty of a diagnosis of a copy, after its condition. A copy of
+  # an earlier server has none, and a confirmed one needs no word.
+  defp certainty("suspected"), do: ", suspected"
+  defp certainty("ruled_out"), do: ", ruled out"
+  defp certainty(_confirmed_or_none), do: ""
 
   defp days(nil, nil), do: nil
   defp days(from, nil), do: "from #{date(from)}"

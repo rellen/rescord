@@ -210,9 +210,10 @@ defmodule Rescord.Journal do
   time that Rescord recorded it.
 
   An event with the subject `:episode` says that a condition of the
-  resident was resolved or was opened again (ADR 0083): its kind is
-  `:resolved` or `:reopened`, and it has the name of the condition in
-  `condition`. The start of a condition is its diagnosis, which is an entry.
+  resident was resolved or was opened again (ADR 0083), or that a later
+  diagnosis confirmed a suspected one or ruled it out (ADR 0131): its kind
+  is `:resolved`, `:reopened`, `:confirmed` or `:ruled_out`, and it has the
+  name of the condition in `condition`. The start of a condition is its diagnosis, which is an entry.
   """
   def timeline(resident_id, opts \\ []) do
     with {:ok, entries} <- entries(resident_id, opts) do
@@ -259,9 +260,11 @@ defmodule Rescord.Journal do
         |> Enum.sort_by(& &1.valid_at.lower, DateTime)
         |> Enum.chunk_every(2, 1, :discard)
         |> Enum.flat_map(fn [before, version] ->
-          case {before.ended_on, version.ended_on} do
-            {nil, %Date{}} -> [episode_change(:resolved, version, labels)]
-            {%Date{}, nil} -> [episode_change(:reopened, version, labels)]
+          case {before.ended_on, version.ended_on, version_certainty(version)} do
+            {nil, %Date{}, :ruled_out} -> [episode_change(:ruled_out, version, labels)]
+            {nil, %Date{}, _} -> [episode_change(:resolved, version, labels)]
+            {%Date{}, nil, _} -> [episode_change(:reopened, version, labels)]
+            {nil, nil, :confirmed} -> confirmed(before, version, labels)
             _the_same -> []
           end
         end)
@@ -269,6 +272,16 @@ defmodule Rescord.Journal do
     else
       _no_resident -> []
     end
+  end
+
+  # A version from before the certainty of a condition (ADR 0131) has none:
+  # it was confirmed.
+  defp version_certainty(version), do: Map.get(version, :certainty) || :confirmed
+
+  defp confirmed(before, version, labels) do
+    if version_certainty(before) == :suspected,
+      do: [episode_change(:confirmed, version, labels)],
+      else: []
   end
 
   defp episode_change(kind, version, labels) do
@@ -326,7 +339,7 @@ defmodule Rescord.Journal do
   @spec conditions_now(keyword) :: {:ok, map} | {:error, term}
   def conditions_now(opts \\ []) do
     Episode
-    |> Ash.Query.filter(is_nil(ended_on))
+    |> Ash.Query.filter(is_nil(ended_on) and certainty != :ruled_out)
     |> Ash.Query.load(condition: [:label], resident: [:status])
     |> Ash.read(opts)
     |> case do
@@ -403,7 +416,12 @@ defmodule Rescord.Journal do
     this_month = Date.beginning_of_month(today)
     first = Date.shift(this_month, month: -(months - 1))
 
-    query = Ash.Query.filter(Episode, started_on >= ^first and started_on <= ^today)
+    # A ruled-out condition was never a case (ADR 0131).
+    query =
+      Ash.Query.filter(
+        Episode,
+        started_on >= ^first and started_on <= ^today and certainty != :ruled_out
+      )
 
     query =
       if condition_id,
@@ -448,7 +466,7 @@ defmodule Rescord.Journal do
   @spec conditions_by_week([Date.t(), ...], keyword) :: {:ok, map} | {:error, term}
   def conditions_by_week([first | _] = mondays, opts \\ []) do
     Episode
-    |> Ash.Query.filter(started_on >= ^first or is_nil(ended_on))
+    |> Ash.Query.filter((started_on >= ^first or is_nil(ended_on)) and certainty != :ruled_out)
     |> Ash.Query.select([:id, :condition_id, :resident_id, :started_on, :ended_on])
     |> Ash.Query.load(condition: [:label], resident: [:status])
     |> Ash.read(opts)

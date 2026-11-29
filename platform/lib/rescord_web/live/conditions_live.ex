@@ -233,10 +233,31 @@ defmodule RescordWeb.ConditionsLive do
             filter={[
               type: :select,
               prompt: "Any state",
-              options: [{"Ongoing or chronic", "ongoing"}, {"Resolved", "resolved"}]
+              options: [
+                {"Ongoing or chronic", "ongoing"},
+                {"Resolved", "resolved"},
+                {"Ruled out", "ruled_out"}
+              ]
             ]}
           >
             <.condition_state episode={episode} />
+          </:col>
+          <%!-- How sure the newest diagnosis is (ADR 0131). --%>
+          <:col
+            :let={episode}
+            field="certainty"
+            label="How sure"
+            filter={[
+              type: :select,
+              prompt: "Suspected or not",
+              options:
+                for(
+                  certainty <- [:suspected, :confirmed, :ruled_out],
+                  do: {JournalWords.certainty(certainty), Atom.to_string(certainty)}
+                )
+            ]}
+          >
+            <span data-label="How sure">{JournalWords.certainty(episode.certainty)}</span>
           </:col>
         </Cinder.collection>
       </section>

@@ -248,6 +248,12 @@ release (ADR 0047).
     (issue 52). It is empty after the upgrade, so no page links terms
     until a root user types the address at `/root/privacy`. It changes no
     row.
+  - `20261129073401_add_the_certainty_of_a_diagnosis`, in each
+    organisation: adds how sure a diagnosis is, suspected, confirmed or
+    ruled out, to the diagnoses and to the conditions of the residents
+    (issue 44, ADR 0131). Each diagnosis and each condition that is there
+    becomes confirmed, which is what a diagnosis said until now. No count
+    of the conditions changes.
 - After the upgrade, each warning, error and crash of the server is kept
   in the fault store, at `/root/faults` (ADR 0125). A root user who asked
   for the alerts of the sanity checks also gets an alert of a new fault.
@@ -439,6 +445,13 @@ release (ADR 0047).
 
 ### Added
 
+- A diagnosis says how sure it is: suspected, confirmed or ruled out
+  (issue 44, ADR 0131). A suspected condition says so on the page of the
+  resident and in the journal, and its card has "Confirm" and "Rule out",
+  which open a diagnosis with the condition filled in, so the journal
+  says why. A ruled-out condition ends on the day of the entry and stays
+  as history; no count of the conditions counts it. The page Conditions
+  filters on how sure a condition is, and a transfer copy carries it.
 - What a person typed survives a lost connection (issue 48, ADR 0130):
   each form keeps its words when a phone drops the signal or a new
   version starts, also a form in a row of a table, such as the reason to

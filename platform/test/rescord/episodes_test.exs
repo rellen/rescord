@@ -681,4 +681,138 @@ defmodule Rescord.EpisodesTest do
       assert List.last(mondays) == monday
     end
   end
+
+  describe "the certainty of a diagnosis (ADR 0131)" do
+    test "is confirmed when the entry says nothing", context do
+      diagnosis = diagnose!(context, context.bumblefoot)
+
+      assert [%{certainty: :confirmed, state: :ongoing}] = episodes(context)
+      assert entry(context, diagnosis.id).diagnosis.certainty == :confirmed
+    end
+
+    test "a suspected diagnosis starts a suspected condition, and a confirmed one confirms it",
+         context do
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      assert [%{certainty: :suspected, state: :ongoing}] = episodes(context)
+
+      diagnose!(context, context.bumblefoot, %{certainty: :confirmed, note: "Culture positive"})
+      assert [%{certainty: :confirmed, entry_count: 2}] = episodes(context)
+    end
+
+    test "a ruled-out diagnosis ends the condition on the day of the entry, as history",
+         context do
+      diagnose!(context, context.bumblefoot, %{
+        certainty: :suspected,
+        onset_on: Date.add(context.today, -3)
+      })
+
+      ruling = diagnose!(context, context.bumblefoot, %{certainty: :ruled_out})
+
+      assert [episode] = episodes(context)
+      assert episode.certainty == :ruled_out
+      assert episode.state == :ruled_out
+      assert episode.ended_on == context.today
+      assert ruling.episode_id == episode.id
+
+      # Opening it again is refused: the journal says why it was ruled out.
+      assert {:error, error} = Journal.reopen_episode(episode, context.options)
+      assert Exception.message(error) =~ "is ruled out"
+    end
+
+    test "a ruled-out diagnosis of a condition that the resident does not have starts none",
+         context do
+      ruling = diagnose!(context, context.bumblefoot, %{certainty: :ruled_out})
+
+      assert episodes(context) == []
+      assert ruling.episode_id == nil
+    end
+
+    test "an older diagnosis does not change the certainty of a newer one", context do
+      diagnose!(context, context.bumblefoot, %{certainty: :confirmed})
+
+      diagnose!(context, context.bumblefoot, %{
+        certainty: :suspected,
+        happened_at: DateTime.add(DateTime.utc_now(), -3, :day)
+      })
+
+      assert [%{certainty: :confirmed}] = episodes(context)
+    end
+
+    test "a correction of the ruling-out entry opens the condition again", context do
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      ruling = diagnose!(context, context.bumblefoot, %{certainty: :ruled_out})
+      assert [%{state: :ruled_out}] = episodes(context)
+
+      {:ok, _} =
+        Journal.correct_entry(
+          entry(context, ruling.id),
+          %{certainty: :suspected},
+          context.options
+        )
+
+      assert [%{certainty: :suspected, state: :ongoing, ended_on: nil}] = episodes(context)
+
+      {:ok, _} =
+        Journal.correct_entry(
+          entry(context, ruling.id),
+          %{certainty: :ruled_out},
+          context.options
+        )
+
+      assert [%{state: :ruled_out, ended_on: ended_on}] = episodes(context)
+      assert ended_on == context.today
+    end
+
+    test "a correction of a diagnosis that ruled out nothing to suspected starts a condition",
+         context do
+      ruling = diagnose!(context, context.bumblefoot, %{certainty: :ruled_out})
+
+      {:ok, corrected} =
+        Journal.correct_entry(
+          entry(context, ruling.id),
+          %{certainty: :suspected},
+          context.options
+        )
+
+      assert [%{certainty: :suspected, id: id}] = episodes(context)
+      assert corrected.episode_id == id
+    end
+
+    test "no count counts a ruled-out condition, and a suspected one counts", context do
+      today = context.today
+      mondays = RescordWeb.Chart.weeks(today, 4)
+
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      diagnose!(context, context.uri, %{certainty: :suspected})
+      diagnose!(context, context.uri, %{certainty: :ruled_out})
+
+      {:ok, now} = Journal.conditions_now(context.options)
+      assert now.conditions == 1
+
+      {:ok, started} = Journal.conditions_started(3, [today: today] ++ context.options)
+      assert started.total == 1
+
+      {:ok, weeks} = Journal.conditions_by_week(mondays, context.options)
+      assert weeks.new == 1
+      assert ["Bumblefoot"] = Enum.map(weeks.conditions, &to_string(&1.condition.label))
+    end
+
+    test "the timeline says that a condition was ruled out and that one was confirmed",
+         context do
+      diagnose!(context, context.bumblefoot, %{certainty: :suspected})
+      diagnose!(context, context.bumblefoot, %{certainty: :confirmed})
+      diagnose!(context, context.uri, %{certainty: :suspected})
+      diagnose!(context, context.uri, %{certainty: :ruled_out})
+
+      {:ok, events} = Journal.timeline(context.biscuit.id, context.options)
+
+      kinds =
+        for %{subject: :episode, kind: kind, condition: condition} <- events,
+            do: {condition, kind}
+
+      assert {"Bumblefoot", :confirmed} in kinds
+      assert {"Respiratory infection", :ruled_out} in kinds
+      refute {"Respiratory infection", :resolved} in kinds
+    end
+  end
 end

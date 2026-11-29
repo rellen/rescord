@@ -64,6 +64,12 @@ defmodule RescordWeb.TimelineWords do
   def event(%{subject: :episode, kind: :reopened} = event, _names),
     do: "#{condition(event)} was opened again: it was not over"
 
+  def event(%{subject: :episode, kind: :ruled_out, record: record} = event, _names),
+    do: "#{condition(event)} was ruled out on #{ResidentWords.date(record.ended_on)}"
+
+  def event(%{subject: :episode, kind: :confirmed} = event, _names),
+    do: "#{condition(event)} was confirmed: it was suspected before"
+
   def event(%{subject: :group_member, kind: kind, record: record}, names) do
     group = Map.get(names.groups, record.group_id, "a group that is not here now")
 

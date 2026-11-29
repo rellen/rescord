@@ -252,9 +252,17 @@ defmodule Rescord.TransfersTest do
                  "started_on" => today |> Date.add(-6) |> Date.to_iso8601(),
                  "ended_on" => today |> Date.add(-1) |> Date.to_iso8601(),
                  "chronic" => true,
+                 "certainty" => "confirmed",
                  "note" => "Sneezes at night"
                }
              ]
+
+      # How sure each diagnosis is (ADR 0131).
+      assert [%{"certainty" => "confirmed"}] =
+               for(
+                 %{"kind" => "diagnosis", "facts" => facts} <- transfer.snapshot["medical"],
+                 do: facts
+               )
 
       about = Map.new(transfer.snapshot["medical"], &{&1["kind"], &1["about"]})
       assert about["procedure"] == "Respiratory infection"

@@ -20,7 +20,7 @@ defmodule Rescord.Journal.Changes.WriteDetail do
   alias Rescord.Journal
 
   @details %{
-    diagnosis: {Journal.Diagnosis, [:condition_id]},
+    diagnosis: {Journal.Diagnosis, [:condition_id, :certainty]},
     measurement: {Journal.Measurement, [:measure_kind_id, :value, :unit_id]},
     procedure: {Journal.Procedure, [:procedure_kind_id]},
     vaccination: {Journal.Vaccination, [:vaccine]},

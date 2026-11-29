@@ -15,8 +15,9 @@ defmodule Rescord.Transfers.Snapshot do
       and under `"about"` the name of the condition that it is about;
     * `"conditions"` - always (ADR 0083): each condition of the resident by
       its name, with its first day, its last day when it is over, the mark
-      for a chronic condition and its note. The ones that are not over are
-      first. A copy of an earlier version of Rescord has no such key;
+      for a chronic condition, its certainty (ADR 0131) and its note. The
+      ones that are not over are first. A copy of an earlier version of
+      Rescord has no such key;
     * `"journal"` - with the part `:journal`: each other entry;
     * `"stay"` - with the part `:stay`: the arrival, the absence and the
       departure;
@@ -196,6 +197,7 @@ defmodule Rescord.Transfers.Snapshot do
       "started_on" => date(episode.started_on),
       "ended_on" => date(episode.ended_on),
       "chronic" => episode.chronic,
+      "certainty" => text(episode.certainty),
       "note" => episode.note
     }
   end
@@ -208,7 +210,9 @@ defmodule Rescord.Transfers.Snapshot do
     }
   end
 
-  defp entry_facts(%{diagnosis: %{} = d}), do: %{"condition" => label(d.condition)}
+  defp entry_facts(%{diagnosis: %{} = d}),
+    do: %{"condition" => label(d.condition), "certainty" => text(d.certainty)}
+
   defp entry_facts(%{procedure: %{} = p}), do: %{"procedure" => label(p.procedure_kind)}
   defp entry_facts(%{vaccination: %{} = v}), do: %{"vaccine" => v.vaccine}
 
@@ -438,6 +442,7 @@ defmodule Rescord.Transfers.Snapshot do
         ~w(measure_kind value unit condition procedure vaccine medication dose route amount),
         dates: ~w(starts_on ends_on)
       )
+      |> keep_certainty(entry["facts"])
     )
     |> Map.put("files", clean_list(entry["files"], &clean_file/1))
   end
@@ -449,7 +454,9 @@ defmodule Rescord.Transfers.Snapshot do
     case pick(condition, ~w(condition note), dates: ~w(started_on ended_on)) do
       %{"condition" => name, "started_on" => from} = cleaned
       when is_binary(name) and is_binary(from) ->
-        Map.put(cleaned, "chronic", condition["chronic"] == true)
+        cleaned
+        |> Map.put("chronic", condition["chronic"] == true)
+        |> keep_certainty(condition)
 
       _incomplete ->
         nil
@@ -457,6 +464,15 @@ defmodule Rescord.Transfers.Snapshot do
   end
 
   defp clean_condition(_other), do: nil
+
+  # The certainty of a condition or a diagnosis (ADR 0131), when it is one
+  # of the three that Rescord knows. A copy of an earlier server has none.
+  @certainties ~w(suspected confirmed ruled_out)
+
+  defp keep_certainty(cleaned, %{"certainty" => certainty}) when certainty in @certainties,
+    do: Map.put(cleaned, "certainty", certainty)
+
+  defp keep_certainty(cleaned, _source), do: cleaned
 
   defp clean_file(%{"id" => id, "size" => size} = file) when is_integer(size) and size >= 0 do
     case Ecto.UUID.cast(id) do

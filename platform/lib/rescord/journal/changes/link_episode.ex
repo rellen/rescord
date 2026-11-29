@@ -24,6 +24,18 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
       condition, and in each other case the diagnosis moves to the episode
       of the new condition, as a new diagnosis does.
 
+  How sure a diagnosis is (`certainty`, ADR 0131):
+
+    * a suspected or confirmed diagnosis joins or starts an episode as
+      above, and the episode gets its certainty when it is the newest
+      diagnosis of that episode;
+    * a ruled-out diagnosis joins the ongoing episode of its condition and
+      ends it on the day of the entry. With no ongoing episode it starts
+      none, and is about no condition;
+    * a correction of the certainty of the newest diagnosis gives the
+      episode the new one. A ruled-out episode that its diagnosis no
+      longer rules out is open again.
+
   With the option `track: true` (`track`) the change gives an episode to a
   diagnosis that has none: one from before Rescord had episodes.
 
@@ -65,13 +77,19 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
 
     cond do
       Ash.Changeset.get_attribute(changeset, :episode_id) ->
-        named(changeset, if(kind == :diagnosis and is_nil(follows_id), do: condition_id), options)
+        diagnosis? = kind == :diagnosis and is_nil(follows_id)
+
+        changeset
+        |> named(if(diagnosis?, do: condition_id), options)
+        |> then(&if(diagnosis?, do: certify(&1, options), else: &1))
 
       follows_id ->
         put(changeset, episode_of_entry(follows_id, options))
 
       kind == :diagnosis and condition_id ->
-        join_or_start(changeset, condition_id, options)
+        if certainty(changeset, options) == :ruled_out,
+          do: rule_out(changeset, condition_id, options),
+          else: changeset |> join_or_start(condition_id, options) |> certify(options)
 
       kind == :dose ->
         put(changeset, episode_of_prescription(argument(changeset, :prescription_id), options))
@@ -84,6 +102,12 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
   # --- a correction
 
   defp corrected(changeset, options) do
+    changeset
+    |> moved(options)
+    |> recertified(options)
+  end
+
+  defp moved(changeset, options) do
     entry = changeset.data
     diagnosis? = entry.kind == :diagnosis and is_nil(entry.follows_id)
     old = if diagnosis?, do: condition_of(entry, options)
@@ -104,6 +128,38 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
 
       true ->
         join_or_start(changeset, new, options)
+    end
+  end
+
+  # A correction of the certainty of a diagnosis. A diagnosis that ruled
+  # out a condition that the resident did not have is about no condition:
+  # a correction to suspected or confirmed joins or starts one.
+  defp recertified(%{valid?: false} = changeset, _options), do: changeset
+
+  defp recertified(changeset, options) do
+    entry = changeset.data
+    new = argument(changeset, :certainty)
+
+    with true <- entry.kind == :diagnosis and is_nil(entry.follows_id),
+         true <- not is_nil(new),
+         old when old != new <- certainty_of(entry, options) do
+      episode_id = Ash.Changeset.get_attribute(changeset, :episode_id)
+
+      cond do
+        episode_id ->
+          certify(changeset, options)
+
+        new != :ruled_out and old == :ruled_out ->
+          case argument(changeset, :condition_id) || condition_of(entry, options) do
+            nil -> changeset
+            condition_id -> changeset |> join_or_start(condition_id, options) |> certify(options)
+          end
+
+        true ->
+          changeset
+      end
+    else
+      _same -> changeset
     end
   end
 
@@ -183,7 +239,8 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
             resident_id: resident_id,
             condition_id: condition_id,
             started_on: argument(changeset, :onset_on) || day_of(changeset),
-            chronic: argument(changeset, :chronic) || false
+            chronic: argument(changeset, :chronic) || false,
+            certainty: certainty(changeset, options)
           },
           options
         )
@@ -196,6 +253,90 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
       {:error, error} ->
         Ash.Changeset.add_error(changeset, error)
     end
+  end
+
+  # A ruled-out diagnosis joins the ongoing episode of its condition, and
+  # ends it. With none, it starts none.
+  defp rule_out(changeset, condition_id, options) do
+    resident_id = Ash.Changeset.get_attribute(changeset, :resident_id)
+
+    case Rescord.Journal.ongoing_episode(resident_id, condition_id, options) do
+      {:ok, nil} -> changeset
+      {:ok, episode} -> changeset |> put(episode.id) |> certify(options)
+      {:error, error} -> Ash.Changeset.add_error(changeset, error)
+    end
+  end
+
+  # The episode of the diagnosis gets its certainty when the diagnosis is
+  # the newest of the episode: a ruled-out one ends on the day of the
+  # entry, and one that is no longer ruled out is open again.
+  defp certify(%{valid?: false} = changeset, _options), do: changeset
+
+  defp certify(changeset, options) do
+    certainty = certainty(changeset, options)
+
+    with id when not is_nil(id) <- Ash.Changeset.get_attribute(changeset, :episode_id),
+         {:ok, %Episode{} = episode} <-
+           Ash.get(Episode, id, [not_found_error?: false] ++ options),
+         true <- newest?(changeset, episode, options) do
+      changes =
+        cond do
+          certainty == :ruled_out ->
+            %{certainty: certainty, ended_on: episode.ended_on || last_day(changeset, episode)}
+
+          episode.certainty == :ruled_out ->
+            %{certainty: certainty, ended_on: nil}
+
+          true ->
+            %{certainty: certainty}
+        end
+
+      if Enum.all?(changes, fn {key, value} -> Map.fetch!(episode, key) == value end) do
+        changeset
+      else
+        episode
+        |> Ash.Changeset.for_update(:certify, changes, options)
+        |> Ash.update()
+        |> case do
+          {:ok, _episode} -> changeset
+          {:error, error} -> Ash.Changeset.add_error(changeset, error)
+        end
+      end
+    else
+      {:error, error} -> Ash.Changeset.add_error(changeset, error)
+      _no_episode_or_older -> changeset
+    end
+  end
+
+  # Whether no other diagnosis of the episode happened after this one.
+  defp newest?(changeset, episode, options) do
+    at = Ash.Changeset.get_attribute(changeset, :happened_at)
+    # A new entry is not written yet; a correction is not after itself.
+    id = if changeset.action_type == :update, do: changeset.data.id
+
+    JournalEntry
+    |> Ash.Query.filter(
+      episode_id == ^episode.id and kind == :diagnosis and is_nil(follows_id) and
+        happened_at > ^at
+    )
+    |> then(&if(id, do: Ash.Query.filter(&1, id != ^id), else: &1))
+    |> Ash.Query.limit(1)
+    |> Ash.read!(options) == []
+  end
+
+  # The last day of a ruled-out episode: the day of the entry, and never
+  # before the first day of the episode.
+  defp last_day(changeset, episode) do
+    day = day_of(changeset)
+    if Date.compare(day, episode.started_on) == :lt, do: episode.started_on, else: day
+  end
+
+  # The certainty that the entry gives: the argument, or the one of its
+  # diagnosis for a correction that gives none, or `confirmed`.
+  defp certainty(changeset, options) do
+    argument(changeset, :certainty) ||
+      (changeset.action_type == :update && certainty_of(changeset.data, options)) ||
+      :confirmed
   end
 
   defp rename(changeset, episode_id, condition_id, options) do
@@ -230,6 +371,18 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
       changeset.tenant,
       Ash.Changeset.get_attribute(changeset, :happened_at)
     )
+  end
+
+  defp certainty_of(%{id: nil}, _options), do: nil
+
+  defp certainty_of(entry, options) do
+    Diagnosis
+    |> Ash.Query.filter(entry_id == ^entry.id)
+    |> Ash.read_one!(options)
+    |> case do
+      nil -> nil
+      diagnosis -> diagnosis.certainty
+    end
   end
 
   defp condition_of(entry, options) do

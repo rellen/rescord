@@ -1,7 +1,8 @@
 # ADR 0119: Conditions by week, a table of counts
 
 Status: accepted. The third chart of issue 36, which the maintainer chose
-to build with the other nine on 28 November 2026 (ADR 0116).
+to build with the other nine on 28 November 2026 (ADR 0116). Amended by
+ADR 0131: a ruled-out condition is no case.
 
 ## Context
 

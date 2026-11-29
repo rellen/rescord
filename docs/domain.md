@@ -778,6 +778,9 @@ maintainer decided that the size class and the coat are not among them:
 - arrival kind;
 - departure kind.
 
+Later fixed lists are in their ADRs, such as the certainty of a diagnosis:
+suspected, confirmed or ruled out (`Rescord.Journal.Certainty`, ADR 0131).
+
 ### 7.4 The resources that a paper trail adds
 
 A paper trail adds resources in two ways (ADR 0012):

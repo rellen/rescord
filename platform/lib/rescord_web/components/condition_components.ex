@@ -181,6 +181,8 @@ defmodule RescordWeb.ConditionComponents do
   attr :episode, :any, required: true
   attr :today, :any, required: true
   attr :can, :map, required: true, doc: "whether the role can resolve, reopen, revise and remove"
+  attr :can_write?, :boolean, default: false, doc: "whether the role can write a diagnosis"
+  attr :organisation, :any, default: nil
   attr :drafts, :map, default: %{}
 
   def condition_card(assigns) do
@@ -191,6 +193,7 @@ defmodule RescordWeb.ConditionComponents do
         <.condition_state episode={@episode} />
       </header>
       <.list>
+        <:item title="How sure">{JournalWords.certainty(@episode.certainty)}</:item>
         <:item title="Started">{ResidentWords.date(@episode.started_on)}</:item>
         <:item :if={@episode.ended_on} title="Last day">
           {ResidentWords.date(@episode.ended_on)}
@@ -199,6 +202,23 @@ defmodule RescordWeb.ConditionComponents do
         <:item title="Chronic">{if @episode.chronic, do: "Yes", else: "No"}</:item>
         <:item :if={@episode.note} title="Note">{@episode.note}</:item>
       </.list>
+
+      <%!-- A later diagnosis says why (ADR 0131): the journal keeps it. --%>
+      <p
+        :if={@can_write? and not is_nil(@organisation) and is_nil(@episode.ended_on)}
+        id="certainty-links"
+      >
+        <.link
+          :if={@episode.certainty == :suspected}
+          navigate={diagnosis_path(@organisation, @episode, :confirmed)}
+          data-variant="secondary"
+        >
+          <.icon name="check" /> Confirm
+        </.link>
+        <.link navigate={diagnosis_path(@organisation, @episode, :ruled_out)} data-variant="secondary">
+          <.icon name="no-symbol" /> Rule out
+        </.link>
+      </p>
 
       <details :if={@can.resolve and is_nil(@episode.ended_on)} id="resolve-details">
         <summary><.icon name="check" /> Mark as resolved</summary>
@@ -217,7 +237,10 @@ defmodule RescordWeb.ConditionComponents do
         </form>
       </details>
 
-      <details :if={@can.reopen and @episode.ended_on} id="reopen-details">
+      <details
+        :if={@can.reopen and not is_nil(@episode.ended_on) and @episode.certainty != :ruled_out}
+        id="reopen-details"
+      >
         <summary><.icon name="arrow-uturn-left" /> Open again</summary>
         <p>Open a condition again when it was not over. A condition that came back is a new one:
           record a diagnosis.</p>
@@ -288,6 +311,16 @@ defmodule RescordWeb.ConditionComponents do
       </.confirm>
     </article>
     """
+  end
+
+  # The form of a new diagnosis of the condition of an episode, with a
+  # certainty: the journal says why it is confirmed or ruled out.
+  defp diagnosis_path(organisation, episode, certainty) do
+    journal_path(organisation, episode.resident_id,
+      new: "diagnosis",
+      condition: episode.condition_id,
+      certainty: Atom.to_string(certainty)
+    )
   end
 
   defp how_long(%{ended_on: nil, started_on: from}, today) do

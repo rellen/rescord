@@ -78,9 +78,12 @@ defmodule RescordWeb.JournalWords do
 
   @doc """
   The state of a condition of a resident (ADR 0083), as the kind of a
-  `<.state>` and its word. A chronic condition says so while it is ongoing.
+  `<.state>` and its word. A ruled-out condition says so, and a suspected
+  or chronic one says so while it is ongoing (ADR 0131).
   """
+  def condition_state(%{certainty: :ruled_out}), do: {"none", "Ruled out"}
   def condition_state(%{ended_on: %Date{}}), do: {"ok", "Resolved"}
+  def condition_state(%{certainty: :suspected}), do: {"info", "Suspected"}
   def condition_state(%{chronic: true}), do: {"info", "Chronic"}
   def condition_state(_ongoing), do: {"info", "Ongoing"}
 
@@ -122,13 +125,30 @@ defmodule RescordWeb.JournalWords do
   @doc "A month in words, from a day of it (ADR 0075): `November 2026`."
   def month(%Date{} = day), do: RescordWeb.Locale.month(day)
 
+  @doc """
+  How sure a diagnosis is, in a word (ADR 0131): the choices of the form.
+
+      iex> RescordWeb.JournalWords.certainty(:ruled_out)
+      "Ruled out"
+  """
+  def certainty(:suspected), do: "Suspected"
+  def certainty(:confirmed), do: "Confirmed"
+  def certainty(:ruled_out), do: "Ruled out"
+
+  # After the condition of a diagnosis: a confirmed one needs no word.
+  defp certainty_after(:suspected), do: ", suspected"
+  defp certainty_after(:ruled_out), do: ", ruled out"
+  defp certainty_after(_confirmed), do: ""
+
   @doc "The facts of an entry in one line, or `nil` for an entry with words only."
   def facts(%{measurement: %{} = measurement}) do
     # In the standard unit of the kind, with what was recorded (ADR 0094).
     "#{measurement.measure_kind.label}: #{RescordWeb.MeasurementWords.measurement(measurement)}"
   end
 
-  def facts(%{diagnosis: %{} = diagnosis}), do: "Condition: #{diagnosis.condition.label}"
+  def facts(%{diagnosis: %{} = diagnosis}),
+    do: "Condition: #{diagnosis.condition.label}" <> certainty_after(diagnosis.certainty)
+
   def facts(%{procedure: %{} = procedure}), do: "Procedure: #{procedure.procedure_kind.label}"
   def facts(%{vaccination: %{} = vaccination}), do: "Vaccine: #{vaccination.vaccine}"
 
