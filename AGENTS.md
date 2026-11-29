@@ -148,6 +148,13 @@ for Rescord.
 - After a change to a workflow, such as a new version of an action, run
   Release with `dry_run`: it builds and checks each part, and publishes
   nothing.
+- **The README says what Rescord does and does not do yet**, one line for
+  each area. A commit that adds an area, or that does what "What it does
+  not do yet" names, changes those lists in the same commit. After a
+  change to the first page of an organisation, make the pictures of the
+  README again with `mix test --only pictures`, which writes
+  `docs/images/sample-refuge-light.png` and `-dark.png` from the sample
+  refuge, and commit them.
 - **Each action is pinned to a full commit**, with its version as a
   comment: `actions/checkout@<40 hex> # v7.0.1` (issue 52). Read the commit
   of a tag with `git ls-remote --tags https://github.com/<owner>/<repo>`,

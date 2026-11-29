@@ -3,16 +3,17 @@ defmodule RescordWeb.RubyPagesTest do
   Holds the pages of the providers of the assistant, for a root user
   (ADR 0069): who opens them, the fields of each service, a refusal beside
   its field, the test of a provider, and that no page and no log holds a
-  key (ADR 0068).
+  key (ADR 0068). The tests find what a person finds (ADR 0107).
 
   One test changes the level of the log, so the tests do not run beside
   others.
   """
 
   use RescordWeb.ConnCase, async: false
+  use RescordWeb.Roles
 
   import ExUnit.CaptureLog
-  import Phoenix.LiveViewTest
+  import Phoenix.LiveViewTest, only: [render_async: 1, render_async: 2]
   import Rescord.AccountsFixtures
   import Rescord.RubyFixtures
 
@@ -20,22 +21,44 @@ defmodule RescordWeb.RubyPagesTest do
   alias Rescord.Ruby.{LLM, ScriptedModel}
 
   @secret "sk-test-a-key-that-no-page-shows"
+  @allowance "Allowance of an organisation for a month, in US dollars, to start with"
 
   setup context do
     root = root!()
     {:ok, root: root, conn: sign_in(context.conn, root)}
   end
 
-  defp open(conn, path) do
-    {:ok, view, _html} = live(conn, path)
-    {view, render_async(view)}
-  end
+  defp open(conn, path), do: conn |> visit(path) |> loaded()
+  defp loaded(session), do: unwrap(session, &render_async/1)
 
-  defp save(view, conn, fields) do
-    {:ok, view, _html} =
-      view |> form("#provider", provider: fields) |> render_submit() |> follow_redirect(conn)
+  # The whole page as HTML: a key is in no text and in no attribute.
+  defp page(session), do: session |> PhoenixTest.Driver.render_html() |> LazyHTML.to_html()
 
-    {view, render_async(view)}
+  defp form_part, do: main() |> region("The provider")
+  defp service, do: main() |> navigation("Service")
+  defp providers, do: main() |> region("Providers")
+  defp provider_row(name), do: providers() |> row(~r/^#{name}\b/)
+  defp place, do: main() |> region("Where the records go")
+  defp problem(session, label), do: description(session, form_part() |> field(label))
+
+  @labels [
+    name: "Name",
+    model: "Model",
+    api_key: "Key",
+    base_url: "Address",
+    max_output_tokens: "Tokens of one answer, at most",
+    default_allowance: @allowance
+  ]
+
+  # Fills the form of a provider by its labels, and sends it.
+  defp save(session, fields, button) do
+    fields
+    |> Enum.reduce(session, fn
+      {:offered, true}, session -> check(session, "An organisation can choose this provider")
+      {key, words}, session -> fill_in(session, Keyword.fetch!(@labels, key), with: words)
+    end)
+    |> click_button(button)
+    |> loaded()
   end
 
   describe "who opens the pages" do
@@ -44,114 +67,122 @@ defmodule RescordWeb.RubyPagesTest do
       paths = [~p"/root/ruby", ~p"/root/ruby/new", ~p"/root/ruby/#{provider.id}"]
 
       for path <- paths do
-        assert {:error, {:redirect, %{to: "/"}}} = live(build_conn(), path)
-
-        assert {:error, {:redirect, %{to: "/"}}} =
-                 build_conn() |> sign_in(user!()) |> live(path)
-
-        assert {:ok, _view, _html} = live(conn, path)
+        build_conn() |> visit(path) |> assert_path("/")
+        build_conn() |> sign_in(user!()) |> visit(path) |> assert_path("/")
+        conn |> visit(path) |> assert_path(path)
       end
     end
 
     test "a path with no provider goes back to the list", %{conn: conn} do
       for id <- [Ecto.UUID.generate(), "not-an-id"] do
-        assert {:error, {:live_redirect, %{to: "/root/ruby"}}} = live(conn, ~p"/root/ruby/#{id}")
+        conn |> visit(~p"/root/ruby/#{id}") |> assert_path(~p"/root/ruby")
       end
     end
   end
 
   describe "the list" do
     test "of a new server gives the steps, and the root page says so", %{conn: conn} do
-      {view, html} = open(conn, ~p"/root/ruby")
+      session =
+        conn
+        |> open(~p"/root/ruby")
+        |> assert_has(providers(),
+          text: "This server has no provider yet, so no organisation sees Ruby."
+        )
+        |> refute_has(providers() |> table(nil))
 
-      assert html =~ "This server has no provider yet, so no organisation sees Ruby."
-      assert has_element?(view, ~s(a[href="/root/ruby/new"]), "Add a provider")
-      refute has_element?(view, "#providers")
+      assert href(session, providers() |> link("Add a provider")) == "/root/ruby/new"
 
-      {view, _html} = open(conn, ~p"/root")
-      assert view |> element("#ruby-line") |> render() =~ "no provider yet"
-      assert has_element?(view, ~s(#ruby-line a[href="/root/ruby"]))
+      session =
+        conn
+        |> open(~p"/root")
+        |> assert_has(main(), text: "no provider yet")
+
+      assert href(session, main() |> link("Ruby, the assistant")) == "/root/ruby"
     end
 
     test "has a row for each provider, with no key", %{conn: conn, root: root} do
       provider = provider!(root, %{api_key: @secret})
       provider!(root, %{name: "The shed server", kind: :ollama, model: "a-model", api_key: nil})
+      set_on = RescordWeb.RubyWords.day(provider.key_set_at)
 
-      {view, html} = open(conn, ~p"/root/ruby")
+      session =
+        conn
+        |> open(~p"/root/ruby")
+        |> assert_has(provider_row("Anthropic"),
+          text: "claude-opus-5-5 Ends in hows, set on #{set_on} Not tested No"
+        )
+        |> assert_has(provider_row("The shed server"), text: "Takes no key")
 
-      row = view |> element("#provider-#{provider.id}") |> render()
-      assert row =~ "claude-opus-5-5"
-      assert row =~ "Ends in hows, set on #{RescordWeb.RubyWords.day(provider.key_set_at)}"
-      assert row =~ "Not tested"
-      assert has_element?(view, ~s(#provider-#{provider.id} td[data-label="Offered"]), "No")
-      assert has_element?(view, ~s(#provider-#{provider.id} a[href="/root/ruby/#{provider.id}"]))
-      assert html =~ "Takes no key"
-      refute html =~ @secret
+      assert href(session, provider_row("Anthropic") |> link("Anthropic")) ==
+               "/root/ruby/#{provider.id}"
 
-      {view, _html} = open(conn, ~p"/root")
-      assert view |> element("#ruby-line") |> render() =~ "2 providers, 0 offered"
+      refute page(session) =~ @secret
+
+      conn |> open(~p"/root") |> assert_has(main(), text: "2 providers, 0 offered")
     end
   end
 
   describe "a new provider" do
     test "has the fields of its service", %{conn: conn} do
-      {view, _html} = open(conn, ~p"/root/ruby/new")
-      assert has_element?(view, ~s(nav a[aria-current="true"]), "Anthropic")
-      assert has_element?(view, ~s(#provider_model[value="claude-opus-5-5"]))
+      session = open(conn, ~p"/root/ruby/new")
+      assert attribute(session, service() |> link("Anthropic"), "aria-current") == "true"
+      assert value(session, form_part() |> field("Model")) == "claude-opus-5-5"
+      assert attribute(session, form_part() |> field("Key"), "type") == "password"
+      assert attribute(session, form_part() |> field("Key"), "autocomplete") == "new-password"
 
-      assert has_element?(
-               view,
-               ~s(#provider_api_key[type="password"][autocomplete="new-password"])
-             )
+      session
+      |> assert_has(form_part() |> field("Effort"))
+      |> refute_has(form_part() |> field("Address"))
+      |> refute_has(form_part() |> field("Region"))
+      |> refute_has(form_part() |> field("An organisation can choose this provider"))
+      |> assert_has(place(), text: "Anthropic, in the United States")
 
-      assert has_element?(view, "#provider_effort")
-      refute has_element?(view, "#provider_base_url")
-      refute has_element?(view, "#provider_region")
-      refute has_element?(view, "#provider_offered")
-      assert has_element?(view, "blockquote", "Anthropic, in the United States")
+      conn
+      |> open(~p"/root/ruby/new?kind=bedrock")
+      |> assert_has(form_part() |> field("Region"))
+      |> refute_has(form_part() |> field("Address"))
 
-      {view, _html} = open(conn, ~p"/root/ruby/new?kind=bedrock")
-      assert has_element?(view, "#provider_region")
-      refute has_element?(view, "#provider_base_url")
+      session = open(conn, ~p"/root/ruby/new?kind=ollama")
+      assert attribute(session, service() |> link("Ollama"), "aria-current") == "true"
+      assert value(session, form_part() |> field("Address")) == "http://localhost:11434/v1"
+      assert value(session, form_part() |> field("Tokens of one request, at most")) == "32000"
 
-      {view, _html} = open(conn, ~p"/root/ruby/new?kind=ollama")
-      assert has_element?(view, ~s(nav a[aria-current="true"]), "Ollama")
-      assert has_element?(view, ~s(#provider_base_url[value="http://localhost:11434/v1"]))
-      assert has_element?(view, ~s(#provider_context_tokens[value="32000"]))
-      refute has_element?(view, "#provider_api_key")
-      refute has_element?(view, "#provider_effort")
-      assert has_element?(view, "blockquote", "this server")
+      session
+      |> refute_has(form_part() |> field("Key"))
+      |> refute_has(form_part() |> field("Effort"))
+      |> assert_has(place(), text: "this server")
 
-      {view, _html} = open(conn, ~p"/root/ruby/new?kind=openai_compatible")
-      assert has_element?(view, "#provider_base_url")
-      assert has_element?(view, "#provider_api_key")
-      assert has_element?(view, "#provider_price_input")
+      conn
+      |> open(~p"/root/ruby/new?kind=openai_compatible")
+      |> assert_has(form_part() |> field("Address"))
+      |> assert_has(form_part() |> field("Key"))
+      |> assert_has(form_part() |> field("Price of a million tokens that go in, in US dollars"))
 
       # A kind that Rescord does not have is the first one.
-      {view, _html} = open(conn, ~p"/root/ruby/new?kind=another")
-      assert has_element?(view, ~s(nav a[aria-current="true"]), "Anthropic")
+      session = open(conn, ~p"/root/ruby/new?kind=another")
+      assert attribute(session, service() |> link("Anthropic"), "aria-current") == "true"
     end
 
     test "a link changes the service, with no reload", %{conn: conn} do
-      {view, _html} = open(conn, ~p"/root/ruby/new")
-
-      view |> element("nav a", "Ollama") |> render_click()
-
-      assert_patch(view, ~p"/root/ruby/new?kind=ollama")
-      refute has_element?(view, "#provider_api_key")
+      conn
+      |> open(~p"/root/ruby/new")
+      |> click(service() |> link("Ollama"))
+      |> assert_path(~p"/root/ruby/new", query_params: %{kind: "ollama"})
+      |> refute_has(form_part() |> field("Key"))
     end
 
     test "is added with its key, and no page shows the key", %{conn: conn, root: root} do
-      {view, _html} = open(conn, ~p"/root/ruby/new")
+      session =
+        conn
+        |> open(~p"/root/ruby/new")
+        |> save([name: "Anthropic", api_key: @secret], "Add the provider")
+        |> assert_has(status(), text: "Anthropic is added.")
+        |> assert_has(form_part(), text: "The key ends in hows and was set on")
 
-      {view, html} = save(view, conn, %{name: "Anthropic", api_key: @secret})
+      assert value(session, form_part() |> field("Key")) == ""
+      refute page(session) =~ @secret
 
       assert [provider] = Ruby.providers!(actor: root)
-      assert html =~ "Anthropic is added."
-      assert html =~ "The key ends in hows and was set on"
-      assert has_element?(view, ~s(#provider_api_key[value=""]))
-      refute html =~ @secret
-
       assert provider.kind == :anthropic
       assert provider.default_allowance == 2_000
       assert {:ok, %{api_key: @secret}} = LLM.profile_of(provider)
@@ -161,69 +192,61 @@ defmodule RescordWeb.RubyPagesTest do
       conn: conn,
       root: root
     } do
-      {view, _html} = open(conn, ~p"/root/ruby/new?kind=openai_compatible")
-
-      html =
-        view
-        |> form("#provider",
-          provider: %{
+      session =
+        conn
+        |> open(~p"/root/ruby/new?kind=openai_compatible")
+        |> save(
+          [
             name: "The gateway of the network",
             base_url: "http://llm.example.org/v1",
             model: "a-model",
             api_key: @secret
-          }
+          ],
+          "Add the provider"
         )
-        |> render_submit()
+        |> assert_has(place(), text: "the model at the address llm.example.org")
 
-      assert has_element?(view, ~s(#provider_base_url[aria-invalid="true"]))
+      assert attribute(session, form_part() |> field("Address"), "aria-invalid") == "true"
 
-      assert has_element?(
-               view,
-               "#provider_base_url-error",
+      assert problem(session, "Address") =~
                "a key goes only to an address that starts with https://"
-             )
 
       # What the person typed stays, but the key.
-      assert has_element?(view, ~s(#provider_name[value="The gateway of the network"]))
-      assert has_element?(view, ~s(#provider_api_key[value=""]))
-      assert has_element?(view, "#provider_api_key-hint", "Type it again")
-      assert has_element?(view, "blockquote", "the model at the address llm.example.org")
-      refute html =~ @secret
+      assert value(session, form_part() |> field("Name")) == "The gateway of the network"
+      assert value(session, form_part() |> field("Key")) == ""
+      assert problem(session, "Key") =~ "Type it again"
+      refute page(session) =~ @secret
       assert Ruby.providers!(actor: root) == []
     end
 
     test "a hosted service needs a key, and an amount is an amount", %{conn: conn} do
-      {view, _html} = open(conn, ~p"/root/ruby/new")
+      session =
+        conn
+        |> open(~p"/root/ruby/new")
+        |> save([name: "Anthropic"], "Add the provider")
 
-      view |> form("#provider", provider: %{name: "Anthropic"}) |> render_submit()
-      assert has_element?(view, "#provider_api_key-error", "this service needs a key")
+      assert problem(session, "Key") =~ "this service needs a key"
 
-      view
-      |> form("#provider", provider: %{name: "", api_key: @secret, default_allowance: "a lot"})
-      |> render_submit()
+      session =
+        save(
+          session,
+          [name: "", api_key: @secret, default_allowance: "a lot"],
+          "Add the provider"
+        )
 
-      assert has_element?(
-               view,
-               "#provider_default_allowance-error",
-               "give an amount in US dollars"
-             )
-
+      assert problem(session, @allowance) =~ "give an amount in US dollars"
       # The part with the limits is open, so that the words are in view.
-      assert has_element?(view, "details#provider-limits[open]")
+      assert open?(session, form_part() |> details("Limits and prices"))
 
-      view
-      |> form("#provider",
-        provider: %{
-          name: "",
-          api_key: @secret,
-          max_output_tokens: "100",
-          default_allowance: "12.50"
-        }
-      )
-      |> render_submit()
+      session =
+        save(
+          session,
+          [name: "", api_key: @secret, max_output_tokens: "100", default_allowance: "12.50"],
+          "Add the provider"
+        )
 
-      assert has_element?(view, "#provider_name-error", "give the provider a name")
-      assert has_element?(view, "#provider_max_output_tokens-error", "from 256 to 32,000")
+      assert problem(session, "Name") =~ "give the provider a name"
+      assert problem(session, "Tokens of one answer, at most") =~ "from 256 to 32,000"
     end
   end
 
@@ -232,36 +255,43 @@ defmodule RescordWeb.RubyPagesTest do
       %{provider: provider!(root, %{api_key: @secret})}
     end
 
+    defp test_part, do: main() |> region("Test")
+
     test "shows its fields, the place of its records, and no key",
          %{conn: conn, provider: provider} do
-      {view, html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> assert_has(main() |> heading(level: 1), text: "Anthropic")
+        |> assert_has(place(), text: "Records go to Anthropic, in the United States")
+        |> assert_has(test_part(), text: "Nobody tested this provider with its key yet.")
+        |> assert_has(form_part(), text: "Rescord knows the prices of this model.")
+        |> refute_has(form_part() |> field("Price of a million tokens that go in, in US dollars"))
 
-      assert has_element?(view, "h1", "Anthropic")
-      assert has_element?(view, ~s(#provider_model[value="claude-opus-5-5"]))
-      assert has_element?(view, ~s(#provider_default_allowance[value="20"]))
-      assert has_element?(view, ~s(#provider_api_key[value=""]))
-      assert has_element?(view, "#provider_offered:not([checked])")
-      assert has_element?(view, "blockquote", "Records go to Anthropic, in the United States")
-      assert html =~ "Nobody tested this provider with its key yet."
-      assert html =~ "Rescord knows the prices of this model."
-      refute has_element?(view, "#provider_price_input")
-      refute html =~ @secret
+      assert value(session, form_part() |> field("Model")) == "claude-opus-5-5"
+      assert value(session, form_part() |> field(@allowance)) == "20"
+      assert value(session, form_part() |> field("Key")) == ""
+      refute checked?(session, form_part() |> field("An organisation can choose this provider"))
+      refute page(session) =~ @secret
     end
 
     test "a change with an empty key field keeps the key",
          %{conn: conn, root: root, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> save(
+          [
+            name: "Sonnet, for a trial",
+            model: "claude-sonnet-5-5",
+            offered: true,
+            default_allowance: "12.50"
+          ],
+          "Save"
+        )
+        |> assert_has(status(), text: "Sonnet, for a trial is saved.")
 
-      {view, html} =
-        save(view, conn, %{
-          name: "Sonnet, for a trial",
-          model: "claude-sonnet-5-5",
-          offered: "true",
-          default_allowance: "12.50"
-        })
-
-      assert html =~ "Sonnet, for a trial is saved."
-      assert has_element?(view, "#provider_offered[checked]")
+      assert checked?(session, form_part() |> field("An organisation can choose this provider"))
 
       assert [changed] = Ruby.providers!(actor: root)
       assert changed.model == "claude-sonnet-5-5"
@@ -273,28 +303,27 @@ defmodule RescordWeb.RubyPagesTest do
 
     test "a key that is typed takes the place of the old one",
          %{conn: conn, root: root, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> save([api_key: "sk-test-the-next-key-9z9z"], "Save")
+        |> assert_has(form_part(), text: "The key ends in 9z9z")
 
-      {_view, html} = save(view, conn, %{api_key: "sk-test-the-next-key-9z9z"})
-
-      assert html =~ "The key ends in 9z9z"
-      refute html =~ "sk-test-the-next-key-9z9z"
+      refute page(session) =~ "sk-test-the-next-key-9z9z"
       assert [changed] = Ruby.providers!(actor: root)
       assert {:ok, %{api_key: "sk-test-the-next-key-9z9z"}} = LLM.profile_of(changed)
     end
 
     test "a refused field saves nothing, also not the key that came with it",
          %{conn: conn, root: root, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> save([model: "", api_key: "sk-test-the-next-key-9z9z"], "Save")
 
-      html =
-        view
-        |> form("#provider", provider: %{model: "", api_key: "sk-test-the-next-key-9z9z"})
-        |> render_submit()
-
-      assert has_element?(view, "#provider_model-error", "name the model")
-      assert has_element?(view, "#provider_api_key-hint", "Type it again")
-      refute html =~ "sk-test-the-next-key-9z9z"
+      assert problem(session, "Model") =~ "name the model"
+      assert problem(session, "Key") =~ "Type it again"
+      refute page(session) =~ "sk-test-the-next-key-9z9z"
 
       assert [same] = Ruby.providers!(actor: root)
       assert same.key_set_at == provider.key_set_at
@@ -302,44 +331,55 @@ defmodule RescordWeb.RubyPagesTest do
     end
 
     test "the test says that the provider answered", %{conn: conn, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
       ScriptedModel.script([{:text, "pong"}])
 
-      view |> element("#test") |> render_click()
-      # The first use of the model catalogue takes some seconds.
-      html = render_async(view, 20_000)
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> click(test_part() |> button("Test"))
+        # The first use of the model catalogue takes some seconds.
+        |> unwrap(&render_async(&1, 20_000))
+        |> assert_has(test_part() |> status(), text: "The provider answered, on")
 
-      assert has_element?(view, ~s(#test-result[role="status"]), "The provider answered, on")
-      refute has_element?(view, "#test[disabled]")
-      refute html =~ @secret
+      assert attribute(session, test_part() |> button("Test"), "disabled") == nil
+      refute page(session) =~ @secret
       assert [%{opts: opts}] = ScriptedModel.requests()
       assert opts[:api_key] == @secret
     end
 
     test "the test says why it failed, and what to do", %{conn: conn, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
       ScriptedModel.script([{:error, %{status: 401, reason: "invalid x-api-key"}}])
 
-      view |> element("#test") |> render_click()
-      # The first use of the model catalogue takes some seconds.
-      html = render_async(view, 20_000)
+      session =
+        conn
+        |> open(~p"/root/ruby/#{provider.id}")
+        |> click(test_part() |> button("Test"))
+        # The first use of the model catalogue takes some seconds.
+        |> unwrap(&render_async(&1, 20_000))
+        |> assert_has(test_part() |> alert(), text: "the service refused the key")
 
-      assert has_element?(view, ~s(#test-result[role="alert"]), "the service refused the key")
-      refute html =~ "invalid x-api-key"
+      refute page(session) =~ "invalid x-api-key"
 
       # The list says it too.
-      {view, _html} = open(conn, ~p"/root/ruby")
-      assert has_element?(view, ~s(#provider-#{provider.id} [data-state="alert"]), "Failed")
+      conn
+      |> open(~p"/root/ruby")
+      |> assert_has(provider_row("Anthropic"), state: "alert", text: "Failed")
     end
 
     test "is removed, and the root page counts it no more",
          %{conn: conn, root: root, provider: provider} do
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      conn
+      |> open(~p"/root/ruby/#{provider.id}")
+      |> click(
+        main()
+        |> region("Remove")
+        |> details("Remove this provider")
+        |> button("Remove Anthropic")
+      )
+      |> loaded()
+      |> assert_has(status(), text: "Anthropic is removed, and Rescord deleted its key.")
+      |> assert_has(providers(), text: "This server has no provider yet")
 
-      {:ok, view, html} = view |> element("#remove") |> render_click() |> follow_redirect(conn)
-
-      assert html =~ "Anthropic is removed, and Rescord deleted its key."
-      assert render_async(view) =~ "This server has no provider yet"
       assert Ruby.providers!(actor: root) == []
     end
   end
@@ -352,12 +392,12 @@ defmodule RescordWeb.RubyPagesTest do
 
     test "of a form with a key holds no key", %{conn: conn, root: root} do
       provider = provider!(root)
-      {view, _html} = open(conn, ~p"/root/ruby/#{provider.id}")
+      session = open(conn, ~p"/root/ruby/#{provider.id}")
 
       log =
         capture_log(fn ->
           Logger.configure(level: :debug)
-          save(view, conn, %{api_key: @secret})
+          save(session, [api_key: @secret], "Save")
           Logger.configure(level: :warning)
         end)
 

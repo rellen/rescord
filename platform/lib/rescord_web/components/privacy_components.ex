@@ -280,50 +280,74 @@ defmodule RescordWeb.PrivacyComponents do
   def facts(assigns) do
     ~H"""
     <dl id="request-facts">
-      <dt>State</dt>
-      <dd>
-        <.state kind={PrivacyWords.state(@request.state) |> elem(1)}>
-          {PrivacyWords.state(@request.state) |> elem(0)}
-        </.state>
-      </dd>
-      <dt>How it came</dt>
-      <dd>{PrivacyWords.how(@request.how_received)}</dd>
-      <dt :if={@request.identity}>How who asked was checked</dt>
-      <dd :if={@request.identity}>{@request.identity}</dd>
-      <dt>Received</dt>
-      <dd>{ResidentWords.date(@request.received_on)}</dd>
-      <dt :if={@request.identity_confirmed_on}>Identity confirmed</dt>
-      <dd :if={@request.identity_confirmed_on}>
-        {ResidentWords.date(@request.identity_confirmed_on)}
-      </dd>
-      <dt>Due</dt>
-      <dd>
-        {ResidentWords.date(due(@request))}<span :if={@request.state == :received}>, {PrivacyWords.days_left(
-          Date.diff(due(@request), @today)
-        )}</span>
-      </dd>
-      <dt :if={@request.extended_to}>Extended, because</dt>
-      <dd :if={@request.extended_to}>
-        {@request.extension_reason} (the person was told on {ResidentWords.date(
-          @request.told_of_extension_on
-        )})
-      </dd>
-      <dt :if={@request.refusal_reason}>Refused, because</dt>
-      <dd :if={@request.refusal_reason}>{@request.refusal_reason}</dd>
-      <dt :if={@request.kept}>What stays</dt>
-      <dd :if={@request.kept}>{@request.kept}</dd>
-      <dt :if={@request.state == :done}>Comments</dt>
-      <dd :if={@request.state == :done}>
-        {if @request.keep_comments,
-          do: "Kept, signed Former member #{@request.former_number}",
-          else: "Deleted"}
-      </dd>
-      <dt :if={@request.closed_at}>Closed</dt>
-      <dd :if={@request.closed_at}>
-        {ResidentWords.date(Accounts.local_date(@organisation, @request.closed_at))}
-      </dd>
-      <dt :if={@request.told_on}>The person was told</dt>
-      <dd :if={@request.told_on}>{ResidentWords.date(@request.told_on)}</dd>
+      <div>
+        <dt>State</dt>
+        <dd>
+          <.state kind={PrivacyWords.state(@request.state) |> elem(1)}>
+            {PrivacyWords.state(@request.state) |> elem(0)}
+          </.state>
+        </dd>
+      </div>
+      <div>
+        <dt>How it came</dt>
+        <dd>{PrivacyWords.how(@request.how_received)}</dd>
+      </div>
+      <div :if={@request.identity}>
+        <dt>How who asked was checked</dt>
+        <dd>{@request.identity}</dd>
+      </div>
+      <div>
+        <dt>Received</dt>
+        <dd>{ResidentWords.date(@request.received_on)}</dd>
+      </div>
+      <div :if={@request.identity_confirmed_on}>
+        <dt>Identity confirmed</dt>
+        <dd>
+          {ResidentWords.date(@request.identity_confirmed_on)}
+        </dd>
+      </div>
+      <div>
+        <dt>Due</dt>
+        <dd>
+          {ResidentWords.date(due(@request))}<span :if={@request.state == :received}>, {PrivacyWords.days_left(
+            Date.diff(due(@request), @today)
+          )}</span>
+        </dd>
+      </div>
+      <div :if={@request.extended_to}>
+        <dt>Extended, because</dt>
+        <dd>
+          {@request.extension_reason} (the person was told on {ResidentWords.date(
+            @request.told_of_extension_on
+          )})
+        </dd>
+      </div>
+      <div :if={@request.refusal_reason}>
+        <dt>Refused, because</dt>
+        <dd>{@request.refusal_reason}</dd>
+      </div>
+      <div :if={@request.kept}>
+        <dt>What stays</dt>
+        <dd>{@request.kept}</dd>
+      </div>
+      <div :if={@request.state == :done}>
+        <dt>Comments</dt>
+        <dd>
+          {if @request.keep_comments,
+            do: "Kept, signed Former member #{@request.former_number}",
+            else: "Deleted"}
+        </dd>
+      </div>
+      <div :if={@request.closed_at}>
+        <dt>Closed</dt>
+        <dd>
+          {ResidentWords.date(Accounts.local_date(@organisation, @request.closed_at))}
+        </dd>
+      </div>
+      <div :if={@request.told_on}>
+        <dt>The person was told</dt>
+        <dd>{ResidentWords.date(@request.told_on)}</dd>
+      </div>
     </dl>
     """
   end

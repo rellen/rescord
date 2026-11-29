@@ -505,7 +505,10 @@ defmodule RescordWeb.ResidentComponents do
     """
   end
 
-  @doc "The names and the desex statuses that a resident had."
+  @doc """
+  The names and the desex statuses that a resident had, each list named by
+  its heading.
+  """
   attr :names, :any, required: true
   attr :organisation, :any, required: true
   attr :desex_statuses, :any, required: true
@@ -516,8 +519,8 @@ defmodule RescordWeb.ResidentComponents do
       <h2 id="history-heading">History</h2>
 
       <div :if={length(@names) > 1}>
-        <h3>Names</h3>
-        <ol>
+        <h3 id="history-names-heading">Names</h3>
+        <ol aria-labelledby="history-names-heading">
           <li :for={name <- @names}>
             {name.value}, from
             <time datetime={DateTime.to_iso8601(name.from)}>{ResidentWords.date(
@@ -528,8 +531,8 @@ defmodule RescordWeb.ResidentComponents do
       </div>
 
       <div :if={length(@desex_statuses) > 1}>
-        <h3>Desex status</h3>
-        <ol>
+        <h3 id="history-desex-heading">Desex status</h3>
+        <ol aria-labelledby="history-desex-heading">
           <li :for={status <- @desex_statuses}>
             {ResidentWords.desex(status.value)}, from
             <time datetime={DateTime.to_iso8601(status.from)}>{ResidentWords.date(

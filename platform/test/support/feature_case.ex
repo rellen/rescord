@@ -23,12 +23,18 @@ defmodule RescordWeb.FeatureCase do
   use Boundary, top_level?: true, check: [in: false, out: false]
 
   using opts do
+    # A test of the pictures of the README has the tag :pictures and not
+    # :playwright, so the browser tests of CI, `mix test --only playwright`,
+    # leave it out: it writes files of the repository (issue 52).
+    {pictures?, opts} = Keyword.pop(opts, :pictures, false)
+    tag = if pictures?, do: :pictures, else: :playwright
+
     quote do
       use PhoenixTest.Playwright.Case, unquote(opts)
 
       # The setup checks out the SQL sandbox (ADR 0006), and drives a browser.
       @moduletag :postgres
-      @moduletag :playwright
+      @moduletag unquote(tag)
 
       use RescordWeb, :verified_routes
 

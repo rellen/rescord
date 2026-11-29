@@ -31,5 +31,7 @@ exclude =
 # (ADR 0103), and there an async load or a task of a page took longer than
 # that. A longer wait costs nothing when the message comes, only when a test
 # fails. refute_receive keeps its own short wait.
-ExUnit.start(exclude: exclude, assert_receive_timeout: 2_000)
+# The pictures of the README (issue 52) write files of the repository: run
+# them with `mix test --only pictures`.
+ExUnit.start(exclude: [:pictures | exclude], assert_receive_timeout: 2_000)
 Ecto.Adapters.SQL.Sandbox.mode(Rescord.Repo, :manual)
