@@ -43,6 +43,8 @@ defmodule RescordWeb.Features.PhoneTest do
     {:ok, refuge}
   end
 
+  # A sweep of every page writes a trace too big to stop in time (issue 52).
+  @tag trace: false
   @tag browser_context_opts: @small
   test "no page is wider than a small phone, and each control is large enough",
        %{conn: session, pages: pages} do

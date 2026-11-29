@@ -69,6 +69,10 @@ defmodule RescordWeb.Features.AccessibilityTest do
            color_scheme: scheme,
            has_touch: viewport.width < 1000
          ]
+    # A sweep of every page writes a trace too big to stop in the 2 seconds
+    # of phoenix_test_playwright 0.19.0 (issue 52, H7); its failure names the
+    # page and the rule.
+    @tag trace: false
     @tag timeout: 300_000
     test "each page keeps the rules on #{name}", %{conn: session, pages: pages} = context do
       open = Enum.flat_map(@open, &problems(visit(session, &1), &1 <> ", with no session"))
@@ -170,6 +174,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
   end
 
   @tag browser_context_opts: [viewport: @small]
+  @tag trace: false
   @tag timeout: 300_000
   test "with the text spacing of WCAG 1.4.12, no page is wider than a small phone",
        %{conn: session, pages: pages} = context do

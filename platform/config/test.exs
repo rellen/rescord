@@ -123,6 +123,8 @@ chromium =
 # traces of a part that failed, for 7 days. phoenix_test_playwright 0.19.0
 # writes one for every test, and has no setting for a failed test alone.
 # `tmp/` is in .gitignore. Open one with `playwright show-trace <file>`.
+# A test that sweeps every page has `@tag trace: false`: its trace is too
+# big to stop in the 2 seconds of the default timeout.
 traces =
   if System.get_env("CI") == "true",
     do: [trace: true, trace_dir: "tmp/traces"],
