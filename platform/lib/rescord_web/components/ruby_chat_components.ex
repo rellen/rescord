@@ -178,11 +178,17 @@ defmodule RescordWeb.RubyChatComponents do
     default: [],
     doc: "the refusals of the last press of \"Was this answer right?\" of this answer"
 
+  attr :reader, :string,
+    default: nil,
+    doc:
+      "the name of the member when an administrator reads the conversation, and nil for " <>
+        "the member: the reader gets no button and no form"
+
   def message(%{message: %{source: :user}} = assigns) do
     ~H"""
     <article data-from="member" aria-labelledby={"who-#{@message.id}"}>
       <header>
-        <h2 id={"who-#{@message.id}"}>You said</h2>
+        <h2 id={"who-#{@message.id}"}>{RubyWords.said_by(@reader)}</h2>
         <.at time={@message.inserted_at} organisation={@organisation} />
       </header>
       <p>{@message.text}</p>
@@ -206,15 +212,16 @@ defmodule RescordWeb.RubyChatComponents do
       />
 
       <p :if={@message.state == :stopped}>
-        <small>You stopped this answer. Ruby recorded nothing.</small>
+        <small>{RubyWords.stopped(@reader)}</small>
       </p>
       <.problem
         :if={@message.reason}
         reason={@message.reason}
         organisation={@organisation}
-        way_on?={@way_on?}
+        way_on?={@way_on? and is_nil(@reader)}
         settings?={@settings?}
         again={{:message, @message.response_to_id}}
+        reader={@reader}
       />
 
       <.records
@@ -223,8 +230,18 @@ defmodule RescordWeb.RubyChatComponents do
         records={records(@message, @organisation, @known)}
         organisation={@organisation}
       />
-      <.steps_done id={"steps-#{@message.id}"} steps={@message.steps || []} />
-      <.rate :if={@message.state == :complete} message={@message} problems={@rate_problems} />
+      <.steps_done id={"steps-#{@message.id}"} steps={@message.steps || []} reader={@reader} />
+      <.rate
+        :if={is_nil(@reader) and @message.state == :complete}
+        message={@message}
+        problems={@rate_problems}
+      />
+      <p :if={@reader && @message.state == :complete && @message.rating}>
+        <small>{RubyWords.rated(@reader, @message.rating)}</small>
+      </p>
+      <p :if={@reader && @message.state == :complete && @message.reported_at}>
+        <small>{RubyWords.reported(@reader, @message.rating_note)}</small>
+      </p>
     </article>
     """
   end
@@ -329,6 +346,10 @@ defmodule RescordWeb.RubyChatComponents do
     required: true,
     doc: "what \"Try again\" sends: `{:message, id}`, the message of the member, or `:form`"
 
+  attr :reader, :string,
+    default: nil,
+    doc: "the name of the member, for an administrator: what went wrong, as a past fact"
+
   attr :allowance, :any,
     default: :unknown,
     doc:
@@ -338,12 +359,12 @@ defmodule RescordWeb.RubyChatComponents do
     assigns =
       assign(assigns,
         way: assigns.way_on? && RubyWords.way_on(assigns.reason),
-        words: RubyWords.problem(assigns.reason, assigns.organisation, words_options(assigns))
+        words: problem_words(assigns)
       )
 
     ~H"""
-    <p :if={@reason == :cut}>{@words}</p>
-    <p :if={@reason != :cut} role="alert">{@words}</p>
+    <p :if={@reason == :cut or @reader}>{@words}</p>
+    <p :if={@reason != :cut and is_nil(@reader)} role="alert">{@words}</p>
     <p :if={@way in [:again, :rest, :new] or (@way == :settings and @settings?)} data-way-on>
       <button
         :if={@way == :again and match?({:message, _id}, @again)}
@@ -368,6 +389,12 @@ defmodule RescordWeb.RubyChatComponents do
     </p>
     """
   end
+
+  defp problem_words(%{reader: reader, reason: reason}) when is_binary(reader),
+    do: RubyWords.past_problem(reason)
+
+  defp problem_words(assigns),
+    do: RubyWords.problem(assigns.reason, assigns.organisation, words_options(assigns))
 
   defp words_options(%{allowance: :unknown}), do: []
   defp words_options(%{allowance: allowance}), do: [allowance: allowance]
@@ -449,17 +476,19 @@ defmodule RescordWeb.RubyChatComponents do
   @doc "The steps of a reply, closed in a `<details>`: \"What Ruby read: 2 steps\"."
   attr :id, :string, required: true
   attr :steps, :list, required: true
+  attr :reader, :string, default: nil, doc: "the name of the member, for an administrator"
 
   def steps_done(assigns) do
     ~H"""
     <details :if={@steps != []} id={@id}>
       <summary>{RubyWords.steps_summary(@steps)}</summary>
-      <.steps steps={@steps} />
+      <.steps steps={@steps} reader={@reader} />
     </details>
     """
   end
 
   attr :steps, :list, required: true
+  attr :reader, :string, default: nil
   attr :rest, :global
 
   defp steps(assigns) do
@@ -471,7 +500,7 @@ defmodule RescordWeb.RubyChatComponents do
         <.icon :if={step["state"] == "failed"} name="exclamation-triangle" />
         <.icon :if={step["state"] == "stopped"} name="stop" />
         {RubyWords.step(step)}
-        <small :if={RubyWords.outcome(step)}>{RubyWords.outcome(step)}</small>
+        <small :if={RubyWords.outcome(step, @reader)}>{RubyWords.outcome(step, @reader)}</small>
       </li>
     </ul>
     """

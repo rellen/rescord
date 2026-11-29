@@ -53,6 +53,8 @@ defmodule Rescord.Ruby.Conversation do
       argument :owner_id, :uuid, allow_nil?: false
       filter expr(owner_id == ^arg(:owner_id))
       prepare build(sort: [last_message_at: :desc, id: :desc])
+      # The page of an administrator pages it, as "Your conversations" does.
+      pagination offset?: true, keyset?: true, countable: true, required?: false
     end
 
     create :start do

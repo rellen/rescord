@@ -369,6 +369,27 @@ defmodule RescordWeb.RubyWords do
     |> Enum.join(" · ")
   end
 
+  @doc """
+  The heading of a message of the member: "You said" on their own page,
+  and their name for an administrator who reads it (ADR 0069).
+  """
+  def said_by(nil), do: "You said"
+  def said_by(reader) when is_binary(reader), do: "#{reader} said"
+
+  @doc "The line of an answer that the member stopped."
+  def stopped(nil), do: "You stopped this answer. Ruby recorded nothing."
+
+  def stopped(reader) when is_binary(reader),
+    do: "#{reader} stopped this answer. Ruby recorded nothing."
+
+  @doc "What the member said of an answer, for an administrator who reads it."
+  def rated(reader, :up), do: "#{reader} said that this answer was right."
+  def rated(reader, :down), do: "#{reader} said that this answer was not right."
+
+  @doc "An answer on its way, for an administrator who reads the conversation."
+  def answering(reader),
+    do: "Ruby is answering #{reader} now. Open the page again to read the answer."
+
   @doc "A number of days: \"1 day\", \"90 days\"."
   def days(count) when is_integer(count), do: RescordWeb.Locale.count(count, "day", "days")
 
@@ -450,21 +471,28 @@ defmodule RescordWeb.RubyWords do
   defp tense(%{"state" => state}, _running, ran) when state in ["done", "failed"], do: ran
   defp tense(_step, running, _ran), do: running
 
-  @doc "What a step found, such as \"19 tasks\", or why it found nothing. `nil` while it runs."
-  def outcome(%{"state" => "failed"}), do: "Ruby could not read this"
-  def outcome(%{"state" => "stopped"}), do: "You stopped the answer here"
+  @doc """
+  What a step found, such as "19 tasks", or why it found nothing. `nil`
+  while it runs. The second argument is the name of the member when an
+  administrator reads the conversation.
+  """
+  def outcome(step, reader \\ nil)
+  def outcome(%{"state" => "failed"}, _reader), do: "Ruby could not read this"
+  def outcome(%{"state" => "stopped"}, nil), do: "You stopped the answer here"
+  def outcome(%{"state" => "stopped"}, reader), do: "#{reader} stopped the answer here"
 
-  def outcome(%{"state" => "done", "tool" => tool, "count" => count}) when is_integer(count) do
+  def outcome(%{"state" => "done", "tool" => tool, "count" => count}, _reader)
+      when is_integer(count) do
     {one, many} =
       case Map.fetch(@steps, tool) do
         {:ok, {_running, _ran, noun}} -> noun
         :error -> {"record", "records"}
       end
 
-    if count == 1, do: "1 #{one}", else: "#{count} #{many}"
+    RescordWeb.Locale.count(count, one, many)
   end
 
-  def outcome(_step), do: nil
+  def outcome(_step, _reader), do: nil
 
   @doc "The one line of the status of the page while a step runs: \"Ruby looks at the stock.\""
   def said_step(%{"state" => "running"} = step) do
@@ -552,6 +580,40 @@ defmodule RescordWeb.RubyWords do
     "Ruby has used the allowance of #{name} for #{month}. It answers again on #{next}, " <>
       "or when an administrator changes the allowance in the settings."
   end
+
+  @doc """
+  What went wrong with a reply, for an administrator who reads the
+  conversation of a member: a past fact for each reason of
+  `Rescord.Ruby.Reason`, with no instruction and no date, since the
+  reader cannot act on it and the day is another one.
+  """
+  def past_problem(reason) when reason in [:provider_down, :unknown],
+    do: "Ruby did not answer: the service that Ruby thinks with did not respond."
+
+  def past_problem(:request_refused),
+    do: "Ruby did not answer: the service that Ruby thinks with refused the request."
+
+  def past_problem(:provider_busy), do: "Ruby did not answer: it was busy."
+  def past_problem(:rate), do: "Ruby did not answer: the member asked too often at once."
+  def past_problem(:allowance), do: "Ruby did not answer: the allowance of the month was used."
+
+  def past_problem(:member_allowance),
+    do: "Ruby did not answer: the share of the member for the month was used."
+
+  def past_problem(:provider_limit),
+    do: "Ruby did not answer: the server had reached its limit for the month."
+
+  def past_problem(:key_refused), do: "Ruby did not answer: it was not set up on this server."
+  def past_problem(:refused), do: "Ruby could not help with that."
+  def past_problem(:cut), do: "The answer was cut short."
+  def past_problem(:too_many_steps), do: "Ruby stopped: the question took too many steps."
+  def past_problem(:too_long), do: "The conversation was too long for another answer."
+
+  @doc "An answer that the member sent to the administrators, with what was wrong."
+  def reported(reader, note) when is_binary(note) and note != "",
+    do: "#{reader} sent this answer to the administrators: \"#{note}\""
+
+  def reported(reader, _no_note), do: "#{reader} sent this answer to the administrators."
 
   @doc """
   The way on after a problem, for its reason:

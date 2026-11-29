@@ -370,6 +370,9 @@ nav[aria-label="Breadcrumb"] a {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--tap);
+  /* A long name, such as an email address, wraps on a phone. */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The levels of a breadcrumb in a row, with a separator that a screen

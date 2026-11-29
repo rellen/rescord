@@ -894,6 +894,13 @@ release (ADR 0047).
   The section "The assistant, Ruby" of `docs/self-hosting.md` now has the
   steps for each service, what goes to the service, the cost, the limits,
   words for the privacy notice of a rescue, and how to turn Ruby off.
+- An administrator, a member whose role has the power "Change the
+  settings of the organisation", reads the conversations of a member with
+  Ruby: each name in the table of the use on the settings of Ruby opens
+  that member's conversations, and each opens as the member sees it, with
+  no field and no button, so that nothing in it changes. A root user who
+  is no member of the organisation reads none. Each member is told on the
+  start of Ruby and on "Your conversations".
 - `bin/rotate-vault` (`rescord-rotate-vault` on NixOS) encrypts again each
   value that `RESCORD_KEY_SECRET` guards, after you change the secret:
   the secrets of the settings and the private keys of the transfers.

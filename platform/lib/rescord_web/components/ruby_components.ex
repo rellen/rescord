@@ -598,6 +598,7 @@ defmodule RescordWeb.RubyComponents do
   attr :use, :map, required: true
   attr :allowance, :any, required: true, doc: "the allowance of a month, in whole US cents"
   attr :people, :map, required: true
+  attr :organisation, :map, required: true
 
   def use_of_month(assigns) do
     ~H"""
@@ -627,6 +628,10 @@ defmodule RescordWeb.RubyComponents do
         The counts start on the first day of the month in UTC, as the service bills. They hold no
         word of any conversation, and they stay when a conversation or a member goes.
       </p>
+      <p>
+        The name of a member opens their conversations with Ruby, to read and not to change.
+        Ruby tells each member that the administrators can read what they ask it.
+      </p>
       <div data-scroll>
         <table id="ruby-use-members">
           <caption>The replies and the cost of each member</caption>
@@ -639,7 +644,19 @@ defmodule RescordWeb.RubyComponents do
           </thead>
           <tbody>
             <tr :for={member <- @use.members} :key={member.user_id}>
-              <td>{person(@people, member.user_id)}</td>
+              <td>
+                <.link
+                  :if={member?(@people, member.user_id)}
+                  navigate={
+                    ~p"/o/#{@organisation.short_name}/settings/ruby/members/#{member.user_id}"
+                  }
+                >
+                  {person(@people, member.user_id)}
+                </.link>
+                <span :if={not member?(@people, member.user_id)}>
+                  {person(@people, member.user_id)}
+                </span>
+              </td>
               <td data-label="Replies">{RescordWeb.Locale.number(member.replies)}</td>
               <td data-label="Cost, in US dollars">
                 {RubyWords.about_dollars(member.cost_microdollars)}
@@ -696,6 +713,9 @@ defmodule RescordWeb.RubyComponents do
     </section>
     """
   end
+
+  # A former member has no link: their conversations go within the hour.
+  defp member?(people, user_id), do: match?(%{state: :member}, Map.get(people, user_id))
 
   defp person(people, user_id) do
     case Map.get(people, user_id) do

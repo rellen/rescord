@@ -166,6 +166,16 @@ defmodule RescordWeb.RubyWordsTest do
       assert_raise FunctionClauseError, fn -> RubyWords.problem(:a_new_reason, @refuge) end
     end
 
+    test "for an administrator who reads, each reason is a past fact with no instruction" do
+      for reason <- Reason.all() do
+        sentence = RubyWords.past_problem(reason)
+        assert sentence =~ ~r/\.$/, "the sentence of #{reason} ends with a full stop"
+        refute sentence =~ ~r/\b(you|Try|Ask|Start|Wait|Tell)\b/i, "#{reason}: #{sentence}"
+      end
+
+      assert_raise FunctionClauseError, fn -> RubyWords.past_problem(:a_new_reason) end
+    end
+
     test "says that nothing was recorded where a reply failed" do
       for reason <-
             Reason.all() --

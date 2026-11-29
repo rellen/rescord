@@ -71,6 +71,7 @@ defmodule RescordWeb.Usage do
     RescordWeb.RubyLive => :assistant,
     RescordWeb.RubyConversationsLive => :assistant,
     RescordWeb.RubyHowLive => :assistant,
+    RescordWeb.RubyReadLive => :assistant,
     RescordWeb.ListsLive => :lists,
     RescordWeb.MembersLive => :members,
     RescordWeb.RolesLive => :members,
