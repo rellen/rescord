@@ -12,48 +12,58 @@ defmodule RescordWeb.PageControllerTest do
     |> refute_has("[class]")
   end
 
+  defp site, do: banner() |> navigation("Site")
+  defp about, do: contentinfo() |> navigation("About Rescord")
+  defp page(conn, path), do: conn |> get(path) |> html_response(200)
+
+  defp signed_in(conn),
+    do: Rescord.AccountsFixtures.sign_in(conn, Rescord.AccountsFixtures.user!())
+
+  # The title of the document, which the tab of the browser shows.
+  defp title(html),
+    do:
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("title")
+      |> LazyHTML.text()
+      |> String.trim()
+
   test "the site menu of a person who is signed in is a popover that a button opens", %{
     conn: conn
   } do
     user = Rescord.AccountsFixtures.user!()
-
-    doc =
-      conn
-      |> Rescord.AccountsFixtures.sign_in(user)
-      |> get(~p"/")
-      |> html_response(200)
-      |> LazyHTML.from_document()
+    html = conn |> Rescord.AccountsFixtures.sign_in(user) |> page(~p"/")
 
     # The button names the menu, and the menu is a popover (ADR 0061).
-    assert doc |> LazyHTML.query(~s(nav > button[popovertarget="site-menu"])) |> Enum.count() == 1
-    assert doc |> LazyHTML.query("nav > #site-menu[popover]") |> Enum.count() == 1
+    menu = attribute(html, site() |> button("Menu"), "popovertarget")
+    assert menu == "site-menu"
 
-    assert doc |> LazyHTML.query("#site-menu span") |> LazyHTML.text() |> String.trim() ==
-             to_string(user.email)
+    assert html |> LazyHTML.from_document() |> LazyHTML.query("##{menu}[popover]") |> Enum.count() ==
+             1
 
-    assert doc |> LazyHTML.query(~s(#site-menu a[href="/sign-out"])) |> Enum.count() == 1
+    assert text(html, site() |> item(to_string(user.email))) == to_string(user.email)
+    assert href(html, site() |> link("Sign out")) == "/sign-out"
     # The page is in no part of an organisation, so the menu marks none.
-    assert doc |> LazyHTML.query("#site-menu [aria-current]") |> Enum.count() == 0
+    assert Enum.flat_map(all(html, site() |> link(nil)), &LazyHTML.attribute(&1, "aria-current")) ==
+             []
   end
 
   test "a person who is not signed in has the link to sign in, and no menu", %{conn: conn} do
-    doc = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
+    html = page(conn, ~p"/")
 
-    assert doc |> LazyHTML.query(~s(nav > a[href="/sign-in"])) |> Enum.count() == 1
-    assert doc |> LazyHTML.query("[popover], [popovertarget]") |> Enum.count() == 0
+    assert href(html, site() |> link("Sign in")) == "/sign-in"
+    refute has?(html, site() |> button("Menu"))
+    refute has?(html, site() |> link("Sign out"))
   end
 
   describe "the site footer and the colophon (ADR 0090)" do
     test "each page has a footer with the way to the colophon, and a title of its own", %{
       conn: conn
     } do
-      doc = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
+      html = page(conn, ~p"/")
 
-      assert doc |> LazyHTML.query(~s(footer nav[aria-label] a[href="/colophon"])) |> Enum.count() ==
-               1
-
-      assert doc |> LazyHTML.query("title") |> LazyHTML.text() |> String.trim() ==
-               "Home · Rescord"
+      assert href(html, about() |> link("Colophon")) == "/colophon"
+      assert title(html) == "Home · Rescord"
     end
 
     test "the footer says the version to a person who is signed in, and to no other", %{
@@ -61,49 +71,30 @@ defmodule RescordWeb.PageControllerTest do
     } do
       version = "Rescord #{Application.spec(:rescord, :vsn)}"
 
-      visitor = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
-      refute visitor |> LazyHTML.query("footer") |> LazyHTML.text() =~ version
-
-      member =
-        conn
-        |> Rescord.AccountsFixtures.sign_in(Rescord.AccountsFixtures.user!())
-        |> get(~p"/")
-        |> html_response(200)
-        |> LazyHTML.from_document()
-
-      assert member |> LazyHTML.query("footer") |> LazyHTML.text() =~ version
+      refute text(page(conn, ~p"/"), contentinfo()) =~ version
+      assert text(conn |> signed_in() |> page(~p"/"), contentinfo()) =~ version
     end
 
     test "each person can read the colophon, with the statement about accessibility", %{
       conn: conn
     } do
-      doc = conn |> get(~p"/colophon") |> html_response(200) |> LazyHTML.from_document()
+      html = page(conn, ~p"/colophon")
 
-      assert doc |> LazyHTML.query("main#main h1") |> LazyHTML.text() =~ "Colophon"
-
-      assert doc |> LazyHTML.query("title") |> LazyHTML.text() |> String.trim() ==
-               "Colophon · Rescord"
-
-      assert doc
-             |> LazyHTML.query("section[aria-labelledby=accessibility] h2#accessibility")
-             |> Enum.count() == 1
-
-      assert doc |> LazyHTML.query("#accessibility ~ p") |> LazyHTML.text() =~ "WCAG"
-      assert doc |> LazyHTML.query("[class]") |> Enum.count() == 0
+      assert text(html, main() |> heading(level: 1)) == "Colophon"
+      assert title(html) == "Colophon · Rescord"
+      assert text(html, main() |> region("Accessibility")) =~ "WCAG"
+      refute html =~ ~r/\sclass=/
       # A visitor does not see the version of libvips (issue 37).
-      assert doc |> LazyHTML.query("#libvips-version") |> Enum.count() == 0
+      refute text(html, photos()) =~ "This server runs libvips"
     end
 
     test "a person who is signed in sees the version of libvips (issue 37)", %{conn: conn} do
-      doc =
-        conn
-        |> Rescord.AccountsFixtures.sign_in(Rescord.AccountsFixtures.user!())
-        |> get(~p"/colophon")
-        |> html_response(200)
-        |> LazyHTML.from_document()
+      html = conn |> signed_in() |> page(~p"/colophon")
 
-      assert doc |> LazyHTML.query("#libvips-version") |> LazyHTML.text() ==
+      assert text(html, photos()) =~
                "This server runs libvips #{Rescord.Images.libvips_version()}."
     end
   end
+
+  defp photos, do: main() |> region("What Rescord is built with") |> definition("The photos")
 end
