@@ -10,6 +10,7 @@ defmodule RescordWeb.Features.CalendarTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   alias Rescord.{Accounts, Tasks}
 
@@ -41,6 +42,8 @@ defmodule RescordWeb.Features.CalendarTest do
     {:ok, organisation: organisation, page: "/o/#{organisation.short_name}/calendar"}
   end
 
+  defp own, do: main() |> region("Your feeds")
+
   @tag browser_context_opts: @small
   test "a member makes a feed on a phone, and copies its address",
        %{conn: session, page: page, organisation: organisation} do
@@ -49,14 +52,15 @@ defmodule RescordWeb.Features.CalendarTest do
       |> sign_in_with_link(@address)
       |> visit(page)
       |> assert_connected()
-      |> assert_has("h1", text: "Calendar feeds")
-      |> assert_has("#no-feeds")
+      |> assert_has(main() |> heading(level: 1), text: "Calendar feeds")
+      |> assert_has(own(), text: "You have no feed yet.")
       |> fill_in("Name, as your calendar app shows it", with: "My phone")
       |> select("Tasks", option: "Each task")
       |> check("The expiry dates of the stock")
       |> click_button("Make the feed")
-      |> assert_has("#new-address h2", text: "The address of My phone")
-      |> assert_has("#own-feeds strong", text: "My phone")
+      |> assert_has(main() |> region("The address of My phone"))
+      |> assert_has(own(), text: "My phone")
+      |> refute_has(own(), text: "You have no feed yet.")
       # The long address makes nothing wider than the screen.
       |> evaluate(
         "document.documentElement.scrollWidth - document.documentElement.clientWidth",
