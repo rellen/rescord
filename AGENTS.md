@@ -38,6 +38,7 @@ mix setup                         # deps, database (ash.setup), assets, seeds
 mix test                          # sets up the test database, builds the assets, runs a server on port 4002
 iex -S mix phx.server             # http://localhost:4000
 mix precommit                     # compile --warnings-as-errors, unlock unused deps, format, test
+mix check.push                    # the quick checks of a push, with no test (ADR 0144)
 mix test.mutation --files lib/rescord/units  # mutation testing with muex, a report only (ADR 0104)
 mix usage_rules.sync              # write platform/AGENTS.md again, after a change to the deps
 ```
@@ -79,9 +80,26 @@ A mutant that survives is a lead for a test, not a fault.
 `.github/workflows/mutation.yml` runs it each Monday on the lines that
 changed since the last release, and by hand from the Actions page.
 
-Before every commit, run `mix precommit`, and also
-`MIX_ENV=test mix compile --warnings-as-errors`, which compiles `test/support`
-too.
+**Before every push, run `scripts/check-before-push.sh`** (ADR 0144). It
+takes about a minute once the code is compiled: the format, the locked
+dependencies that nothing uses, the compile with `test/support` and no
+warning, the migrations that the resources need (`mix check.push`), the
+messages of the commits, the upgrade notes, the scan for secrets, and for a
+push to `main` the newest result of CI on `main`. The hook `pre-push` runs
+it by itself: the devenv shell installs the hooks, and in a clone outside
+the shell, as in a cloud thread, run `scripts/install-hooks.sh` once. Do
+not push with `--no-verify`.
+
+- **Never push on top of a red `main`.** Several threads push `main`, and
+  CI answers after the push, so a push on top of a fault hides who made
+  it and gets the same failure. When the check says that CI on `main`
+  failed, read the run. If the fault is yours, the next push is its fix.
+  If it is the fault of another thread, tell the coordinator, and push with
+  `RESCORD_PUSH_ON_RED=1` only when your push does not touch what failed.
+- **After a push to `main`, read its CI run** to its end, or the next run
+  that has a result when a later push cancels yours.
+- The tests are not part of the check: run the tests of the change before
+  the push. `mix precommit` runs them all, and formats the files.
 
 ## Nothing confidential, and nothing of one deployment
 
@@ -1441,5 +1459,6 @@ in `CHANGELOG.md` names the KF number.
 | `.github/workflows/`, `scripts/ci-catch-up.sh` | CI, the flake check, the release (ADR 0047), the jobs side by side (ADR 0103), and the run of CI that `main` gets when pushes cancel each other (ADR 0078) |
 | `.github/workflows/mutation.yml`, `.github/scripts/muex_summary.exs` | mutation testing with muex, and the summary of its report (ADR 0104) |
 | `.gitleaks.toml`, `scripts/check-secrets.sh` | the scan for secrets and for what belongs to one deployment (ADR 0064) |
+| `scripts/check-before-push.sh`, `scripts/install-hooks.sh` | the quick checks of a push, and the hooks of Git that run the checks (ADR 0144) |
 | `CHANGELOG.md` | the changes of each release, which become its notes |
 | `docs/architecture.md`, `docs/adr/` | the design and its decisions |

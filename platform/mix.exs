@@ -56,7 +56,7 @@ defmodule Rescord.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test, "test.mutation": :test]
+      preferred_envs: [precommit: :test, "check.push": :test, "test.mutation": :test]
     ]
   end
 
@@ -204,6 +204,14 @@ defmodule Rescord.MixProject do
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
+      # The quick checks of a push, with no test (scripts/check-before-push.sh,
+      # ADR 0144). It stops at its first fault.
+      "check.push": [
+        "format --check-formatted",
+        "deps.unlock --check-unused",
+        "compile --warnings-as-errors",
+        "ash.codegen --check"
+      ],
       # Mutation testing with muex (ADR 0104). `mix precommit` and CI do not
       # run it, and with --fail-at 0 a low score does not make it fail. Give
       # it what to mutate: `mix test.mutation --files lib/rescord/units`.

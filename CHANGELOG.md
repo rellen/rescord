@@ -530,6 +530,15 @@ release (ADR 0047).
   members whose role has the power to keep the routines keep the plans,
   and each member who plans tasks applies one.
   normal.
+- For a person who changes Rescord: the quick checks of a push
+  (ADR 0144). `scripts/check-before-push.sh` checks the format, the
+  compile with no warning, the dependencies that nothing uses, the
+  migrations that the resources need (`mix check.push`), the messages of
+  the commits, the upgrade notes and the scan for secrets, and stops a
+  push to `main` while CI on `main` is red. `scripts/install-hooks.sh`
+  makes it the hook `pre-push` of Git, beside the two hooks that the
+  devenv shell had, and the devenv shell runs it. The release holds none
+  of it: an operator has nothing to do.
 - The page of a resident starts with "Now" (issue 43, ADR 0136): its
   allergies, its tasks of today and the overdue ones, with those of its
   groups and of where it lives marked "For Goat herd" or "For Barn", the

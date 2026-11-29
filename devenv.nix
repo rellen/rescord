@@ -110,24 +110,17 @@ in
     '';
   };
 
-  # The last lines install two hooks of Git. The hook commit-msg checks that
-  # the message of a commit follows Conventional Commits (ADR 0060). The hook
-  # pre-commit scans what the commit holds for secrets (ADR 0064). A hook
-  # that is there stays.
+  # The last lines install the hooks of Git with scripts/install-hooks.sh.
+  # The hook commit-msg checks that the message of a commit follows
+  # Conventional Commits (ADR 0060). The hook pre-commit scans what the
+  # commit holds for secrets (ADR 0064). The hook pre-push runs the quick
+  # checks of a push (ADR 0144). A hook that is there stays.
   enterShell = ''
     mix local.hex --force --if-missing >/dev/null
     mix local.rebar --force --if-missing >/dev/null
 
-    if hooks=$(git rev-parse --git-path hooks 2>/dev/null); then
-      mkdir -p "$hooks"
-
-      if [ ! -e "$hooks/commit-msg" ] && [ ! -L "$hooks/commit-msg" ]; then
-        ln -s "$DEVENV_ROOT/scripts/check-commit-message.sh" "$hooks/commit-msg"
-      fi
-
-      if [ ! -e "$hooks/pre-commit" ] && [ ! -L "$hooks/pre-commit" ]; then
-        ln -s "$DEVENV_ROOT/scripts/check-secrets.sh" "$hooks/pre-commit"
-      fi
+    if git rev-parse --git-dir >/dev/null 2>&1; then
+      "$DEVENV_ROOT/scripts/install-hooks.sh" >/dev/null
     fi
   '';
 
