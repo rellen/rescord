@@ -16,6 +16,7 @@ defmodule RescordWeb.Features.AttentionTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
 
@@ -28,6 +29,12 @@ defmodule RescordWeb.Features.AttentionTest do
 
   @small [viewport: %{width: 320, height: 640}, has_touch: true]
   @phone [viewport: %{width: 360, height: 780}, has_touch: true]
+
+  defp attention, do: main() |> region("Needs attention")
+  defp part(title), do: attention() |> region(~r/^#{Regex.escape(title)} \d+$/)
+
+  defp things(session, title, count),
+    do: within(session, part(title), &assert_has(&1, "li", count: count))
 
   setup do
     root = root!()
@@ -109,13 +116,13 @@ defmodule RescordWeb.Features.AttentionTest do
     |> sign_in_with_link(@address)
     |> visit(home)
     |> assert_connected()
-    |> assert_has("#attention-summary", text: "7 things need attention now.")
+    |> assert_has(attention() |> status(), text: "7 things need attention now.")
     # A row of each kind is there.
-    |> assert_has("#attention-tasks li", count: 2)
-    |> assert_has("#attention-inventory li", text: "Meadow hay")
-    |> assert_has("#attention-residents li", count: 2)
-    |> assert_has("#attention-housing li", text: "East 1")
-    |> assert_has("#attention-transfers li", text: "Banksia Rise")
+    |> things("Tasks", 2)
+    |> assert_has(part("Stock") |> item(~r/Meadow hay/))
+    |> things("Residents", 2)
+    |> assert_has(part("Housing") |> item(~r/East 1/))
+    |> assert_has(part("Transfers and partners") |> item(~r/Banksia Rise/))
     |> evaluate(
       """
       (() => {
@@ -156,7 +163,7 @@ defmodule RescordWeb.Features.AttentionTest do
     |> sign_in_with_link(@address)
     |> visit(home)
     |> assert_connected()
-    |> assert_has("#attention-task-#{task.id} span[data-state=alert]", text: "Overdue")
+    |> assert_has(part("Tasks") |> item(~r/Give Sir Reginald/), state: "alert", text: "Overdue")
     # The press is at the end of the row, far from the words of the link.
     |> evaluate("""
     (() => {
@@ -164,9 +171,9 @@ defmodule RescordWeb.Features.AttentionTest do
       document.elementFromPoint(box.right - 4, box.bottom - 4).click();
     })()
     """)
-    |> assert_has("h1", text: "Tasks", exact: true)
+    |> assert_has(main() |> heading(level: 1), text: "Tasks", exact: true)
     |> assert_connected()
-    |> assert_has("#task-#{task.id}", text: "Give Sir Reginald")
+    |> assert_has(main() |> row(~r/Give Sir Reginald/))
     |> evaluate(
       """
       (async () => {
@@ -220,7 +227,7 @@ defmodule RescordWeb.Features.AttentionTest do
       "The parts of Wattle Creek Small Animal Refuge"
     ])
     |> press("#attention-task-#{task.id} a", "Enter")
-    |> assert_has("h1", text: "Tasks", exact: true)
+    |> assert_has(main() |> heading(level: 1), text: "Tasks", exact: true)
   end
 
   # The headings of `selector`, in the order of the page, by their words. A
