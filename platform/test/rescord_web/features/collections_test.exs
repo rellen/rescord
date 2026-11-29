@@ -15,11 +15,19 @@ defmodule RescordWeb.Features.CollectionsTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
 
   @button "#residents-filter-sex-button"
   @list "#residents-filter-sex-options"
+
+  defp residents, do: main() |> table("Residents")
+  defp pages, do: main() |> navigation("Pages")
+
+  # The rows of the residents, below the row of the headings.
+  defp rows(session, count),
+    do: within(session, residents(), &assert_has(&1, "tbody tr", count: count))
 
   # Where the focus is: the id of the element, or the value of a choice.
   @focus """
@@ -53,14 +61,14 @@ defmodule RescordWeb.Features.CollectionsTest do
       |> sign_in_with_link(address)
       |> visit(page)
       |> assert_connected()
-      |> assert_has("tbody tr", count: 25)
+      |> rows(25)
 
     # The button says the filter, the choice, and that its list is closed.
     session
     |> assert_has(
       ~s|#{@button}[aria-expanded="false"][aria-controls="#{String.trim_leading(@list, "#")}"]|
     )
-    |> assert_has(~s|#{@button}[aria-label="Sex: Any sex"]|)
+    |> assert_has(main() |> button("Sex: Any sex"))
 
     # Enter opens the list, and the button says so. The list is a group
     # of radio buttons with the name of the filter.
@@ -74,8 +82,8 @@ defmodule RescordWeb.Features.CollectionsTest do
     session
     |> press("#{@list} input:checked", "ArrowDown")
     |> assert_has(~s|#{@button}[aria-label="Sex: Female"][aria-expanded="true"]|)
-    |> assert_has("tbody tr", count: 1)
-    |> assert_has("tbody tr", text: "Clover")
+    |> rows(1)
+    |> assert_has(residents() |> row(~r/^Clover\b/))
     |> evaluate(@focus, fn focus -> assert focus == "female" end)
 
     # The status region says the new result.
@@ -98,9 +106,9 @@ defmodule RescordWeb.Features.CollectionsTest do
     # The button that clears the filter says which filter, and the one that
     # clears the search says no word twice.
     session
-    |> assert_has(~s|button[aria-label="Clear filter: Sex"]|)
+    |> assert_has(main() |> button("Clear filter: Sex"))
     |> fill_in("Search", with: "Clo")
-    |> assert_has(~s|button[aria-label="Clear search"]|)
+    |> assert_has(main() |> button("Clear search"))
   end
 
   test "a choice with the mouse closes the list and gives the focus to the button",
@@ -109,12 +117,12 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> sign_in_with_link(address)
     |> visit(page)
     |> assert_connected()
-    |> assert_has("tbody tr", count: 25)
+    |> rows(25)
     |> click(@button)
     |> assert_has(~s|#{@button}[aria-expanded="true"]|)
     |> click("#{@list} label", "Female")
     |> assert_has(~s|#{@button}[aria-label="Sex: Female"][aria-expanded="false"]|)
-    |> assert_has("tbody tr", count: 1)
+    |> rows(1)
     |> evaluate(@focus, fn focus -> assert "#" <> focus == @button end)
   end
 
@@ -125,13 +133,13 @@ defmodule RescordWeb.Features.CollectionsTest do
       |> sign_in_with_link(address)
       |> visit(page)
       |> assert_connected()
-      |> assert_has("tbody tr", count: 25)
+      |> rows(25)
 
     # The table has the name of the page, and the pages are a landmark.
     session
-    |> assert_has(~s|table[aria-label="Residents"]|)
-    |> assert_has(~s|[role="navigation"][aria-label="Pages"] [aria-current="page"]|, text: "1")
-    |> assert_has(~s|button[aria-label="Next page"]|)
+    |> assert_has(residents())
+    |> within(pages(), &assert_has(&1, ~s([aria-current="page"]), text: "1"))
+    |> assert_has(pages() |> button("Next page"))
     |> assert_has(~s|button[aria-label="Show 25 per page"][aria-expanded="false"]|)
 
     # Nothing is said for the first result of the page.
@@ -144,10 +152,10 @@ defmodule RescordWeb.Features.CollectionsTest do
     # The next page: the marks are there again, and the region says it.
     session
     |> click(~s|button[title="Next page"]|)
-    |> assert_has("tbody tr", count: 2)
-    |> assert_has(~s|[role="navigation"][aria-label="Pages"] [aria-current="page"]|, text: "2")
-    |> assert_has("[data-cinder-status]", text: "Page 2 of 2")
-    |> assert_has(~s|table[aria-label="Residents"]|)
+    |> rows(2)
+    |> within(pages(), &assert_has(&1, ~s([aria-current="page"]), text: "2"))
+    |> assert_has("[data-cinder-status][role=status]", text: "Page 2 of 2")
+    |> assert_has(residents())
 
     # No drawing of Cinder is left for a screen reader to read.
     session
