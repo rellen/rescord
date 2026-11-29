@@ -529,6 +529,19 @@ defmodule Rescord.Residents do
   end
 
   @doc """
+  Whether a resident of the species, other than the one of `resident_id`,
+  has an identifier now (issue 43): then the intake of a new resident asks
+  for one. Read as the actor.
+  """
+  @spec species_has_identifiers?(Ecto.UUID.t(), Ecto.UUID.t(), keyword) ::
+          {:ok, boolean} | {:error, term}
+  def species_has_identifiers?(species_id, resident_id, opts \\ []) do
+    ResidentIdentifier
+    |> Ash.Query.filter(resident.species_id == ^species_id and resident_id != ^resident_id)
+    |> Ash.exists(opts)
+  end
+
+  @doc """
   Whether a role can run an action of a resource of this domain at all. A
   page asks this to decide what to show. The policy decides when the action
   runs.

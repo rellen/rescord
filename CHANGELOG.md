@@ -487,6 +487,12 @@ release (ADR 0047).
   dose while a prescription runs, or a diagnosis, each opening its form.
   The form of a dose chooses the prescription when one alone runs, and
   the empty journal and conditions link to their first record.
+- The page of a resident that is expected, or that came in the last 30
+  days, lists what is left of its intake (issue 43, ADR 0136): a place in
+  the housing, an identifier when others of its species have one, its
+  first weight, a photo, an examination and its routines. Each line links
+  to its form, and goes when its record is there. A member sees only the
+  lines that their role can do.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

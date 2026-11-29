@@ -1,6 +1,6 @@
 # ADR 0136: What a carer sees now, on the page of a resident
 
-Status: accepted. Parts 1 to 6 of issue 43. The maintainer changed
+Status: accepted. Parts 1 to 7 of issue 43. The maintainer changed
 judgement call 1 of the issue and kept the calls 2 to 13 as written (28
 November 2026). The later parts of the issue add their sections here.
 
@@ -96,13 +96,34 @@ were on other pages, or far down this one.
    action for a person who writes: "Record the first one." and "A
    diagnosis starts one." (ADR 0108).
 
+10. **To finish the intake** (part 7). A top-level boundary
+    `Rescord.Intake`, as `Rescord.Attention` is (ADR 0065), with
+    `steps/2`. It reads as the actor and stores nothing. Each line links
+    to its form and goes when its record is there:
+
+    | Line | Goes when | Left out when |
+    | --- | --- | --- |
+    | Give it a place in the housing | it has a home | the organisation has no location |
+    | Add an identifier | it has one | no kind of identifier is in use, or no other resident of its species has one |
+    | Record its first weight | it has a measurement in a unit of mass | there is no measure kind |
+    | Add a photo | it has a photo | never |
+    | Record an examination | it has an entry of that kind | never |
+    | Plan its routines | a routine names it or one of its groups | never |
+
+    A line shows only for a role with the power that does it (call 12).
+    The section shows while the resident is expected, or for 30 days
+    after its arrival (`Intake.window/0`, a constant: call 11), and only
+    with a line; never for a resident that left. Its help line: "Rescord
+    works these out from the records. A line goes when it is done." No
+    migration.
+
 ## Consequences
 
 - A group or a place with many tasks fills the block. The tasks of a
   place are those of the places where the resident or its group lives,
   not of the places above them.
 - A change of a group or of a place shows on the next read of the page.
-- `Rescord.ResidentNowTest` and `RescordWeb.ResidentNowPagesTest` hold
-  the rules; `RescordWeb.PagesFixtures` has a resident with a due task, a
+- `Rescord.ResidentNowTest`, `Rescord.IntakeTest` and
+  `RescordWeb.ResidentNowPagesTest` hold the rules; `RescordWeb.PagesFixtures` has a resident with a due task, a
   running prescription with a dose, an allergy and an open condition, so
   the phone, accessibility and consistency tests see each part.

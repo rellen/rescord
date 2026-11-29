@@ -542,6 +542,22 @@ defmodule Rescord.Tasks do
     end
   end
 
+  @doc """
+  Whether a routine names the resident, or one of the groups of
+  `group_ids` (issue 43). Read as the actor.
+  """
+  @spec routine_names?(Ecto.UUID.t(), [Ecto.UUID.t()], keyword) :: {:ok, boolean} | {:error, term}
+  def routine_names?(resident_id, group_ids, opts \\ []) do
+    with {:ok, routines} <-
+           Routine |> Ash.Query.select([:id, :resident_ids, :group_ids]) |> Ash.read(opts) do
+      {:ok,
+       Enum.any?(
+         routines,
+         &(resident_id in &1.resident_ids or Enum.any?(&1.group_ids, fn id -> id in group_ids end))
+       )}
+    end
+  end
+
   @doc "The time of the next task of a routine that `routines_with_facts/2` read, or `nil`."
   def next_task_at(%Routine{} = routine), do: Ash.Resource.get_metadata(routine, :next)
 

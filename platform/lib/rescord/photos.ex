@@ -378,6 +378,14 @@ defmodule Rescord.Photos do
   @doc "The largest photo that a person can send, in bytes."
   defdelegate max_photo_size(), to: Rescord.Photos.Changes.StorePhoto, as: :max_size
 
+  @doc "Whether a resident has a photo (issue 43). Read as the actor."
+  @spec any_photo?(Ecto.UUID.t(), keyword) :: {:ok, boolean} | {:error, term}
+  def any_photo?(resident_id, opts \\ []) do
+    Photo
+    |> Ash.Query.filter(resident_id == ^resident_id)
+    |> Ash.exists(opts)
+  end
+
   @doc "Whether a role can run an action on the photos at all, such as `{Photo, :add}`."
   @spec role_can?(atom | Ash.Resource.record() | nil, :photo | :album | :profile, atom) :: boolean
   def role_can?(role, subject, action) do

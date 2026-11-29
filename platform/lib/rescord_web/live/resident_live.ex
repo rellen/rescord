@@ -143,8 +143,12 @@ defmodule RescordWeb.ResidentLive do
   defp read_now(socket) do
     %{resident: resident, today: today, relations: relations, homes: homes} = socket.assigns
 
+    {:ok, intake} =
+      Rescord.Intake.steps(resident, [role: socket.assigns.role, today: today] ++ options(socket))
+
     assign(socket,
       now: CareComponents.facts(resident, today, relations, homes, options(socket)),
+      intake: intake,
       now_at: DateTime.utc_now()
     )
   end
@@ -528,6 +532,13 @@ defmodule RescordWeb.ResidentLive do
         can_write?={Journal.role_can_write?(@role)}
         weight_kind={@weight_kind}
         dose?={@now != nil and @now.medication != []}
+      />
+
+      <CareComponents.intake
+        steps={@intake}
+        organisation={@organisation}
+        resident={@resident}
+        weight_kind={@weight_kind}
       />
 
       <.journal_summary

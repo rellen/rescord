@@ -47,6 +47,7 @@ defmodule RescordWeb do
       Rescord.Notifications,
       Rescord.Export,
       Rescord.Attention,
+      Rescord.Intake,
       Rescord.Mail,
       Rescord.Privacy,
       Rescord.Health,

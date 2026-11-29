@@ -430,4 +430,59 @@ defmodule RescordWeb.CareComponents do
       _none_or_several -> nil
     end
   end
+
+  @doc """
+  "To finish the intake" (issue 43, part 7): the lines of
+  `Rescord.Intake.steps/2`, each a link to its form. Nothing with no line.
+  """
+  attr :steps, :list, required: true
+  attr :organisation, :any, required: true
+  attr :resident, :any, required: true
+  attr :weight_kind, :any, default: nil
+
+  def intake(%{steps: []} = assigns), do: ~H""
+
+  def intake(assigns) do
+    ~H"""
+    <section id="intake" aria-labelledby="intake-heading" data-intake>
+      <h2 id="intake-heading">To finish the intake</h2>
+      <p>Rescord works these out from the records. A line goes when it is done.</p>
+      <ul aria-labelledby="intake-heading">
+        <li :for={step <- @steps} id={"intake-#{step}"}>
+          <%!-- The identifier is on this page: a link to its form. --%>
+          <a :if={step == :identifier} href="#identifier-details">{step_words(step)}</a>
+          <.link
+            :if={step != :identifier}
+            navigate={step_path(step, @organisation, @resident, @weight_kind)}
+          >
+            {step_words(step)}
+          </.link>
+        </li>
+      </ul>
+    </section>
+    """
+  end
+
+  defp step_words(:place), do: "Give it a place in the housing"
+  defp step_words(:identifier), do: "Add an identifier"
+  defp step_words(:weight), do: "Record its first weight"
+  defp step_words(:photo), do: "Add a photo"
+  defp step_words(:examination), do: "Record an examination"
+  defp step_words(:routines), do: "Plan its routines"
+
+  defp step_path(:place, organisation, _resident, _kind),
+    do: ~p"/o/#{organisation.short_name}/housing"
+
+  defp step_path(:weight, organisation, resident, kind),
+    do:
+      ~p"/o/#{organisation.short_name}/residents/#{resident.id}/measurements?#{[new: kind || ""]}"
+
+  defp step_path(:photo, organisation, resident, _kind),
+    do: ~p"/o/#{organisation.short_name}/residents/#{resident.id}/photos"
+
+  defp step_path(:examination, organisation, resident, _kind),
+    do: ~p"/o/#{organisation.short_name}/residents/#{resident.id}/journal?#{[new: "examination"]}"
+
+  defp step_path(:routines, organisation, _resident, _kind),
+    do: ~p"/o/#{organisation.short_name}/routines"
 end

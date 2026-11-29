@@ -371,4 +371,45 @@ defmodule RescordWeb.ResidentNowPagesTest do
       )
     end
   end
+
+  describe "To finish the intake" do
+    defp intake, do: main() |> region("To finish the intake")
+
+    test "lists what is left for a new resident, each a link to its form", context do
+      session = open(context.conn, context.path)
+
+      assert href(session, intake() |> link("Record an examination")) ==
+               context.path <> "/journal?new=examination"
+
+      assert href(session, intake() |> link("Record its first weight")) ==
+               context.path <> "/measurements?new="
+
+      Journal.write_entry!(
+        %{resident_id: context.biscuit.id, kind: :examination, note: "Bright and alert"},
+        context.options
+      )
+
+      session
+      |> assert_has(intake())
+      |> refute_has(intake() |> link("Record an examination"))
+    end
+
+    test "is not there for a resident that came long ago, nor for a role with no power",
+         context do
+      old =
+        resident!(context.lists, context.options, %{
+          name: "Old Tom",
+          arrived_on: Date.add(context.today, -40)
+        })
+
+      context.conn
+      |> open(~p"/o/#{context.organisation.short_name}/residents/#{old.id}")
+      |> refute_has(intake())
+
+      context
+      |> reader!()
+      |> open_as(context.path)
+      |> refute_has(intake())
+    end
+  end
 end
