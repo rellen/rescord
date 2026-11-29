@@ -85,7 +85,12 @@ defmodule RescordWeb.ResidentNowPagesTest do
   test "shows the allergies, the tasks, the medication, the conditions and the handling",
        context do
     Journal.record_allergy!(
-      %{resident_id: context.biscuit.id, substance: "Penicillin", category: :medication, severe: true},
+      %{
+        resident_id: context.biscuit.id,
+        substance: "Penicillin",
+        category: :medication,
+        severe: true
+      },
       context.options
     )
 
@@ -98,7 +103,9 @@ defmodule RescordWeb.ResidentNowPagesTest do
       )
 
     barn = Locations.add_location!(%{name: "Barn"}, context.admin)
-    {:ok, _placement} = Locations.settle({:resident, context.biscuit.id}, barn.id, context.options)
+
+    {:ok, _placement} =
+      Locations.settle({:resident, context.biscuit.id}, barn.id, context.options)
 
     plan!(context, "Brush Biscuit", %{resident_ids: [context.biscuit.id]})
     plan!(context, "Move the herd", %{group_ids: [group.id]})
@@ -122,7 +129,11 @@ defmodule RescordWeb.ResidentNowPagesTest do
     |> assert_has(tasks() |> item(~r/^Move the herd/), text: "For Goat herd")
     |> assert_has(tasks() |> item(~r/^Sweep the barn/), text: "For Barn")
     |> refute_has(tasks(), text: "Feed Pepper")
-    |> assert_has(tasks() |> item(~r/^Brush Biscuit/) |> button("Done with the task Brush Biscuit"))
+    |> assert_has(
+      tasks()
+      |> item(~r/^Brush Biscuit/)
+      |> button("Done with the task Brush Biscuit")
+    )
     |> assert_has(now() |> list("Medication today") |> item(~r/^Meloxicam/),
       text: "0.2 mL, by mouth, long-term"
     )
@@ -243,7 +254,11 @@ defmodule RescordWeb.ResidentNowPagesTest do
       |> assert_has(dose() |> definition("Given"), text: "Not given today.")
       |> assert_has(about() |> definition("Weight"), text: "4.2 kg")
       |> assert_has(about() |> definition("Markings"), text: "White blaze")
-      |> assert_has(about() |> list("Open conditions of Biscuit") |> link("Respiratory infection"))
+      |> assert_has(
+        about()
+        |> list("Open conditions of Biscuit")
+        |> link("Respiratory infection")
+      )
       |> assert_has(about() |> complementary(~r/^Allergies and reactions/), text: "None known.")
     end
 
@@ -341,7 +356,9 @@ defmodule RescordWeb.ResidentNowPagesTest do
       |> open(context.path <> "/measurements?new=#{context.lists.measure_kind.weight}")
       |> assert_has(main() |> details("Record a measurement"), text: "Value")
       |> assert_has(~s(details#record[open]))
-      |> assert_has(~s(select[name="measurement[measure_kind_id]"] option[selected][value="#{context.lists.measure_kind.weight}"]))
+      |> assert_has(
+        ~s(select[name="measurement[measure_kind_id]"] option[selected][value="#{context.lists.measure_kind.weight}"])
+      )
     end
 
     test "the form of a dose names the prescription when one alone runs", context do
@@ -349,7 +366,9 @@ defmodule RescordWeb.ResidentNowPagesTest do
 
       context.conn
       |> open(context.path <> "/journal?new=dose")
-      |> assert_has(~s(select[name="entry[prescription_id]"] option[selected][value="#{prescription.id}"]))
+      |> assert_has(
+        ~s(select[name="entry[prescription_id]"] option[selected][value="#{prescription.id}"])
+      )
     end
   end
 end

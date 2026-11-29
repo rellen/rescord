@@ -36,7 +36,9 @@ defmodule Rescord.ResidentNowTest do
   end
 
   defp at(context, date, time) do
-    {:ok, instant} = Accounts.local_instant(context.organisation, "#{Date.to_iso8601(date)}T#{time}")
+    {:ok, instant} =
+      Accounts.local_instant(context.organisation, "#{Date.to_iso8601(date)}T#{time}")
+
     instant
   end
 
@@ -59,7 +61,10 @@ defmodule Rescord.ResidentNowTest do
     plan!(context, "Feed", at(context, context.today, "17:00"), biscuit)
     plan!(context, "Brush", at(context, context.today, "08:00"), biscuit)
     plan!(context, "Tomorrow", at(context, Date.add(context.today, 1), "08:00"), biscuit)
-    plan!(context, "Pepper's", at(context, context.today, "08:00"), %{resident_ids: [context.pepper.id]})
+
+    plan!(context, "Pepper's", at(context, context.today, "08:00"), %{
+      resident_ids: [context.pepper.id]
+    })
 
     assert titles(context) == [{"Weigh", nil}, {"Brush", nil}, {"Feed", nil}]
   end

@@ -181,7 +181,8 @@ defmodule RescordWeb.CareComponents do
   attr :at, :any, required: true
 
   defp task_row(assigns) do
-    assigns = assign(assigns, task: assigns.row.task, phase: Tasks.phase(assigns.row.task, assigns.at))
+    assigns =
+      assign(assigns, task: assigns.row.task, phase: Tasks.phase(assigns.row.task, assigns.at))
 
     ~H"""
     <li id={"now-task-#{@task.id}"} data-item-id={@task.id}>
@@ -373,7 +374,8 @@ defmodule RescordWeb.CareComponents do
   def add_record(assigns) do
     assigns =
       assign(assigns,
-        journal: ~p"/o/#{assigns.organisation.short_name}/residents/#{assigns.resident.id}/journal",
+        journal:
+          ~p"/o/#{assigns.organisation.short_name}/residents/#{assigns.resident.id}/journal",
         measurements:
           ~p"/o/#{assigns.organisation.short_name}/residents/#{assigns.resident.id}/measurements"
       )
@@ -388,7 +390,9 @@ defmodule RescordWeb.CareComponents do
         </li>
         <li>
           <.link navigate={"#{@measurements}?#{URI.encode_query(new: @weight_kind || "")}"}>
-            <.icon name="scale" /> {if @weight_kind, do: "Record a weight", else: "Record a measurement"}
+            <.icon name="scale" /> {if @weight_kind,
+              do: "Record a weight",
+              else: "Record a measurement"}
           </.link>
         </li>
         <li :if={@dose?}>

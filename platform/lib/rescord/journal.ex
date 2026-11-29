@@ -858,7 +858,9 @@ defmodule Rescord.Journal do
            given_today:
              given
              |> Enum.map(& &1.happened_at)
-             |> Enum.filter(&(DateTime.compare(&1, from) != :lt and DateTime.compare(&1, to) == :lt))
+             |> Enum.filter(
+               &(DateTime.compare(&1, from) != :lt and DateTime.compare(&1, to) == :lt)
+             )
              |> Enum.sort(DateTime),
            newest: newest && %{at: newest.happened_at, author_id: newest.author_id}
          }
