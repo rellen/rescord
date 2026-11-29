@@ -14,6 +14,7 @@ defmodule RescordWeb.Features.PhotosTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
   import Rescord.StorageFixtures
@@ -53,30 +54,30 @@ defmodule RescordWeb.Features.PhotosTest do
     |> sign_in_with_link(address)
     |> visit(path)
     |> assert_connected()
-    |> assert_has("#no-photos", text: "No photo here yet.")
+    |> assert_has(main(), text: "No photo here yet.")
     # The form is closed until the member opens it.
     |> click("summary", "Add photos")
     # A refusal shows in the form, and the form stays open.
     |> click_button("Add the photos")
-    |> assert_has("#add-photos p[role=alert]", text: "Choose a photo to add")
+    |> assert_has(adding() |> alert(), text: "Choose a photo to add")
     |> upload("Choose photos", file)
-    |> assert_has("#add-photos-files li", text: @file_name)
+    |> assert_has(adding() |> item(~r/#{Regex.escape(@file_name)}/))
     |> fill_in("Caption", with: "In the garden")
     |> click_button("Add the photos")
-    |> assert_has("#photos figcaption", text: "In the garden")
+    |> assert_has(main() |> image("In the garden"))
     |> assert_connected()
     |> assert_drawn("#photos img[alt='In the garden']")
 
     session
     |> click_button("Make it the profile picture")
-    |> assert_has("#photos figcaption > strong", text: "Profile picture")
+    |> assert_has(main() |> figure(~r/Profile picture/))
     |> assert_connected()
     |> assert_drawn("#profile-photo img")
     # The page of the resident shows the picture too. Its title is the name
     # alone: the title of the page of the photos has the name in it.
-    |> click_link("nav[aria-label=Breadcrumb] a", "Biscuit")
-    |> assert_has("h1", text: "Biscuit", exact: true)
-    |> assert_has("h2", text: "About")
+    |> click(main() |> navigation("Breadcrumb") |> link("Biscuit"))
+    |> assert_has(main() |> heading(level: 1), text: "Biscuit", exact: true)
+    |> assert_has(main() |> region("About"))
     |> assert_drawn("#profile-photo img[alt='In the garden']")
   end
 
@@ -89,7 +90,7 @@ defmodule RescordWeb.Features.PhotosTest do
     |> assert_connected()
     |> click("summary", "Add photos")
     |> upload("Choose photos", file)
-    |> assert_has("#add-photos-files li", text: @file_name)
+    |> assert_has(adding() |> item(~r/#{Regex.escape(@file_name)}/))
     # The page is as wide as the screen: nothing in it pushes it wider.
     |> evaluate(
       "document.documentElement.scrollWidth - document.documentElement.clientWidth",
@@ -109,6 +110,8 @@ defmodule RescordWeb.Features.PhotosTest do
 
   # The browser has the image of `selector`, and can draw it: an image that
   # did not arrive, or that the browser cannot read, has no width.
+  defp adding, do: main() |> details("Add photos")
+
   defp assert_drawn(session, selector) do
     session
     |> assert_has(selector)
