@@ -16,6 +16,7 @@ defmodule RescordWeb.UsageWords do
     photos: "Photos",
     tasks: "Tasks",
     routines: "Routines",
+    roster: "The roster",
     comments: "Comments",
     notifications: "Notifications",
     calendar: "The calendar",

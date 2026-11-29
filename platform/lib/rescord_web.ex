@@ -36,6 +36,7 @@ defmodule RescordWeb do
       Rescord.Journal,
       Rescord.Photos,
       Rescord.Tasks,
+      Rescord.Rosters,
       Rescord.Inventory,
       Rescord.Transfers,
       Rescord.Ruby,

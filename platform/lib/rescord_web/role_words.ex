@@ -15,6 +15,7 @@ defmodule RescordWeb.RoleWords do
     {"Housing", [:placements, :locations]},
     {"Journal", [:journal, :correct_journal]},
     {"Tasks", [:tasks, :routines]},
+    {"Roster", [:rosters, :shifts]},
     {"Calendar", [:calendar]},
     {"Inventory", [:stock, :inventory]},
     {"Expenses", [:expenses, :manage_expenses]},
@@ -38,6 +39,9 @@ defmodule RescordWeb.RoleWords do
     correct_journal: "Correct each journal entry, and remove a condition",
     tasks: "Plan, take, complete and skip tasks",
     routines: "Start, change, pause and end routines",
+    rosters:
+      "Keep the roster: add, change and remove shifts, and put a member on a shift or take one off",
+    shifts: "Sign up for shifts, and say when they can't come",
     calendar: "Subscribe to a calendar feed, which copies tasks and dates to a calendar app",
     stock: "Record deliveries, uses, moves, discards and counts of stock",
     inventory: "Keep the items, the suppliers and the reorder levels",

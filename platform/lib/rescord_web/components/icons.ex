@@ -151,6 +151,8 @@ defmodule RescordWeb.Icons do
       ~S|<path d="M5 18H3V6a1 1 0 0 1 1-1h10v13M9 18h6M19 18h2v-4l-3-4h-4"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>|,
     "user-circle" =>
       ~S|<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.4a6.5 6.5 0 0 1 10.8 0"/>|,
+    "user-clock" =>
+      ~S|<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 9.5-5.8"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.5v2l1.5 1"/>|,
     "user-minus" =>
       ~S|<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0M16 11h6"/>|,
     "user-plus" =>
@@ -218,6 +220,7 @@ defmodule RescordWeb.Icons do
   def section(:tasks), do: "clipboard-check"
   def section(:routines), do: "repeat"
   def section(:plans), do: "calendar"
+  def section(:roster), do: "user-clock"
   def section(:calendar), do: "rss"
   def section(:residents), do: "paw"
   def section(:conditions), do: "pulse"

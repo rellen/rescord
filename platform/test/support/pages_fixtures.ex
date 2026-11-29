@@ -30,6 +30,7 @@ defmodule RescordWeb.PagesFixtures do
     Locations,
     Privacy,
     Residents,
+    Rosters,
     Tasks
   }
 
@@ -182,6 +183,22 @@ defmodule RescordWeb.PagesFixtures do
     {:ok, _runs} =
       Tasks.apply_plan(plan.id, [resident.id], Accounts.today(organisation), [], options)
 
+    # A shift of the roster that runs each day, with a long name and a
+    # location (ADR 0139).
+    _shift =
+      Rosters.start_shift!(
+        %{
+          name: "Morning feed and clean of the long hutches",
+          location: "The kennels behind the feed shed",
+          pattern: :daily,
+          starts_on: Accounts.today(organisation),
+          start_time: ~T[07:00:00],
+          end_time: ~T[09:30:00],
+          needed: 2
+        },
+        options
+      )
+
     # An expense that waits, with a photo and a PDF, and one to pay back.
     expense =
       Expenses.submit_expense!(
@@ -331,7 +348,7 @@ defmodule RescordWeb.PagesFixtures do
           home
         ] ++
           Enum.map(
-            ~w(tasks routines plans plans/#{plan.id}/edit residents residents/new residents/#{resident.id}
+            ~w(tasks routines plans plans/#{plan.id}/edit roster/shifts residents residents/new residents/#{resident.id}
               residents/#{resident.id}/edit residents/#{resident.id}/journal
               residents/conditions residents/#{resident.id}/journal?episode=#{episode.id}
               residents/#{resident.id}/photos residents/#{resident.id}/timeline residents/#{resident.id}/story

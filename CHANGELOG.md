@@ -310,6 +310,18 @@ release (ADR 0047).
     organisation is deleted, each transfer that its partner on this
     server accepted stays with the partner under that name. It changes
     no row.
+  - `20261130141200_add_shifts`, in each organisation: adds the table of
+    the shifts of the roster, and the table of their history (issue 47,
+    ADR 0139). Both are empty after the upgrade. It changes no row.
+  - `20261130141300_give_the_first_roles_the_roster`, in each
+    organisation: gives the new power "Keep the roster" to the role with
+    the key `administrator`, and the new power "Sign up for shifts" to the
+    roles with the keys `administrator` and `member`, which are the roles
+    Administrator and Member that each organisation starts with. No other
+    row changes: a role that an administrator defined gets neither power
+    by itself, so an administrator ticks the two powers for each such
+    role that needs them. "Sign up for shifts" does nothing in this
+    version.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -658,6 +670,14 @@ release (ADR 0047).
   whose marker is in the store and whose row a restored dump holds, with
   its files. `docs/self-hosting.md` has "Delete an organisation", and its
   sample refuge is deleted with the command.
+- The roster has shifts (issue 47, ADR 0139): a time at which volunteers
+  come, such as the morning feed, on the days of a pattern as a routine
+  has, with a start and an end time, a location in words, and the number
+  of people it needs. A shift whose end time is before its start time
+  ends on the next day. A member whose role has the new power "Keep the
+  roster" adds, changes and removes the shifts at `roster/shifts`, which
+  each member reads, and the page of the tasks and the first page link
+  to it.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

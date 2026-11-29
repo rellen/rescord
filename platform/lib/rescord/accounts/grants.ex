@@ -77,11 +77,14 @@ defmodule Rescord.Accounts.Grants do
     :manage_expenses,
     :comments,
     :moderate_comments,
-    :privacy
+    :privacy,
+    :rosters,
+    :shifts
   ]
 
-  # The powers of a member of ADR 0021, the calendar feed of ADR 0074, and
-  # the power to record an expense (ADR 0082), and to comment (issue 29).
+  # The powers of a member of ADR 0021, the calendar feed of ADR 0074, the
+  # power to record an expense (ADR 0082), to comment (issue 29), and to
+  # sign up for shifts (ADR 0139).
   @member_powers [
     :residents,
     :placements,
@@ -90,7 +93,8 @@ defmodule Rescord.Accounts.Grants do
     :stock,
     :calendar,
     :expenses,
-    :comments
+    :comments,
+    :shifts
   ]
 
   # Each person keeps their own view of a list (ADR 0137): no power

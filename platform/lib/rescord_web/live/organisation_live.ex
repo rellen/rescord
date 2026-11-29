@@ -123,6 +123,7 @@ defmodule RescordWeb.OrganisationLive do
       [
         {~p"/o/#{org}/tasks", :tasks, "See the tasks of today"},
         {~p"/o/#{org}/routines", :routines, "See the routines"},
+        {~p"/o/#{org}/roster/shifts", :roster, "See the shifts of the roster"},
         {~p"/o/#{org}/calendar", :calendar, "See the calendar feeds"},
         {~p"/o/#{org}/residents", :residents, "See the residents"},
         {~p"/o/#{org}/groups", :groups, "See the groups"},

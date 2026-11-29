@@ -23,6 +23,7 @@ defmodule Rescord.Usage.Features do
     :photos,
     :tasks,
     :routines,
+    :roster,
     :comments,
     :notifications,
     :calendar,
@@ -60,6 +61,7 @@ defmodule Rescord.Usage.Features do
     reports: :reports,
     residents: :residents,
     ruby: :assistant,
+    rosters: :roster,
     # The virus scan of the PDFs is a setting of the server (issue 37).
     scan: :server,
     tasks: :tasks,

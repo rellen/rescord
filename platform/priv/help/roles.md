@@ -4,7 +4,7 @@ powers: roles
 
 A role says what a member may do. Each member has one role. Each role reads the residents, the journal, the tasks, the housing and the inventory; its powers say what else it may do. A role with no power reads, and changes nothing.
 
-Each organisation starts with two roles, named "Administrator" and "Member" at first. The administrator role has each power, and it always keeps the power to define the roles and the power to change the members. The member role starts with the powers to record residents, place them in locations, write journal entries, work on tasks, record stock, subscribe to a calendar feed, record expenses and write comments.
+Each organisation starts with two roles, named "Administrator" and "Member" at first. The administrator role has each power, and it always keeps the power to define the roles and the power to change the members. The member role starts with the powers to record residents, place them in locations, write journal entries, work on tasks, record stock, subscribe to a calendar feed, record expenses, write comments and sign up for shifts.
 
 Open "Menu", choose "Members", then "The roles", or choose "See the roles" on the home page of the organisation. Each member opens the page and reads each role and its powers. A member whose role lacks the power "Define the roles, and what each one may do" reads the page and changes nothing.
 
@@ -30,6 +30,8 @@ The powers, each with its area:
 - Journal: Correct each journal entry, and remove a condition
 - Tasks: Plan, take, complete and skip tasks
 - Tasks: Start, change, pause and end routines
+- Roster: Keep the roster: add, change and remove shifts, and put a member on a shift or take one off
+- Roster: Sign up for shifts, and say when they can't come
 - Calendar: Subscribe to a calendar feed, which copies tasks and dates to a calendar app
 - Inventory: Record deliveries, uses, moves, discards and counts of stock
 - Inventory: Keep the items, the suppliers and the reorder levels

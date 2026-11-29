@@ -31,6 +31,9 @@ defmodule Rescord.Tasks do
       Rescord.Locations,
       Rescord.Journal
     ]
+
+    # The days of a pattern, for the shifts of the roster (issue 47).
+    exports [Rescord.Tasks.Pattern, Rescord.Tasks.RoutinePattern]
   end
 
   paper_trail do
