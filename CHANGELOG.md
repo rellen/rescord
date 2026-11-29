@@ -499,6 +499,15 @@ release (ADR 0047).
 
 ### Added
 
+- The residents list has a box on each row and a bar of the chosen
+  residents, for a member who can put a resident in a group or move it
+  (issue 49, ADR 0137). "Put in a group" puts each chosen resident in an
+  open group, and leaves one that is in it already: "Put 2 residents in
+  Litter 4. 1 was in it already." "Move" moves each chosen resident to a
+  location, now or at a time that a person gives; a resident that lived
+  with its group gets a place of its own, and the group stays where it
+  is. Each is one piece of work: when one resident is refused, none
+  changes, and the message names it.
 - The morning list (issue 46, ADR 0143): a person can turn it on in "The
   morning list" on the page of notifications, with the hour, in the time
   zone of the organisation, and the devices and ntfy where it also goes.

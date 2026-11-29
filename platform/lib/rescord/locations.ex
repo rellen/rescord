@@ -75,6 +75,10 @@ defmodule Rescord.Locations do
       define :place, action: :place
       define :move_placement, action: :move
       define :finish_placement, action: :finish
+
+      define :place_residents,
+        action: :place_residents,
+        args: [:resident_ids, :location_id, :at]
     end
   end
 

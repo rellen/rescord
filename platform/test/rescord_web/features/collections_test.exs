@@ -83,7 +83,8 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> press("#{@list} input:checked", "ArrowDown")
     |> assert_has(~s|#{@button}[aria-label="Sex: Female"][aria-expanded="true"]|)
     |> rows(1)
-    |> assert_has(residents() |> row(~r/^Clover\b/))
+    # The name of a row starts with its box, "Choose Clover" (ADR 0137).
+    |> assert_has(residents() |> row(~r/^Choose Clover\b/))
     |> evaluate(@focus, fn focus -> assert focus == "female" end)
 
     # The status region says the new result.

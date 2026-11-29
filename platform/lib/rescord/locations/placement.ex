@@ -44,6 +44,14 @@ defmodule Rescord.Locations.Placement do
     end
 
     destroy :finish
+
+    action :place_residents, :integer do
+      description "Moves each chosen resident to one location, all or none; one with no placement gets one"
+      argument :resident_ids, {:array, :uuid}, allow_nil?: false, constraints: [max_length: 200]
+      argument :location_id, :uuid, allow_nil?: false
+      argument :at, :utc_datetime_usec
+      run Rescord.Locations.Actions.PlaceResidents
+    end
   end
 
   policies do

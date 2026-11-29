@@ -374,6 +374,37 @@ defmodule RescordWeb.Features.PhoneTest do
         assert bar["last"] >= 0, "the bar covers the last row by #{-bar["last"]}px"
       end
     )
+    # The bar of the residents opens the form of a move above itself.
+    |> visit("#{home}/residents")
+    |> assert_connected()
+    |> click("input[aria-label='Choose Clover']")
+    |> assert_has(main() |> region("Chosen residents"), text: "1 resident chosen")
+    |> click("#chosen-move > summary")
+    |> evaluate(
+      """
+      (() => {
+        const root = document.documentElement;
+        const bar = document.querySelector("[data-chosen-bar]").getBoundingClientRect();
+        const form = document.querySelector("#move-chosen").getBoundingClientRect();
+        return {
+          wider: root.scrollWidth - root.clientWidth,
+          // A person reaches the whole form: it is in the page, and the
+          // bar keeps the height of its token.
+          inside: form.left >= 0 && form.right <= root.clientWidth && form.top + window.scrollY >= 0,
+          // --chosen-bar on a phone: two rows of 44px, the gap, the padding
+          // and the border.
+          high: bar.height - (2 * 44 + 24 + 2),
+          above: bar.top - form.bottom
+        };
+      })()
+      """,
+      fn move ->
+        assert move["wider"] == 0, "the page scrolls sideways by #{move["wider"]}px"
+        assert move["inside"], "the form of the move is outside the page"
+        assert move["high"] <= 1, "the bar is #{move["high"]}px higher than its token"
+        assert move["above"] >= 0, "the form of the move covers the bar"
+      end
+    )
   end
 
   @tag browser_context_opts: [viewport: %{width: 1280, height: 800}]

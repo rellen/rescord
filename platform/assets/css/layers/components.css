@@ -173,6 +173,7 @@ svg[data-spin] {
    its form opens above the bar, as wide as the bar. */
 [data-chosen-bar] details,
 [data-chosen-bar] details[open] {
+  margin: 0;
   padding: 0;
   border: none;
 }

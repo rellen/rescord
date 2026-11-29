@@ -16,6 +16,13 @@ defmodule Rescord.Residents.GroupMember do
     end
 
     destroy :leave
+
+    action :put_in_group, :map do
+      description "Puts each chosen resident in one group, all or none; a resident in it already stays as it is"
+      argument :group_id, :uuid, allow_nil?: false
+      argument :resident_ids, {:array, :uuid}, allow_nil?: false, constraints: [max_length: 200]
+      run Rescord.Residents.Actions.PutInGroup
+    end
   end
 
   relationships do

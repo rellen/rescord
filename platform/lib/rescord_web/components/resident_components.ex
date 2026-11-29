@@ -2,7 +2,8 @@ defmodule RescordWeb.ResidentComponents do
   @moduledoc """
   The parts of the page of a resident (ADR 0037): its facts, its stay,
   its journal, its family and groups, its identifiers, its history, and
-  its removal.
+  its removal. And the bar of the chosen residents of the list
+  (ADR 0137).
   """
 
   use RescordWeb, :html
@@ -733,4 +734,75 @@ defmodule RescordWeb.ResidentComponents do
     </fieldset>
     """
   end
+
+  @doc """
+  The bar of the chosen residents of the list (issue 49, ADR 0137): put
+  them in a group, and move them. Each action is a part that opens, whose
+  form shows above the bar.
+  """
+  attr :count, :integer, required: true, doc: "how many residents are chosen"
+  attr :groups, :list, required: true, doc: "the open groups, as `{name, id}`"
+  attr :locations, :list, required: true, doc: "the locations as a tree, as `{name, id}`"
+  attr :can_group?, :boolean, required: true
+  attr :can_move?, :boolean, required: true
+
+  def chosen_residents(assigns) do
+    assigns = assign(assigns, :them, them(assigns.count))
+
+    ~H"""
+    <.chosen_bar
+      id="chosen-residents"
+      label="Chosen residents"
+      count={@count}
+      one="resident"
+      many="residents"
+    >
+      <details :if={@can_group?} id="chosen-group" name="chosen-action">
+        <summary>Put in a group</summary>
+        <form id="put-in-group" phx-submit="put_in_group">
+          <.input
+            id="put-in-group-group"
+            name="group_id"
+            type="select"
+            label="Group"
+            prompt="Choose a group"
+            options={@groups}
+            value=""
+            hint="A resident that is in the group already stays as it is."
+            required
+          />
+          <footer><.button type="submit">Put {@them} in the group</.button></footer>
+        </form>
+      </details>
+      <details :if={@can_move?} id="chosen-move" name="chosen-action">
+        <summary>Move</summary>
+        <form id="move-chosen" phx-submit="move_chosen">
+          <.input
+            id="move-chosen-location"
+            name="location_id"
+            type="select"
+            label="To"
+            prompt="Choose a location"
+            options={@locations}
+            value=""
+            hint="A resident that lives with its group gets a place of its own. The group stays where it is."
+            required
+          />
+          <.input
+            id="move-chosen-at"
+            name="at"
+            type="datetime-local"
+            label="When"
+            value=""
+            hint="Leave it empty for now."
+          />
+          <footer><.button type="submit">Move {@them}</.button></footer>
+        </form>
+      </details>
+    </.chosen_bar>
+    """
+  end
+
+  defp them(1), do: "the resident"
+  defp them(count), do: "the #{RescordWeb.Locale.count(count, "resident", "residents")}"
 end

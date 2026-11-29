@@ -15,23 +15,87 @@ defmodule RescordWeb.ResidentsLive do
   The profile picture of each resident shows beside its name (ADR 0055).
   Cinder reads the residents, and the pictures are in another domain, so
   the page reads the pictures of the organisation once, when it opens.
+
+  A person who can put a resident in a group or move it chooses residents
+  with the box of each row, and acts on them in the bar of the chosen
+  residents (issue 49, ADR 0137): put them in a group, and move them to a
+  location. `RescordWeb.Choice` holds the choice.
   """
 
   use RescordWeb, :live_view
   use Cinder.UrlSync
 
-  alias Rescord.{Lists, Photos, Residents}
-  alias RescordWeb.{PhotoComponents, ResidentWords}
+  alias Rescord.{Accounts, Lists, Locations, Photos, Residents}
+  alias RescordWeb.{Choice, PhotoComponents, ResidentComponents, ResidentWords}
 
   @impl true
   def mount(_params, _session, socket) do
+    role = socket.assigns.role
+    can_group? = Residents.role_can?(role, :group_member, :put_in_group)
+    can_move? = Locations.role_can?(role, :placement, :place_residents)
+
     {:ok,
-     assign(socket,
+     socket
+     |> Choice.start()
+     |> assign(
        page_title: "Residents",
        portraits: portraits(socket),
        species: species(socket),
-       can_register?: Residents.role_can?(socket.assigns.role, :resident, :register)
+       can_register?: Residents.role_can?(role, :resident, :register),
+       can_group?: can_group?,
+       can_move?: can_move?,
+       problems: [],
+       groups: if(can_group?, do: groups(socket), else: []),
+       locations: if(can_move?, do: locations(socket), else: [])
      )}
+  end
+
+  # A new address is a new filter, search, sort or page: the choice holds
+  # only the rows on the screen (ADR 0137). The query of the list is made
+  # here, once for each address: Cinder clears its choice when the query
+  # changes, and the query holds the instant of the read.
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply,
+     socket
+     |> Choice.changed("residents", socket.assigns[:params], params)
+     |> assign(params: params)
+     |> assign_query()}
+  end
+
+  defp assign_query(socket) do
+    assign(socket,
+      residents_query:
+        Residents.query_to_residents(%{},
+          load: Residents.summary(),
+          query: [sort: [name: :asc]],
+          actor: socket.assigns.current_user,
+          tenant: socket.assigns.organisation
+        )
+    )
+  end
+
+  defp options(socket),
+    do: [actor: socket.assigns.current_user, tenant: socket.assigns.organisation]
+
+  # The open groups of the organisation, by name.
+  defp groups(socket) do
+    case Residents.groups_with_facts(options(socket)) do
+      {:ok, groups} -> groups |> Enum.map(&{Residents.group_name(&1), &1.id}) |> Enum.sort()
+      {:error, _error} -> []
+    end
+  end
+
+  # The locations, as a tree, as the tasks page draws it.
+  defp locations(socket) do
+    case Locations.tree(options(socket)) do
+      {:ok, tree} ->
+        for {node, depth} <- Locations.flat(tree),
+            do: {String.duplicate("– ", depth) <> node.location.name, node.location.id}
+
+      {:error, _error} ->
+        []
+    end
   end
 
   # Each species of the organisation, as the choices of the filter. A
@@ -69,9 +133,101 @@ defmodule RescordWeb.ResidentsLive do
   defp search(query, _columns, text), do: Residents.with_text(query, text)
 
   @impl true
+  def handle_event("put_in_group", %{"group_id" => group_id}, socket) when is_binary(group_id) do
+    group = Enum.find(socket.assigns.groups, fn {_name, id} -> id == group_id end)
+
+    act(socket, fn query, opts ->
+      with {:ok, ids} <- Residents.choosable(query, opts),
+           {:ok, result} <- Residents.put_in_group(group_id, ids, opts) do
+        {:ok, put_words(result, group)}
+      end
+    end)
+  end
+
+  def handle_event("move_chosen", %{"location_id" => location_id} = fields, socket)
+      when is_binary(location_id) do
+    location = Enum.find(socket.assigns.locations, fn {_name, id} -> id == location_id end)
+
+    case Accounts.instant(socket.assigns.organisation, fields["at"]) do
+      {:ok, at} ->
+        act(socket, fn query, opts ->
+          with {:ok, ids} <- Residents.choosable(query, opts),
+               {:ok, count} <- Locations.place_residents(ids, location_id, at, opts) do
+            {:ok, move_words(count, location)}
+          end
+        end)
+
+      {:error, error} ->
+        {:noreply, assign(socket, problems: Accounts.error_messages(error))}
+    end
+  end
+
+  def handle_event("clear_choice", _params, socket) do
+    {:noreply,
+     socket
+     |> Choice.clear("residents")
+     |> push_event("focus", %{to: "main h1"})}
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
+  # An action on the chosen residents: the status says what changed, the
+  # choice is cleared, and the focus goes to the heading of the list,
+  # because the bar is gone. A refusal names the resident, changes none,
+  # and keeps the choice.
+  defp act(socket, action) do
+    case Choice.run(socket, action, socket.assigns.residents_query) do
+      {:ok, words} when is_binary(words) ->
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> Choice.clear("residents")
+         |> assign_query()
+         |> put_flash(:info, words)
+         |> push_event("focus", %{to: "main h1"})}
+
+      {:error, error} ->
+        {:noreply,
+         socket
+         |> assign(problems: Accounts.error_messages(error))
+         |> push_event("focus", %{to: "main h1"})}
+
+      _other ->
+        {:noreply, socket}
+    end
+  end
+
+  defp put_words(%{put: 0, already: already}, {name, _id}),
+    do: "#{the(already)} in #{name} already."
+
+  defp put_words(%{put: put, already: 0}, {name, _id}),
+    do: "Put #{RescordWeb.Locale.count(put, "resident", "residents")} in #{name}."
+
+  defp put_words(%{put: put, already: already}, {name, _id}),
+    do:
+      "Put #{RescordWeb.Locale.count(put, "resident", "residents")} in #{name}. " <>
+        "#{RescordWeb.Locale.count(already, "was", "were")} in it already."
+
+  defp put_words(%{put: put}, nil),
+    do: "Put #{RescordWeb.Locale.count(put, "resident", "residents")} in the group."
+
+  defp the(1), do: "The resident was"
+  defp the(count), do: "The #{RescordWeb.Locale.count(count, "resident", "residents")} were"
+
+  defp move_words(count, location) do
+    name = if location, do: elem(location, 0) |> String.trim_leading("– "), else: "the location"
+    "Moved #{RescordWeb.Locale.count(count, "resident", "residents")} to #{name}."
+  end
+
+  # The choice of the rows, as Cinder tells it, and each read of the list:
+  # a chosen resident that left the list leaves the choice (ADR 0137).
   @impl true
+  def handle_info({:chosen, %{component_id: "residents"} = payload}, socket),
+    do: {:noreply, Choice.heard(socket, payload)}
+
+  def handle_info({:collection_read, %{id: "residents", query: query}}, socket),
+    do: {:noreply, Choice.read(socket, "residents", query, &Residents.choosable/2)}
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl true
@@ -113,64 +269,72 @@ defmodule RescordWeb.ResidentsLive do
         </:actions>
       </.header>
 
-      <Cinder.collection
-        id="residents"
-        query={
-          Residents.query_to_residents(%{},
-            load: Residents.summary(),
-            query: [sort: [name: :asc]],
-            actor: @current_user,
-            tenant: @organisation
-          )
-        }
-        actor={@current_user}
-        tenant={@organisation}
-        url_state={@url_state}
-        page_size={[default: 25, options: [25, 50, 100]]}
-        search={[placeholder: "Name or markings", fn: &search/3]}
-      >
-        <:filter
-          field="species_id"
-          type="select"
-          label="Species"
-          prompt="Any species"
-          options={@species}
+      <.problems list={@problems} />
+
+      <section id="residents-list" aria-label="The residents">
+        <Cinder.collection
+          id="residents"
+          query={@residents_query}
+          actor={@current_user}
+          tenant={@organisation}
+          url_state={@url_state}
+          page_size={[default: 25, options: [25, 50, 100]]}
+          search={[placeholder: "Name or markings", fn: &search/3]}
+          selectable={@can_group? or @can_move?}
+          on_selection_change={:chosen}
+          on_query_change={:collection_read}
+          click={fn _resident -> nil end}
+        >
+          <:filter
+            field="species_id"
+            type="select"
+            label="Species"
+            prompt="Any species"
+            options={@species}
+          />
+          <:empty :let={found}>
+            <p :if={found.filtered?}>No resident matches the search and the filters.</p>
+            <p :if={not found.filtered?}>The register has no resident yet.</p>
+          </:empty>
+          <:col :let={resident} field="name" label="Name" sort search>
+            <.link navigate={~p"/o/#{@organisation.short_name}/residents/#{resident.id}"}>
+              <PhotoComponents.portrait url={@portraits[resident.id]} name={resident.name} />
+              {resident.name || "A resident with no name"}
+            </.link>
+          </:col>
+          <:col :let={resident} field="species_label" label="Species" sort>
+            {resident.species_label}
+          </:col>
+          <:col
+            :let={resident}
+            field="sex"
+            label="Sex"
+            filter={[type: :select, prompt: "Any sex", options: ResidentWords.options(:sex)]}
+          >
+            {ResidentWords.sex(resident.sex)}
+          </:col>
+          <:col
+            :let={resident}
+            field="status"
+            label="Status"
+            filter={[type: :select, prompt: "Any status", options: ResidentWords.options(:status)]}
+          >
+            <.state kind={ResidentWords.status_kind(resident.status)}>
+              {ResidentWords.status(resident.status)}
+            </.state>
+          </:col>
+          <:col :let={resident} field="arrived_on" label="Arrived" sort>
+            <span data-label="Arrived">{ResidentWords.date(resident.arrived_on) || "Not yet"}</span>
+          </:col>
+        </Cinder.collection>
+        <ResidentComponents.chosen_residents
+          count={Choice.count(@chosen)}
+          groups={@groups}
+          locations={@locations}
+          can_group?={@can_group?}
+          can_move?={@can_move?}
         />
-        <:empty :let={found}>
-          <p :if={found.filtered?}>No resident matches the search and the filters.</p>
-          <p :if={not found.filtered?}>The register has no resident yet.</p>
-        </:empty>
-        <:col :let={resident} field="name" label="Name" sort search>
-          <.link navigate={~p"/o/#{@organisation.short_name}/residents/#{resident.id}"}>
-            <PhotoComponents.portrait url={@portraits[resident.id]} name={resident.name} />
-            {resident.name || "A resident with no name"}
-          </.link>
-        </:col>
-        <:col :let={resident} field="species_label" label="Species" sort>
-          {resident.species_label}
-        </:col>
-        <:col
-          :let={resident}
-          field="sex"
-          label="Sex"
-          filter={[type: :select, prompt: "Any sex", options: ResidentWords.options(:sex)]}
-        >
-          {ResidentWords.sex(resident.sex)}
-        </:col>
-        <:col
-          :let={resident}
-          field="status"
-          label="Status"
-          filter={[type: :select, prompt: "Any status", options: ResidentWords.options(:status)]}
-        >
-          <.state kind={ResidentWords.status_kind(resident.status)}>
-            {ResidentWords.status(resident.status)}
-          </.state>
-        </:col>
-        <:col :let={resident} field="arrived_on" label="Arrived" sort>
-          <span data-label="Arrived">{ResidentWords.date(resident.arrived_on) || "Not yet"}</span>
-        </:col>
-      </Cinder.collection>
+      </section>
     </Layouts.app>
     """
   end

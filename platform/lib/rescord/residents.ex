@@ -37,7 +37,11 @@ defmodule Rescord.Residents do
     check aliases: true
     deps [Rescord, Rescord.Accounts, Rescord.Lists]
     # The domains that listen name the signals (ADR 0067).
-    exports [Rescord.Residents.Signals]
+    exports [
+      Rescord.Residents.Signals,
+      # A refusal of one of several chosen residents (ADR 0137).
+      Rescord.Residents.Errors.ResidentRefused
+    ]
   end
 
   paper_trail do
@@ -128,6 +132,7 @@ defmodule Rescord.Residents do
     resource Rescord.Residents.GroupMember do
       define :join_group, action: :join
       define :leave_group, action: :leave
+      define :put_in_group, action: :put_in_group, args: [:group_id, :resident_ids]
     end
   end
 
@@ -147,6 +152,24 @@ defmodule Rescord.Residents do
     resident_temperaments: [temperament: [:label]],
     identifiers: [kind: [:label]]
   ]
+
+  @doc """
+  The ids of the residents of `query` (ADR 0137): a page that holds a choice
+  of residents asks this after the list reads again, with the query of the
+  list narrowed to the chosen ids, so a resident that left the list leaves
+  the choice.
+  """
+  @spec choosable(Ash.Query.t(), keyword) :: {:ok, [String.t()]} | {:error, term}
+  def choosable(query, opts \\ []) do
+    query
+    |> Ash.Query.unset([:load])
+    |> Ash.Query.select([:id])
+    |> Ash.read(Keyword.take(opts, [:actor, :tenant]))
+    |> case do
+      {:ok, residents} -> {:ok, Enum.map(residents, & &1.id)}
+      {:error, error} -> {:error, error}
+    end
+  end
 
   @doc "What a list of residents loads for each one: the name, the species and the status."
   def summary, do: [:name, :species_label, :status, :arrived_on]

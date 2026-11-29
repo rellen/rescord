@@ -31,7 +31,8 @@ defmodule RescordWeb.Features.ResidentsTest do
 
   defp about(term), do: main() |> region("About") |> definition(term)
   defp stay(term), do: main() |> region("Stay") |> definition(term)
-  defp row_of(name), do: main() |> table(nil) |> row(~r/^#{name}\b/)
+  # The name of a row starts with its box, "Choose Biscuit" (ADR 0137).
+  defp row_of(name), do: main() |> table(nil) |> row(~r/^Choose #{name}\b/)
 
   test "a member records a guinea pig, marks it as away, and finds it in the list",
        %{conn: session, organisation: organisation, address: address} do

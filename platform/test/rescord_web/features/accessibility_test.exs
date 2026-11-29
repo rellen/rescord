@@ -189,7 +189,16 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_has(main() |> region("Chosen tasks"), text: "1 task chosen")
       |> problems("a row chosen")
 
-    found = errors ++ menu ++ filter ++ notice ++ shortcuts ++ chosen
+    # A resident chosen, with the forms of the bar open.
+    resident =
+      session
+      |> visit("#{home}/residents")
+      |> assert_connected()
+      |> click("input[aria-label='Choose Clover']")
+      |> assert_has(main() |> region("Chosen residents"), text: "1 resident chosen")
+      |> problems("a resident chosen")
+
+    found = errors ++ menu ++ filter ++ notice ++ shortcuts ++ chosen ++ resident
     assert found == [], Enum.join(found, "\n\n")
   end
 

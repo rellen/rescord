@@ -216,8 +216,17 @@ function nameChoice(box: Element): void {
   }
 
   const row = box.closest("[data-item-id]");
-  const title = words(row?.querySelector("a") ?? null) || words(row?.querySelector("td:nth-child(2)") ?? null);
+  const title = spoken(row?.querySelector("a") ?? null) || spoken(row?.querySelector("td:nth-child(2)") ?? null);
   box.setAttribute("aria-label", title ? `Choose ${title}` : "Choose this row");
+}
+
+// The words of an element that a screen reader says: not those of a part
+// that is hidden from it, such as the initial of a portrait.
+function spoken(element: Element | null): string {
+  if (!element) return "";
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+  return words(copy);
 }
 
 function markCollection(collection: Element): void {

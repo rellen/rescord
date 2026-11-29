@@ -20,7 +20,8 @@ defmodule Rescord.Locations.Grants do
   @impl true
   def powers do
     %{
-      placements: for(action <- [:place, :move, :finish], do: {Placement, action, :all}),
+      placements:
+        for(action <- [:place, :move, :finish, :place_residents], do: {Placement, action, :all}),
       locations:
         for(action <- [:add, :revise, :close], do: {Location, action, :all}) ++
           for(action <- [:put_inside, :take_out], do: {LocationParent, action, :all})

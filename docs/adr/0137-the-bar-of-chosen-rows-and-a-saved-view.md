@@ -4,7 +4,7 @@ Status: accepted. Issue 49 is the design; the maintainer kept each of its
 judgement calls, and confirmed call 7, the view on the server
 (28 November 2026). It amends ADR 0127, whose two buttons move into the
 bar. This record holds what is built: the bar on the tasks of a day
-(parts 1 to 5 of the issue).
+(parts 1 to 5 of the issue), and on the residents (part 6).
 
 ## Context
 
@@ -82,6 +82,38 @@ The buttons of ADR 0127 are "Mark done" and "Take" in the bar: the bar
 says the count, and two short words fit side by side on a screen of
 320px. After a press the status says "Marked 3 tasks done.", the choice
 is cleared, and the focus goes to the heading of the list, as before.
+
+### The residents
+
+- The collection of the residents is `selectable` when the role can put
+  a resident in a group or move it. Its query is made in `handle_params`,
+  once for each address, and again after an action: it holds the instant
+  of the read.
+- Two actions, each a `<details name="chosen-action">` in the bar whose
+  form opens above it: **Put in a group**, a select of the open groups
+  and "Put the 3 residents in the group"; **Move**, a select of the
+  locations as a tree, **When** (empty for now, as on the page of a
+  location), with the hint of ADR 0108, and "Move the 3 residents".
+- `Rescord.Residents.put_in_group/3` (the action `:put_in_group` of
+  `GroupMember`) and `Rescord.Locations.place_residents/4` (the action
+  `:place_residents` of `Placement`) are generic actions with a grant of
+  their own, in the powers `residents` and `placements`, so the policy
+  sweep (ADR 0063) holds them. Each calls the single act for each
+  resident (`:join`, and `Locations.settle/3`, which moves a placement or
+  makes one) in one `Ash.transact/3` with one correlation id (ADR 0101),
+  so the policies, the paper trail and the checks of one resident stay.
+  They take at most 200 ids (ADR 0115).
+- A resident that is in the group already is left out and counted:
+  "Put 2 residents in Litter 4. 1 was in it already."
+- All or nothing. A refusal of Ash for one resident stops the others,
+  and `Rescord.Residents.Errors.ResidentRefused` names it: "Biscuit: You
+  cannot do that. No resident changed". A refusal of the database itself
+  comes at the commit, as a temporal foreign key does for a move to a
+  time before a resident was in the register: it rolls back each move,
+  and names no resident.
+- The page reads the chosen ids again through the query of the list
+  (`Rescord.Residents.choosable/2`) before it acts, so a forged id does
+  nothing.
 
 ## Consequences
 

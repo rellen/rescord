@@ -58,7 +58,7 @@ defmodule Rescord.Residents.Grants do
                {Family, [:name, :rename]},
                {FamilyMember, [:add, :remove]},
                {Group, [:form, :revise, :close]},
-               {GroupMember, [:join, :leave]}
+               {GroupMember, [:join, :leave, :put_in_group]}
              ]
              |> Enum.flat_map(fn {resource, actions} ->
                Enum.map(actions, &{resource, &1, :all})
