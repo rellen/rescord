@@ -457,8 +457,8 @@ defmodule RescordWeb.RubyChatComponents do
 
     ~H"""
     <footer :if={@records != []}>
-      <h3>From the records</h3>
-      <ul data-links>
+      <h3 id={"#{@id}-title"}>From the records</h3>
+      <ul data-links aria-labelledby={"#{@id}-title"}>
         <li :for={record <- @shown}><.record record={record} /></li>
       </ul>
       <details :if={@more != []} id={"#{@id}-more"}>
@@ -476,7 +476,7 @@ defmodule RescordWeb.RubyChatComponents do
   defp record(assigns) do
     ~H"""
     <.link navigate={@record["path"]}>
-      <span :if={String.starts_with?(@record["ref"], "resident:")} data-portrait>
+      <span :if={String.starts_with?(@record["ref"], "resident:")} data-portrait aria-hidden="true">
         <span>{String.first(@record["label"])}</span>
       </span>
       <span>{@record["label"]} <small :if={@record["detail"]}>{@record["detail"]}</small></span>
@@ -528,11 +528,13 @@ defmodule RescordWeb.RubyChatComponents do
 
   def answer(assigns) do
     ~H"""
-    <article id="ruby-answer" data-from="ruby" aria-labelledby="ruby-answer-who">
+    <article id="ruby-answer" data-from="ruby" aria-labelledby="ruby-answer-who ruby-answer-doing">
       <header>
         <h2 id="ruby-answer-who"><.icon name="gem" /> Ruby</h2>
-        <small :if={@answer.blocks == []}><.icon name="arrow-path" spin /> is working</small>
-        <small :if={@answer.blocks != []}>is writing</small>
+        <small :if={@answer.blocks == []} id="ruby-answer-doing">
+          <.icon name="arrow-path" spin /> is working
+        </small>
+        <small :if={@answer.blocks != []} id="ruby-answer-doing">is writing</small>
       </header>
 
       <.steps
