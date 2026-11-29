@@ -190,9 +190,12 @@ the server" below), and `rescord-bootstrap-root`, which makes the first
 root user. It also installs `rescord-restore` (see "Restore"),
 `rescord-move-storage` (see "Move the files to another store"),
 `rescord-check-files` (see "Check the files"),
-`rescord-rotate-vault` (see "Change the secret of the keys") and
-`rescord-migrate` (see "The rehearsal of an upgrade"). Each runs
-with the environment of the service. Run them as root:
+`rescord-rotate-vault` (see "Change the secret of the keys"),
+`rescord-migrate` (see "The rehearsal of an upgrade"),
+`rescord-seed` (see "Try Rescord with a sample refuge"), and
+`rescord-delete-organisation` and `rescord-reapply-deletions` (see
+"Delete an organisation"). Each runs with the environment of the
+service. Run them as root:
 
 ```sh
 rescord-check you@example.org
@@ -295,10 +298,26 @@ never writes into a real refuge. Each other person of the sample has an
 address in `.invalid`, which no mail server takes, so the sample sends no
 email.
 
-Rescord cannot delete an organisation yet (issue 50), so the sample stays
-after you are done with it: give it a short name that says what it is,
-such as `demo`, and try it on a server for trying rather than on the
-server of a refuge.
+When you are done with it, delete the sample with
+`bin/delete-organisation`, as a root user of the server (see "Delete an
+organisation"). First a dry run, which changes nothing and ends with a
+code; then the same command with that code. The sample is made up, so it
+needs no export:
+
+```sh
+docker compose run --rm rescord bin/delete-organisation demo --as root@example.org   # Docker Compose
+docker compose run --rm rescord bin/delete-organisation demo --as root@example.org --no-export --delete 3f9a61c0
+sudo rescord-delete-organisation demo --as root@example.org                          # NixOS
+sudo rescord-delete-organisation demo --as root@example.org --no-export --delete 3f9a61c0
+rescord delete-organisation demo --as root@example.org                               # the tarball
+rescord delete-organisation demo --as root@example.org --no-export --delete 3f9a61c0
+```
+
+`3f9a61c0` stands for the code that your dry run prints. The account of
+the administrator of the sample goes with it, unless that person is a
+root user or a member of another organisation. Give the sample a short
+name that says what it is, such as `demo`, so that nobody takes it for a
+refuge.
 
 ## Check the server
 
@@ -472,7 +491,7 @@ take, stop the start with the name of the setting.
 | `RESCORD_METRICS_ADDRESS` | no | `127.0.0.1` | The address that the metrics listen on (see "The metrics"): this machine alone by default, `0.0.0.0` for a collector in the network of a Compose file, `::` or a private address for a collector on another machine. It is not the address of the pages. |
 | `POOL_SIZE` | no | `10` | The number of connections to the database. |
 | `RESCORD_BACKUP_KEEP_DAYS` | no | `14` | The number of days that a backup keeps a dump of the database (see "Back up"). |
-| `RESCORD_BACKUP_DIR` | no | none | The directory that `bin/backup` writes to, where the server can read it: the sanity check `backups` then says when the newest dump is old (see "The sanity checks"). Leave it out when the backups are on another machine. |
+| `RESCORD_BACKUP_DIR` | no | none | The directory that `bin/backup` writes to, where the server can read it: the sanity check `backups` then says when the newest dump is old (see "The sanity checks"), and `bin/delete-organisation` deletes the files of the organisation there when it can write it (see "Delete an organisation"). Leave it out when the backups are on another machine. |
 | `ECTO_IPV6` | no | `false` | `true` to reach the database over IPv6. |
 
 `GET /health` answers `ok` while Rescord and its database work, and the
@@ -692,8 +711,9 @@ and a copy of each new file of the store. A dump is kept for 14 days,
 versions of its provider.
 
 Keep the dumps for a short time. A person who asks a rescue to erase
-their data (ADR 0105) is still in each dump from before, until the dump
-goes: 14 days by default. Do not keep them for more than 90 days, and
+their data (ADR 0105), and an organisation that you delete (ADR 0138),
+are still in each dump from before, until the dump goes: 14 days by
+default. Do not keep them for more than 90 days, and
 keep the copies that you make elsewhere for the same days. The privacy
 notice of a rescue can then say how long its backups hold a person.
 
@@ -737,6 +757,7 @@ docker compose stop rescord
 docker compose exec db psql -U rescord -d postgres \
   -c 'DROP DATABASE rescord' -c 'CREATE DATABASE rescord'
 docker compose run --rm backup restore
+docker compose run --rm rescord bin/reapply-deletions
 docker compose run --rm rescord bin/reapply-erasures
 docker compose start rescord
 ```
@@ -764,12 +785,15 @@ sudo systemctl start rescord
 To restore an older dump, give its name after the directory, such as
 `rescord-20261120T020000Z.dump`.
 
-A dump that is older than an erasure on request still holds the person
-who was erased (ADR 0105). Each erasure writes a marker to the store,
-with ids and no email, and `rescord-restore` and `rescord restore` read
-the markers after the restore and erase each such person again, before
-Rescord starts. With Docker Compose, `bin/reapply-erasures` above does
-the same. It prints a count, and a second run changes nothing.
+A dump that is older than the deletion of an organisation still holds
+the organisation (ADR 0138), and one that is older than an erasure on
+request still holds the person who was erased (ADR 0105). Each deletion
+and each erasure writes a marker to the store, with ids and no name, and
+`rescord-restore` and `rescord restore` read the markers after the
+restore: they delete each such organisation again, with its files, and
+then erase each such person again, before Rescord starts. With Docker
+Compose, `bin/reapply-deletions` and `bin/reapply-erasures` above do the
+same. Each prints a count, and a second run changes nothing.
 
 ## Move the files to another store
 
@@ -918,6 +942,107 @@ It reads no file, so it does not find a file with the wrong bytes. With a
 bucket it sends one request for each 1000 files. Good times to run it:
 after a restore, after `bin/move-storage`, and when the store grows more
 than the records explain.
+
+## Delete an organisation
+
+A refuge closes, merges with another, moves to a server of its own, or
+tried Rescord and left. `bin/delete-organisation` deletes the
+organisation and all its data (ADR 0138): its schema with each record,
+its rows in the tables that the organisations share, its jobs, its files
+in the store, and the account of each person who was a member there
+alone and is no root user. A root user of the server runs it, and names
+themself with `--as`. There is no page for it, and it cannot be undone.
+
+First a dry run. It changes nothing, and prints counts and no name of a
+person or a resident: the rows of each table of the organisation, the
+members and the accounts that go, the rows of each shared table that go
+and that stay, the files and their size, the jobs, the partner refuges
+on this server with the transfers that stay with each, the partners on
+other servers, and what stays in the backups. It ends with a code:
+
+```sh
+docker compose run --rm rescord bin/delete-organisation wattle-creek --as root@example.org   # Docker Compose
+rescord-delete-organisation wattle-creek --as root@example.org                               # NixOS, as root
+rescord delete-organisation wattle-creek --as root@example.org                               # the tarball, with the `rescord` function of the install steps
+```
+
+```text
+The code of this dry run: 3f9a61c0
+```
+
+Then the deletion, with that code, and with `--export-to DIR` or
+`--no-export`. The code changes when a record of the organisation
+changes, so the command refuses when somebody wrote in between: run the
+dry run again. It also refuses while a job of the organisation runs.
+
+```sh
+rescord-delete-organisation wattle-creek --as root@example.org \
+  --export-to /var/tmp/wattle-creek --delete 3f9a61c0
+```
+
+`--export-to` names a directory that is empty or new. The command writes
+there, before it deletes anything, the export of the data as of today, as
+the page Export makes it (ADR 0054), and a copy of each file of the
+organisation under `files/`, each readable by its owner alone. An export
+that fails stops the command. Give the export to the refuge: the law may
+make it keep its money records for some years (ADR 0105), and the export
+holds them with their receipts. There is no dump of the database.
+With Docker Compose, the directory must be on a volume of the host, and
+the user of the image cannot write a directory of the host, so run that
+one command as root in the container:
+
+```sh
+docker compose run --rm --user root -v "$PWD/deleted:/export" rescord \
+  bin/delete-organisation wattle-creek --as root@example.org \
+  --export-to /export/wattle-creek --delete 3f9a61c0
+```
+
+The export is then in `deleted/wattle-creek`, and only root reads it.
+
+The deletion is one transaction in the database: the schema, the jobs,
+the partnerships, the transfers, the partners on other servers, the keys
+of the transfers between servers, the samples of the faults, the
+history and the row of the organisation. Then it writes the marker
+`<id>/deleted` to the store, with the id, the day and the id of the root
+user, and deletes each other file under the id of the organisation.
+When the command stops after the transaction, run it again with the id
+of the organisation, which the dry run printed, in place of its short
+name: it finishes the files.
+
+What the partners see:
+
+- Each partnership of the organisation goes, and its partners no longer
+  list it.
+- A transfer between it and a refuge of this server that the other
+  refuge accepted stays with that refuge, with its files, and names the
+  organisation "Wattle Creek (no longer on this server)". Each other
+  transfer goes.
+- A partner on another server keeps the transfer files that it
+  imported. Rescord cannot tell it.
+
+Nobody gets an email. The account of a person who is a member of another
+organisation, or a former member there, stays, and so does each root
+user.
+
+The backups:
+
+- Each dump from before holds the organisation until it is older than
+  `RESCORD_BACKUP_KEEP_DAYS`.
+- `files/<id>/` of a backup directory stays until somebody deletes it.
+  With `RESCORD_BACKUP_DIR` set and writable, the command deletes it
+  there: the NixOS module sets it for `rescord-delete-organisation`. From
+  the tarball, add
+  `--setenv=RESCORD_BACKUP_DIR=/var/lib/rescord-backup` to the `rescord`
+  function. Otherwise the command prints the path, and you delete it,
+  such as `backups/files/<id>` of Docker Compose.
+- A bucket of S3 keeps old versions as long as its provider does.
+- A restore puts the organisation back from an older dump, and
+  `bin/reapply-deletions` deletes it again (see "Restore").
+
+What Rescord cannot reach: the exports and the reports that people
+downloaded, the transfer files on other servers, the hosted calendars
+that copied a feed, the provider of the assistant, the mail provider,
+and the log, which holds ids only.
 
 ## Change the secret of the keys
 

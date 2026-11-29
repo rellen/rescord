@@ -2,7 +2,7 @@
 
 Status: accepted. Issue 50 is the design. The maintainer kept each of its
 ten judgement calls as written, and confirmed call 6, on 28 November
-2026. It replaces the line of ADR 0011 on the removal of an organisation,
+2026. Each part is built, in the six steps of the issue. It replaces the line of ADR 0011 on the removal of an organisation,
 and adds to ADR 0042, ADR 0050, ADR 0054 and ADR 0105.
 
 ## Context

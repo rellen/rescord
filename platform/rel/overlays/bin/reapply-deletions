@@ -1,0 +1,26 @@
+#!/bin/sh
+# Deletes again each organisation whose marker of a deletion is in the
+# store and whose row the database holds (ADR 0138): after the restore of
+# a dump that is older than the deletion of an organisation. It also
+# deletes the files under the id of each marker. bin/restore runs it by
+# itself, before bin/reapply-erasures; Docker Compose runs it after
+# `docker compose run --rm backup restore`:
+#
+#   docker compose run --rm rescord bin/reapply-deletions
+#
+# It prints a count, and no name. A second run changes nothing. It exits
+# with 1 when it could not read the markers of the store, or could not
+# delete an organisation again.
+set -eu
+
+if [ "$#" -ne 0 ]; then
+  echo "bin/reapply-deletions takes no argument." >&2
+  exit 2
+fi
+
+cd -P -- "$(dirname -- "$0")"
+exec ./rescord eval '
+  case Rescord.Release.reapply_deletions() do
+    :ok -> :ok
+    :error -> System.halt(1)
+  end'

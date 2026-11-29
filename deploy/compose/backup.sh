@@ -57,6 +57,7 @@ restore() {
   pg_restore --exit-on-error --no-owner --no-privileges --dbname="$PGDATABASE" "$dump"
   copy_new_files "$dest/files" "$files"
   echo "The database is back from $dump, and the files are back."
+  echo "Now run bin/reapply-deletions and then bin/reapply-erasures in the service rescord."
 }
 
 case "${1:-}" in

@@ -55,6 +55,16 @@ defmodule Rescord.Deletion do
   in between is finished by a second run with the id in place of the
   short name. `Rescord.Storage.Compare` counts the marker as named.
 
+  ## The backups and a restore
+
+  A dump from before holds the organisation until it ages out
+  (`RESCORD_BACKUP_KEEP_DAYS`). `clean_backup/1` deletes `files/<id>/` of
+  the backup directory of `RESCORD_BACKUP_DIR` when the server can write
+  it. After a restore, `reapply/0` deletes again each organisation whose
+  marker is in the store and whose row the restored database holds, with
+  no export, and deletes the files under the id of each marker that came
+  back with the files of a backup.
+
   ## The shared tables
 
   `shared_tables/0` names each table of the schema `public` that holds
@@ -70,6 +80,7 @@ defmodule Rescord.Deletion do
     deps: [Rescord, Rescord.Accounts, Rescord.Export, Rescord.Privacy]
 
   require Logger
+  require Rescord.Log
 
   alias Rescord.{Accounts, Correlation, Privacy, Repo, Storage}
   alias Rescord.Accounts.{Member, Organisation}
@@ -233,7 +244,7 @@ defmodule Rescord.Deletion do
   end
 
   defp find_id(id) do
-    case Ash.get(Organisation, id, authorize?: false, error?: false) do
+    case Ash.get(Organisation, id, authorize?: false, not_found_error?: false) do
       {:ok, %Organisation{} = organisation} ->
         {:ok, organisation}
 
@@ -572,6 +583,86 @@ defmodule Rescord.Deletion do
 
       {:error, reason} ->
         {:error, reason}
+    end
+  end
+
+  @doc """
+  Deletes `files/<id>/` of the backup directory of `RESCORD_BACKUP_DIR`
+  (ADR 0050, ADR 0138): `{:deleted, path}`, `{:absent, path}` when it has
+  no such directory, `{:kept, path, reason}` when the server cannot delete
+  it, or `:no_dir` when the setting is not there.
+  """
+  @spec clean_backup(String.t()) ::
+          {:deleted | :absent, Path.t()} | {:kept, Path.t(), term} | :no_dir
+  def clean_backup(id) when is_binary(id) do
+    case Application.get_env(:rescord, :backup_dir) do
+      dir when dir in [nil, ""] ->
+        :no_dir
+
+      dir ->
+        path = Path.join([dir, "files", id])
+
+        cond do
+          not File.exists?(path) ->
+            {:absent, path}
+
+          true ->
+            case File.rm_rf(path) do
+              {:ok, _paths} -> {:deleted, path}
+              {:error, reason, _file} -> {:kept, path, reason}
+            end
+        end
+    end
+  end
+
+  @doc """
+  Deletes again each organisation whose marker of a deletion is in the
+  store and whose row the database holds, after the restore of a dump
+  from before the deletion, with no export and no actor; and deletes the
+  files under the id of each marker. It prints nothing. Returns how many
+  organisations it deleted again, and how many it could not.
+  """
+  @spec reapply() :: {:ok, %{deleted: non_neg_integer, failed: non_neg_integer}} | {:error, term}
+  def reapply do
+    with {:ok, files} <- Storage.files() do
+      counts =
+        for {name, _size} <- files,
+            Storage.deletion_marker?(name),
+            [id, _deleted] = String.split(name, "/"),
+            reduce: %{deleted: 0, failed: 0} do
+          counts ->
+            case reapply_one(id) do
+              :deleted -> Map.update!(counts, :deleted, &(&1 + 1))
+              :as_it_was -> counts
+              :failed -> Map.update!(counts, :failed, &(&1 + 1))
+            end
+        end
+
+      {:ok, counts}
+    end
+  end
+
+  defp reapply_one(id) do
+    case Ash.get(Organisation, id, authorize?: false, not_found_error?: false) do
+      {:ok, %Organisation{} = organisation} ->
+        with {:ok, _counts} <- delete(organisation, nil, nil),
+             {:ok, _files} <- finish(id, nil) do
+          :deleted
+        else
+          {:error, reason} ->
+            Rescord.Log.failure(:error, "An organisation was not deleted again", reason)
+            :failed
+        end
+
+      _none ->
+        case finish(id, nil) do
+          {:ok, _files} ->
+            :as_it_was
+
+          {:error, reason} ->
+            Rescord.Log.failure(:error, "The files of a deleted organisation stayed", reason)
+            :failed
+        end
     end
   end
 

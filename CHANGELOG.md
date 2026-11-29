@@ -348,6 +348,13 @@ release (ADR 0047).
   the record; the check `routine_after_prescription` lists each one, and
   the first page of the organisation shows them to the people who can
   revise a routine.
+- After the upgrade, `bin/restore` and `rescord-restore` run the new
+  `bin/reapply-deletions` before `bin/reapply-erasures`, which deletes
+  again an organisation that was deleted after the dump (ADR 0138). With
+  Docker Compose, run
+  `docker compose run --rm rescord bin/reapply-deletions` after
+  `docker compose run --rm backup restore` and before
+  `bin/reapply-erasures` (see "Restore" in `docs/self-hosting.md`).
 - After the upgrade, a member with the power "Work on the requests to
   erase data" can erase a member who asked, which takes their email
   address out of the records of the organisation (ADR 0105). An erasure
@@ -640,6 +647,17 @@ release (ADR 0047).
   the id of the partner, and stays. A second run with the id in place of
   the short name finishes a run that stopped. `bin/check-files` counts
   the marker as a file that a record names.
+- The deletion of an organisation in the backups (issue 50, ADR 0138):
+  with `RESCORD_BACKUP_DIR` set and writable, `bin/delete-organisation`
+  deletes `files/<id>/` of the backup directory, and otherwise prints its
+  path; the NixOS module sets it for `rescord-delete-organisation`. The
+  command says that each dump from before holds the organisation until
+  it is older than `RESCORD_BACKUP_KEEP_DAYS`, and what Rescord cannot
+  reach. A new command, `bin/reapply-deletions`
+  (`rescord-reapply-deletions` on NixOS), deletes again each organisation
+  whose marker is in the store and whose row a restored dump holds, with
+  its files. `docs/self-hosting.md` has "Delete an organisation", and its
+  sample refuge is deleted with the command.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

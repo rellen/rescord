@@ -49,6 +49,10 @@ defmodule Rescord.Release do
   a dry run that changes nothing (`Rescord.Deletion`, ADR 0138).
   `bin/delete-organisation` runs it.
 
+  `reapply_deletions/0` deletes again each organisation that a marker of
+  the store names, after the restore of an older dump (ADR 0138).
+  `bin/restore` runs it, and `bin/reapply-deletions` runs it alone.
+
   `reapply_erasures/0` erases again each person whom a marker of the store
   names and whom the database does not show as erased: after the restore
   of a dump from before an erasure (ADR 0105). `bin/restore` runs it, and
@@ -400,6 +404,9 @@ defmodule Rescord.Release do
             "#{Rescord.Storage.deletion_marker_key(plan.id)} stays, with ids and no name."
         )
 
+        IO.puts(backup_words(Rescord.Deletion.clean_backup(plan.id), plan.id))
+        IO.puts(Enum.join(["" | Rescord.Deletion.backups(plan.id)], "\n"))
+        IO.puts(Enum.join(["" | Rescord.Deletion.cannot_reach()], "\n"))
         :ok
 
       {:error, reason} ->
@@ -411,6 +418,21 @@ defmodule Rescord.Release do
         :error
     end
   end
+
+  defp backup_words(:no_dir, id),
+    do:
+      "RESCORD_BACKUP_DIR is not set: delete files/#{id}/ in each backup directory of " <>
+        "bin/backup yourself."
+
+  defp backup_words({:deleted, path}, _id), do: "Deleted from the backup directory: #{path}."
+
+  defp backup_words({:absent, path}, _id),
+    do: "The backup directory holds no files of the organisation: #{path} is not there."
+
+  defp backup_words({:kept, path, reason}, _id),
+    do:
+      "Rescord cannot delete #{path}: #{Rescord.Storage.reason_words(reason)}. " <>
+        "Delete it yourself."
 
   defp same_code(plan, code) do
     if code == Rescord.Deletion.code(plan) do
@@ -509,6 +531,47 @@ defmodule Rescord.Release do
         )
 
         :error
+    end
+  end
+
+  @doc """
+  Deletes again each organisation whose marker of a deletion is in the
+  store and whose row the database holds (`Rescord.Deletion.reapply/0`,
+  ADR 0138), with no export: after the restore of a dump that is older
+  than the deletion. It also deletes the files under the id of each
+  marker, which a restore of the files can bring back. It prints a count,
+  and no name. A second run changes nothing. `bin/restore` runs it before
+  `reapply_erasures/0`, and `bin/reapply-deletions` runs it alone.
+
+  As `reapply_erasures/0`, it runs the migrations first.
+  """
+  @spec reapply_deletions() :: :ok | :error
+  def reapply_deletions do
+    with :ok <- migrate() do
+      {:ok, _apps} = Application.ensure_all_started(:req)
+      start_repo()
+      start_pubsub()
+
+      case Rescord.Deletion.reapply() do
+        {:ok, %{deleted: deleted, failed: 0}} ->
+          IO.puts("Organisations deleted again after the restore: #{deleted}.")
+          :ok
+
+        {:ok, %{deleted: deleted, failed: failed}} ->
+          IO.puts(
+            "Organisations deleted again after the restore: #{deleted}. Not deleted again: " <>
+              "#{failed}; the log says why. Do not start Rescord before you run this again."
+          )
+
+          :error
+
+        {:error, reason} ->
+          IO.puts(
+            "The markers of the deletions could not be read: #{Rescord.Storage.reason_words(reason)}"
+          )
+
+          :error
+      end
     end
   end
 

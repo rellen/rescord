@@ -39,8 +39,9 @@ with made-up records.
   the expiry dates of the stock, for a calendar app.
 - **Comments and notifications**, in the browser, with Web Push and with
   ntfy.
-- **Privacy**: a notice for each organisation, and the erasure of a
-  former member on request.
+- **Privacy**: a notice for each organisation, the erasure of a former
+  member on request, and the deletion of an organisation with all its
+  data.
 - **An optional assistant**, Ruby, that answers questions from the records
   with a model of a provider that the operator chooses, or a model on a
   machine of their own. It is off until the operator and the rescue turn

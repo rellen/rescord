@@ -68,9 +68,10 @@ let
   # store names (ADR 0105), `rescord-seed demo you@example.org` plants
   # the sample refuge (issue 51), and
   # `rescord-delete-organisation demo --as you@example.org` deletes an
-  # organisation after a dry run (ADR 0138).
-  releaseCommand =
-    commandName: command:
+  # organisation after a dry run, and `rescord-reapply-deletions` deletes
+  # again each organisation whose marker the store has (ADR 0138).
+  releaseCommandWith =
+    extra: commandName: command:
     pkgs.writeShellScriptBin commandName ''
       exec ${config.systemd.package}/bin/systemd-run --quiet --pipe --wait --collect \
         --property=DynamicUser=yes --property=User=rescord --property=Group=rescord \
@@ -88,11 +89,12 @@ let
         } \
         ${
           lib.concatMapStringsSep " " (
-            name: "--setenv=${lib.escapeShellArg "${name}=${environment.${name}}"}"
-          ) (lib.attrNames environment)
+            name: "--setenv=${lib.escapeShellArg "${name}=${(extra // environment).${name}}"}"
+          ) (lib.attrNames (extra // environment))
         } \
         ${cfg.package}/bin/${command} "$@"
     '';
+  releaseCommand = releaseCommandWith { };
   bootstrapRoot = releaseCommand "rescord-bootstrap-root" "bootstrap-root";
   check = releaseCommand "rescord-check" "check";
   restore = releaseCommand "rescord-restore" "restore";
@@ -102,7 +104,12 @@ let
   checkFiles = releaseCommand "rescord-check-files" "check-files";
   reapplyErasures = releaseCommand "rescord-reapply-erasures" "reapply-erasures";
   seed = releaseCommand "rescord-seed" "seed";
-  deleteOrganisation = releaseCommand "rescord-delete-organisation" "delete-organisation";
+  # The deletion of an organisation deletes its files in the backups of
+  # this machine too (ADR 0138).
+  deleteOrganisation = releaseCommandWith (lib.optionalAttrs cfg.backup.enable {
+    RESCORD_BACKUP_DIR = backupDirectory;
+  }) "rescord-delete-organisation" "delete-organisation";
+  reapplyDeletions = releaseCommand "rescord-reapply-deletions" "reapply-deletions";
 in
 {
   options.services.rescord = {
@@ -228,6 +235,7 @@ in
       reapplyErasures
       seed
       deleteOrganisation
+      reapplyDeletions
     ];
 
     services.postgresql = mkIf cfg.database.createLocally {

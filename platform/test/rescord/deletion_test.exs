@@ -463,6 +463,61 @@ defmodule Rescord.DeletionTest do
       assert {:ok, _marker} = Storage.get(Storage.deletion_marker_key(id))
     end
 
+    test "deletes the files of the organisation in the backup directory", context do
+      backups = Path.join(context.tmp_dir, "backups")
+      mine = Path.join([backups, "files", context.wattle.id, "photos"])
+      other = Path.join([backups, "files", context.banksia.id])
+      File.mkdir_p!(mine)
+      File.mkdir_p!(other)
+      File.write!(Path.join(mine, "a"), "a photo")
+      Shoddy.Tests.put_app_env(:rescord, :backup_dir, backups)
+
+      output = delete!(context)
+
+      assert output =~
+               "Deleted from the backup directory: #{Path.join([backups, "files", context.wattle.id])}."
+
+      assert output =~ "older than\n  RESCORD_BACKUP_KEEP_DAYS"
+      assert output =~ "What Rescord cannot reach:"
+      refute File.exists?(Path.join([backups, "files", context.wattle.id]))
+      assert File.exists?(other)
+    end
+
+    test "says the path of the backups when it has no backup directory", context do
+      Shoddy.Tests.put_app_env(:rescord, :backup_dir, nil)
+      output = delete!(context)
+      assert output =~ "RESCORD_BACKUP_DIR is not set: delete files/#{context.wattle.id}/"
+    end
+
+    test "deletes the organisation again after the restore of an older dump", context do
+      id = context.wattle.id
+
+      # The store has the marker of a deletion that came after the dump, and
+      # the database holds the organisation, as after a restore.
+      :ok =
+        Storage.put(
+          Storage.deletion_marker_key(id),
+          ~s({"organisation_id":"#{id}"}),
+          "application/json"
+        )
+
+      assert {:ok, %{deleted: 1, failed: 0}} = Deletion.reapply()
+
+      refute ("org_" <> id) in Repo.all_tenants()
+      assert is_nil(Accounts.user_by_email!("kim@example.org", authorize?: false))
+
+      assert Ash.get!(Transfers.Transfer, context.sent.id, authorize?: false).from_name ==
+               "Wattle Creek"
+
+      {:ok, files} = Storage.files()
+
+      assert for({key, _size} <- files, String.starts_with?(key, id <> "/"), do: key) ==
+               [Storage.deletion_marker_key(id)]
+
+      # A second run changes nothing.
+      assert {:ok, %{deleted: 0, failed: 0}} = Deletion.reapply()
+    end
+
     test "refuses while a job of the organisation runs, and changes nothing", context do
       Repo.query!(
         "UPDATE oban_jobs SET state = 'executing' WHERE strpos(args::text, $1::uuid::text) > 0",
