@@ -17,6 +17,7 @@ defmodule RescordWeb.Features.DraftsTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   import Rescord.ResidentsFixtures
 
@@ -99,7 +100,7 @@ defmodule RescordWeb.Features.DraftsTest do
     |> reconnect()
     |> value_of("#comment-form-comments textarea", "She limps on the left.")
     |> click_button("Write the comment")
-    |> assert_has("article p", text: "She limps on the left.")
+    |> assert_has(main() |> article(nil), text: "She limps on the left.")
     |> value_of("#comment-form-comments textarea", "")
 
     session
@@ -127,14 +128,14 @@ defmodule RescordWeb.Features.DraftsTest do
     |> visit(context.resident)
     |> assert_connected()
     |> fill_in("Write a comment", with: "Do not lose me.")
-    |> click_link("nav[aria-label=Breadcrumb] a", "Residents")
+    |> click(main() |> navigation("Breadcrumb") |> link("Residents"))
     |> assert_has("dialog#leave[open]", text: "You have not sent what you typed on this page.")
     |> click_button("Stay on the page")
     |> refute_has("dialog#leave[open]")
     |> value_of("#comment-form-comments textarea", "Do not lose me.")
-    |> click_link("nav[aria-label=Breadcrumb] a", "Residents")
+    |> click(main() |> navigation("Breadcrumb") |> link("Residents"))
     |> click_button("Leave without sending it")
-    |> assert_has("h1", text: "Residents")
+    |> assert_has(main() |> heading(level: 1), text: "Residents")
   end
 
   test "a comment sent with Ctrl+Enter leaves an empty form",
@@ -145,7 +146,7 @@ defmodule RescordWeb.Features.DraftsTest do
     |> assert_connected()
     |> fill_in("Write a comment", with: "Sent from the keyboard.")
     |> press("#comment-form-comments textarea", "Control+Enter")
-    |> assert_has("article p", text: "Sent from the keyboard.")
+    |> assert_has(main() |> article(nil), text: "Sent from the keyboard.")
     |> value_of("#comment-form-comments textarea", "")
   end
 end
