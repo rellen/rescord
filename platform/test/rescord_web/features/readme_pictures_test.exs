@@ -13,6 +13,7 @@ defmodule RescordWeb.Features.ReadmePicturesTest do
   """
 
   use RescordWeb.FeatureCase, async: false, pictures: true
+  use RescordWeb.Roles, browser: true
 
   @images Path.expand("../../../../docs/images", __DIR__)
 
@@ -29,7 +30,7 @@ defmodule RescordWeb.Features.ReadmePicturesTest do
       session
       |> sign_in_with_link("admin@example.org")
       |> visit("/o/wattle-creek")
-      |> assert_has("h1", text: "Wattle Creek Animal Rescue (sample)")
+      |> assert_has(main() |> heading(level: 1), text: "Wattle Creek Animal Rescue (sample)")
       |> assert_connected()
       |> PhoenixTest.Playwright.screenshot(file, full_page: false)
 
