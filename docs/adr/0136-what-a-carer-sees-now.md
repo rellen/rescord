@@ -1,6 +1,6 @@
 # ADR 0136: What a carer sees now, on the page of a resident
 
-Status: accepted. Parts 1 to 5 of issue 43. The maintainer changed
+Status: accepted. Parts 1 to 6 of issue 43. The maintainer changed
 judgement call 1 of the issue and kept the calls 2 to 13 as written (28
 November 2026). The later parts of the issue add their sections here.
 
@@ -82,6 +82,19 @@ were on other pages, or far down this one.
    Skip and Open again stay there. It listens for `Tasks` and `Journal`, so
    a dose that another member gives shows. Nothing says that a dose is too
    soon or too much: Rescord knows no medication (ADR 0072).
+9. **Add a record** (part 6). For a role that writes in the journal, a
+   `<nav aria-label="Add a record">` below the block Now: "Write a note"
+   (`journal?new=general`), "Record a weight" (`measurements?new=<kind>`,
+   for the one measure kind whose standard unit is a mass; with none or
+   several it is "Record a measurement" with no kind), "Record a dose"
+   (`journal?new=dose`, while a prescription runs) and "Record a
+   diagnosis". The page of the measurements takes `?new=` as it takes
+   `?again=`: the form is open, with the kind and its standard unit, and
+   the value has the focus. The form of a dose names the prescription when
+   one alone runs today. An empty journal says "No measurement yet." and an
+   empty list of conditions "No condition is recorded now.", each with its
+   action for a person who writes: "Record the first one." and "A
+   diagnosis starts one." (ADR 0108).
 
 ## Consequences
 

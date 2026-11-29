@@ -154,6 +154,22 @@ defmodule RescordWeb.JournalLive do
     }
   end
 
+  # A dose names the prescription when one alone runs today (issue 43).
+  defp form_fields(socket, "dose", episode, _params) do
+    prescription_id =
+      case socket.assigns.running_ids do
+        [id] -> id
+        _none_or_several -> ""
+      end
+
+    %{
+      "kind" => "dose",
+      "episode_id" => (episode && episode.id) || "",
+      "certainty" => "confirmed",
+      "prescription_id" => prescription_id
+    }
+  end
+
   defp form_fields(_socket, kind, episode, _params),
     do: %{
       "kind" => kind,
@@ -213,8 +229,17 @@ defmodule RescordWeb.JournalLive do
   defp assign_prescriptions(socket) do
     {:ok, prescriptions} = Journal.prescriptions(socket.assigns.resident.id, options(socket))
 
+    today = Rescord.Accounts.today(socket.assigns.organisation)
+    tenant = socket.assigns.organisation
+
     assign(socket,
-      prescriptions: Enum.map(prescriptions, &{&1.prescription.medication, &1.prescription.id})
+      prescriptions: Enum.map(prescriptions, &{&1.prescription.medication, &1.prescription.id}),
+      running_ids:
+        for(
+          entry <- prescriptions,
+          Journal.running?(entry.prescription, entry, today, tenant),
+          do: entry.prescription.id
+        )
     )
   end
 
@@ -264,7 +289,15 @@ defmodule RescordWeb.JournalLive do
   defp joins(_socket, _kind, _condition_id), do: nil
 
   @impl true
+  # A form that turns into a dose names the prescription when one alone
+  # runs today (issue 43); the select is new, so the fields have none.
   def handle_event("choose", %{"entry" => fields}, socket) when is_map(fields) do
+    fields =
+      case {fields["kind"], Map.has_key?(fields, "prescription_id"), socket.assigns.running_ids} do
+        {"dose", false, [id]} -> Map.put(fields, "prescription_id", id)
+        _as_sent -> fields
+      end
+
     {:noreply, assign_form(socket, fields)}
   end
 

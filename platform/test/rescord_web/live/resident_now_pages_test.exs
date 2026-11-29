@@ -287,4 +287,69 @@ defmodule RescordWeb.ResidentNowPagesTest do
       assert_has(session, dose() |> definition("Given"), text: "Given today at")
     end
   end
+
+  describe "the row Add a record" do
+    defp add, do: main() |> navigation("Add a record")
+
+    test "opens the forms a carer needs most, and Record a dose while a prescription runs",
+         context do
+      session = open(context.conn, context.path)
+      journal = context.path <> "/journal"
+
+      assert href(session, add() |> link("Write a note")) == journal <> "?new=general"
+      assert href(session, add() |> link("Record a diagnosis")) == journal <> "?new=diagnosis"
+      # No measure kind has a standard unit that is a mass yet.
+      assert href(session, add() |> link("Record a measurement")) ==
+               context.path <> "/measurements?new="
+
+      refute_has(session, add() |> link("Record a dose"))
+
+      prescribe!(context)
+
+      {:ok, _} =
+        Rescord.Lists.set_standard_unit(
+          context.lists.measure_kind.weight,
+          context.lists.unit.kg,
+          context.admin
+        )
+
+      session = open(context.conn, context.path)
+      assert href(session, add() |> link("Record a dose")) == journal <> "?new=dose"
+
+      assert href(session, add() |> link("Record a weight")) ==
+               context.path <> "/measurements?new=#{context.lists.measure_kind.weight}"
+    end
+
+    test "the empty journal and conditions hold their action, for a member who writes", context do
+      context.conn
+      |> open(context.path)
+      |> assert_has(main() |> region("Journal") |> link("Record the first one."))
+      |> assert_has(main() |> region("Conditions") |> link("A diagnosis starts one."))
+
+      context
+      |> reader!()
+      |> open_as(context.path)
+      |> refute_has(add())
+      |> assert_has(main() |> region("Journal"), text: "No measurement yet.")
+      |> refute_has(main() |> region("Journal") |> link("Record the first one."))
+      |> assert_has(main() |> region("Conditions"), text: "No condition is recorded now.")
+      |> refute_has(main() |> region("Conditions") |> link("A diagnosis starts one."))
+    end
+
+    test "the page of the measurements opens its form with the kind of ?new=", context do
+      context.conn
+      |> open(context.path <> "/measurements?new=#{context.lists.measure_kind.weight}")
+      |> assert_has(main() |> details("Record a measurement"), text: "Value")
+      |> assert_has(~s(details#record[open]))
+      |> assert_has(~s(select[name="measurement[measure_kind_id]"] option[selected][value="#{context.lists.measure_kind.weight}"]))
+    end
+
+    test "the form of a dose names the prescription when one alone runs", context do
+      prescription = prescribe!(context)
+
+      context.conn
+      |> open(context.path <> "/journal?new=dose")
+      |> assert_has(~s(select[name="entry[prescription_id]"] option[selected][value="#{prescription.id}"]))
+    end
+  end
 end

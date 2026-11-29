@@ -34,6 +34,7 @@ defmodule RescordWeb.ResidentLive do
          )
          |> assign(identifier_kinds: Enum.map(kinds, &{to_string(&1.label), &1.id}))
          |> assign(people: Rescord.Accounts.labels(options(socket)))
+         |> assign_weight_kind()
          |> read_now()
          |> LiveChanges.listen([Tasks, Journal], &read_again/1)
          |> assign_forms()
@@ -124,6 +125,16 @@ defmodule RescordWeb.ResidentLive do
   defp homes(resident_id, options) do
     {:ok, homes} = Locations.home(resident_id, options)
     homes
+  end
+
+  # The one measure kind whose standard unit is a mass, for "Record a
+  # weight" (issue 43), for a person who writes in the journal.
+  defp assign_weight_kind(socket) do
+    kind =
+      if Journal.role_can_write?(socket.assigns.role),
+        do: CareComponents.weight_kind(RescordWeb.MeasurementUnits.read(options(socket)))
+
+    assign(socket, weight_kind: kind)
   end
 
   # The block "Now" (issue 43, ADR 0136): the tasks of today of the
@@ -510,10 +521,21 @@ defmodule RescordWeb.ResidentLive do
         problems_at={@problems_at}
       />
 
+      <CareComponents.add_record
+        :if={@resident.status != :left}
+        organisation={@organisation}
+        resident={@resident}
+        can_write?={Journal.role_can_write?(@role)}
+        weight_kind={@weight_kind}
+        dose?={@now != nil and @now.medication != []}
+      />
+
       <.journal_summary
         measurements={@measurements}
         organisation={@organisation}
         resident={@resident}
+        can_write?={Journal.role_can_write?(@role)}
+        weight_kind={@weight_kind}
       />
 
       <RescordWeb.ConditionComponents.resident_conditions

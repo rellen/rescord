@@ -67,6 +67,21 @@ defmodule RescordWeb.MeasurementsLive do
        else: assign(socket, again?: false)
   end
 
+  # `?new=<kind id>` from the page of the resident (issue 43) does the same,
+  # and `?new=` with no kind of this page opens the form with no kind.
+  defp assign_again(socket, %{"new" => new}) when is_binary(new) do
+    cond do
+      not socket.assigns.can_write? ->
+        assign(socket, again?: false)
+
+      Enum.any?(socket.assigns.kinds, fn {_label, id} -> id == new end) ->
+        socket |> assign(again?: true) |> assign_form(%{"measure_kind_id" => new})
+
+      true ->
+        assign(socket, again?: true)
+    end
+  end
+
   defp assign_again(socket, _params), do: assign(socket, again?: false)
 
   defp options(socket) do

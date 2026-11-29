@@ -726,7 +726,7 @@ defmodule RescordWeb.MeasurementPagesTest do
       session =
         context.conn
         |> open("#{context.base}/residents/#{context.biscuit.id}")
-        |> assert_has(main() |> region("Journal"), text: "No weight or other measurement yet.")
+        |> assert_has(main() |> region("Journal"), text: "No measurement yet.")
 
       assert href(session, main() |> region("Journal") |> link("Measurements")) == context.path
     end

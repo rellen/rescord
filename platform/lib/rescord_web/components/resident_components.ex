@@ -240,13 +240,23 @@ defmodule RescordWeb.ResidentComponents do
   attr :measurements, :list, required: true
   attr :organisation, :any, required: true
   attr :resident, :any, required: true
+  attr :can_write?, :boolean, default: false, doc: "whether the person writes in the journal"
+  attr :weight_kind, :any, default: nil, doc: "the one measure kind whose standard unit is a mass"
 
   def journal_summary(assigns) do
     ~H"""
     <section aria-labelledby="journal-heading">
       <h2 id="journal-heading">Journal</h2>
       <p :if={@measurements == []}>
-        No weight or other measurement yet. Record one on the page of the measurements.
+        No measurement yet.
+        <.link
+          :if={@can_write?}
+          navigate={
+            ~p"/o/#{@organisation.short_name}/residents/#{@resident.id}/measurements?#{[new: @weight_kind || ""]}"
+          }
+        >
+          Record the first one.
+        </.link>
       </p>
       <RescordWeb.MeasurementComponents.newest_values
         :if={@measurements != []}

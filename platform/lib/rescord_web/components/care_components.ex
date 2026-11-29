@@ -355,4 +355,75 @@ defmodule RescordWeb.CareComponents do
 
     "#{weight.kind}: #{RescordWeb.UnitWords.quantity(weight.quantity)} on #{ResidentWords.date(weight.on)}, #{days}"
   end
+
+  @doc """
+  The row "Add a record" of the page of a resident (issue 43, part 6): the
+  forms that a carer opens most, each a link that opens its form. Only for
+  a role that writes in the journal. "Record a weight" names the one measure
+  kind whose standard unit is a mass; with none or several it is "Record a
+  measurement", with no kind. "Record a dose" shows while a prescription
+  runs.
+  """
+  attr :organisation, :any, required: true
+  attr :resident, :any, required: true
+  attr :can_write?, :boolean, required: true
+  attr :weight_kind, :any, default: nil
+  attr :dose?, :boolean, default: false
+
+  def add_record(assigns) do
+    assigns =
+      assign(assigns,
+        journal: ~p"/o/#{assigns.organisation.short_name}/residents/#{assigns.resident.id}/journal",
+        measurements:
+          ~p"/o/#{assigns.organisation.short_name}/residents/#{assigns.resident.id}/measurements"
+      )
+
+    ~H"""
+    <nav :if={@can_write?} aria-label="Add a record" data-add-record>
+      <ul>
+        <li>
+          <.link navigate={"#{@journal}?#{URI.encode_query(new: "general")}"}>
+            <.icon name="pencil" /> Write a note
+          </.link>
+        </li>
+        <li>
+          <.link navigate={"#{@measurements}?#{URI.encode_query(new: @weight_kind || "")}"}>
+            <.icon name="scale" /> {if @weight_kind, do: "Record a weight", else: "Record a measurement"}
+          </.link>
+        </li>
+        <li :if={@dose?}>
+          <.link navigate={"#{@journal}?#{URI.encode_query(new: "dose")}"}>
+            <.icon name="pill" /> Record a dose
+          </.link>
+        </li>
+        <li>
+          <.link navigate={"#{@journal}?#{URI.encode_query(new: "diagnosis")}"}>
+            <.icon name="stethoscope" /> Record a diagnosis
+          </.link>
+        </li>
+      </ul>
+    </nav>
+    """
+  end
+
+  @doc """
+  The one measure kind whose standard unit is a mass, as the forms offer
+  it, or nil when there is none or more than one (issue 43, call 9).
+  """
+  @spec weight_kind(RescordWeb.MeasurementUnits.t()) :: String.t() | nil
+  def weight_kind(%RescordWeb.MeasurementUnits{} = lists) do
+    mass =
+      for {id, kind} <- lists.kinds,
+          not kind.retired,
+          standard = RescordWeb.MeasurementUnits.standard(lists, id),
+          not is_nil(standard),
+          unit = Enum.find(lists.units, &(&1.id == standard)),
+          match?({:ok, %{dimension: :mass}}, Rescord.Lists.known_unit(unit)),
+          do: id
+
+    case mass do
+      [id] -> id
+      _none_or_several -> nil
+    end
+  end
 end

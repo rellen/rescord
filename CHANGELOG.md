@@ -482,6 +482,11 @@ release (ADR 0047).
   and open conditions of the resident (issue 43, ADR 0136). Done and Take
   are on the page too, and a dose that another member gives shows with no
   reload.
+- The page of a resident has a row "Add a record" for a member who writes
+  in the journal (issue 43, ADR 0136): write a note, record a weight, a
+  dose while a prescription runs, or a diagnosis, each opening its form.
+  The form of a dose chooses the prescription when one alone runs, and
+  the empty journal and conditions link to their first record.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

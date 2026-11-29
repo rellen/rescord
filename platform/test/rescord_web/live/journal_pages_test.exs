@@ -227,7 +227,7 @@ defmodule RescordWeb.JournalPagesTest do
       |> visit(context.resident_path)
       |> unwrap(&render_async/1)
       |> assert_has(main(), text: "1,095 g,")
-      |> refute_has(main(), text: "No weight or other measurement yet.")
+      |> refute_has(main(), text: "No measurement yet.")
     end
 
     test "says what is wrong, and keeps what the member typed", context do

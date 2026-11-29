@@ -138,7 +138,15 @@ defmodule RescordWeb.ConditionComponents do
     ~H"""
     <section aria-labelledby="conditions-heading">
       <h2 id="conditions-heading">Conditions</h2>
-      <p :if={@ongoing == []}>No condition is recorded now.</p>
+      <p :if={@ongoing == []}>
+        No condition is recorded now.
+        <.link
+          :if={@can_write?}
+          navigate={journal_path(@organisation, @resident.id, new: "diagnosis")}
+        >
+          A diagnosis starts one.
+        </.link>
+      </p>
       <.condition_list
         :if={@ongoing != []}
         id="conditions-now"
