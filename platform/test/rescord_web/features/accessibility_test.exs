@@ -36,6 +36,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
   """
 
   use RescordWeb.FeatureCase, async: false
+  use RescordWeb.Roles, browser: true
 
   @moduletag :tmp_dir
 
@@ -46,6 +47,17 @@ defmodule RescordWeb.Features.AccessibilityTest do
   @phone %{width: 360, height: 780}
   @small %{width: 320, height: 640}
   @wide %{width: 1280, height: 800}
+
+  defp day, do: main() |> heading("Tasks of the day")
+  defp record, do: main() |> details("Record a measurement")
+  defp group_record, do: main() |> details("Record for the group")
+  defp shortcuts, do: dialog("Keyboard shortcuts")
+
+  defp focused(session, locator), do: within(session, locator, &assert_has(&1, ":scope:focus"))
+  defp enabled(session, locator), do: within(session, locator, &assert_has(&1, ":scope:enabled"))
+
+  defp invalid(session, locator),
+    do: within(session, locator, &assert_has(&1, ":scope[aria-invalid=true]"))
 
   setup %{tmp_dir: tmp_dir} do
     refuge =
@@ -133,7 +145,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> fill_in("Weight", with: "1,095")
       |> fill_in("Dose", with: "0.2", exact: true)
       |> click_button("Calculate")
-      |> assert_has("#dose_weight[aria-invalid=true]")
+      |> invalid(main() |> group("Body weight") |> field("Weight"))
       |> problems("a form with its errors")
 
     menu =
@@ -157,7 +169,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> visit("#{home}/settings")
       |> assert_connected()
       |> click_button("Save the days ahead")
-      |> assert_has("#flash-info")
+      |> assert_has(status())
       |> problems("a notice")
 
     # The list of the keyboard shortcuts (issue 40).
@@ -166,7 +178,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> visit("#{home}/tasks")
       |> assert_connected()
       |> click_button("Keyboard shortcuts")
-      |> assert_has("dialog#shortcuts[open]")
+      |> assert_has(shortcuts())
       |> problems("the list of the shortcuts")
 
     found = errors ++ menu ++ filter ++ notice ++ shortcuts
@@ -185,7 +197,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
         wide ->
           session
           |> visit(page)
-          |> assert_has("h1")
+          |> assert_has(main() |> heading(level: 1))
           |> evaluate(spaced(), fn
             0 -> :ok
             more -> send(self(), {:wide, "#{page} is #{more}px wider than the screen"})
@@ -213,7 +225,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
       .find((button) => button.innerText.trim() === "Done").focus()
     """)
     |> press("tbody button:focus", "Enter")
-    |> assert_has("tbody button:focus", text: "Open again")
+    |> focused(main() |> button(~r/^Open again the task /))
   end
 
   @tag browser_context_opts: [viewport: @phone]
@@ -227,8 +239,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> assert_connected()
     |> evaluate(~s|document.querySelector("main a[data-phx-link=redirect]").focus()|)
     |> press("main a:focus", "Enter")
-    |> assert_has("h1", text: "The companions of the long hutch")
-    |> assert_has("h1:focus")
+    |> assert_has(main() |> heading(level: 1), text: "The companions of the long hutch")
+    |> focused(main() |> heading(level: 1))
     |> evaluate(title_after_navigation(@long_hutch), fn title ->
       assert title == @long_hutch
     end)
@@ -256,7 +268,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
     document.querySelector("button[aria-label='Done with the task Clean the water bottles']").focus()
     """)
     |> press("tbody button:focus", "Enter")
-    |> assert_has("#day-heading:focus")
+    |> focused(day())
     |> refute_has("tbody button:focus")
   end
 
@@ -273,13 +285,13 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> assert_connected()
     |> evaluate(~s|document.querySelector("#record > summary").focus()|)
     |> press("#record > summary", "Enter")
-    |> assert_has("#measurement select[name='measurement[measure_kind_id]']:focus")
+    |> focused(record() |> field("What was measured"))
     |> select("What was measured", option: "Weight")
     |> fill_in("Value", with: "1110")
     |> fill_in("Note", with: "After breakfast")
     |> press("#measurement textarea", "Control+Enter")
-    |> assert_has("[role=status]", text: "The measurement is recorded.")
-    |> assert_has("#record[open] input[name='measurement[value]']:focus")
+    |> assert_has(status(), text: "The measurement is recorded.")
+    |> focused(record() |> field("Value"))
   end
 
   # A number field dropped the comma, so "1,2" was 12 (ADR 0111). Now the
@@ -297,8 +309,9 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> select("What was measured", option: "Weight")
     |> fill_in("Value", with: "1,2")
     |> press("#measurement input[name='measurement[value]']", "Enter")
-    |> assert_has("#measurement input[name='measurement[value]'][aria-invalid=true]:focus")
-    |> assert_has("#measurement_value-error", text: "Value is invalid")
+    |> focused(record() |> field("Value"))
+    |> invalid(record() |> field("Value"))
+    |> assert_has(record(), text: "Value is invalid")
   end
 
   # Weighing the members of a group (issue 39): the form opens on the first
@@ -316,7 +329,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_connected()
       |> evaluate(~s|document.querySelector("#record > summary").focus()|)
       |> press("#record > summary", "Enter")
-      |> assert_has("#group-measurement input[data-start]:focus")
+      |> within(group_record(), &assert_has(&1, "input[data-start]:focus"))
 
     # The two companions of the long hutch.
     rows = 2
@@ -343,8 +356,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
     assert 1 + length(keys) < 30
 
     session
-    |> assert_has("[role=status]", text: "Recorded 2 measurements.")
-    |> assert_has("#record[open] #group-measurement input[data-start]:focus")
+    |> assert_has(status(), text: "Recorded 2 measurements.")
+    |> within(group_record(), &assert_has(&1, "input[data-start]:focus"))
   end
 
   # Marking chosen tasks done (issue 39): each checkbox says which task it
@@ -366,21 +379,21 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> sign_in_as_administrator(context, "focus.chosen")
     |> visit("#{home}/tasks")
     |> assert_connected()
-    |> assert_has("thead input[type=checkbox][aria-label='Choose all on this page']")
+    |> assert_has(main() |> field("Choose all on this page"))
     |> evaluate(~s|document.querySelector("input[aria-label='Choose Brush Clover']").focus()|)
     |> press("input[aria-label='Choose Brush Clover']", "Space")
     |> evaluate(
       ~s|document.querySelector("input[aria-label='Choose Brush Sir Reginald']").focus()|
     )
     |> press(":focus", "Space")
-    |> assert_has("button:not([disabled])", text: "Mark the chosen done (2)")
+    |> enabled(main() |> button("Mark the chosen done (2)"))
     |> evaluate("""
     Array.from(document.querySelectorAll("button"))
       .find((button) => button.innerText.trim() === "Mark the chosen done (2)").focus()
     """)
     |> press(":focus", "Enter")
-    |> assert_has("[role=status]", text: "Marked 2 tasks done.")
-    |> assert_has("#day-heading:focus")
+    |> assert_has(status(), text: "Marked 2 tasks done.")
+    |> focused(day())
   end
 
   # The shortcuts (issue 40): `n` opens the form of a new record, Escape
@@ -402,15 +415,15 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> assert_has("summary:focus", text: "New task")
     |> refute_has("summary:focus + form")
     |> press("body", "?")
-    |> assert_has("dialog#shortcuts[open] button:focus", text: "Close")
+    |> focused(shortcuts() |> button("Close"))
     |> press(":focus", "Escape")
-    |> refute_has("dialog#shortcuts[open]")
+    |> refute_has(shortcuts())
     |> press("body", "g")
     |> press("body", "r")
     # The "g" in the field of the new task is a word not sent (issue 48).
-    |> assert_has("dialog#leave[open]")
+    |> assert_has(dialog("Leave this page?"))
     |> click_button("Leave without sending it")
-    |> assert_has("h1", text: "Residents")
+    |> assert_has(main() |> heading(level: 1), text: "Residents", exact: true)
     |> press("body", "/")
     |> assert_has("input[data-key=search_input_class]:focus")
   end
@@ -429,7 +442,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> press("body", "n")
     |> refute_has("details[open] form :focus")
     |> press("body", "?")
-    |> refute_has("dialog#shortcuts[open]")
+    |> refute_has(shortcuts())
   end
 
   @tag browser_context_opts: [viewport: @phone]

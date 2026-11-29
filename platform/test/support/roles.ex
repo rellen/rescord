@@ -19,7 +19,7 @@ defmodule RescordWeb.Roles do
   A locator says what to find, and a pipe narrows it: `main/0`,
   `banner/0`, `contentinfo/0`, `navigation/1`, `region/1`,
   `complementary/1`, `article/1`, `heading/0..3`, `button/1`, `link/1`,
-  `field/1`, `table/1`, `row/1`, `alert/0` and `status/0`.
+  `field/1`, `table/1`, `row/1`, `alert/0`, `status/0` and `dialog/1`.
 
   The queries `has?/2`, `all/2`, `one/2`, `text/2`, `names/2` and
   `description/2` (what `aria-describedby` names: the hint or the problem
@@ -73,7 +73,8 @@ defmodule RescordWeb.Roles do
     list: "ul, ol, [role=list]",
     item: "li",
     alert: "[role=alert]",
-    status: "[role=status], output"
+    status: "[role=status], output",
+    dialog: "dialog[open], [role=dialog]"
   }
 
   # The roles named by their own words; the rest only by a label.
@@ -167,6 +168,9 @@ defmodule RescordWeb.Roles do
 
   @doc "A status message (`role=status` or `output`) that shows."
   def status(scope \\ nil), do: locate(scope, :status, nil)
+
+  @doc "A dialog that is open, by its name (mostly its heading, by `aria-labelledby`)."
+  def dialog(scope \\ nil, name), do: locate(scope, :dialog, name)
 
   @doc """
   A heading. Give its name, its level, both or neither:
@@ -448,6 +452,9 @@ defmodule RescordWeb.Roles do
 
   # `assert_has/3` of PhoenixTest.Playwright puts its selector in `css=`, so
   # a selector by role goes in `within/3`, and the assertion is on `:scope`.
+  # `within/3` takes the first element that it finds, so with `text:` it
+  # looks only at the elements with those words, as a LiveView test does:
+  # the status of a notice is found after a status of the page.
   defp in_browser(session, locator, opts, assertion) do
     {selector, opts} =
       case Keyword.pop(opts, :state) do
@@ -455,13 +462,21 @@ defmodule RescordWeb.Roles do
         {kind, opts} -> {"[data-state=#{kind}]", opts}
       end
 
-    PhoenixTest.within(session, playwright(locator), &assertion.(&1, selector, opts))
+    PhoenixTest.within(
+      session,
+      playwright(locator) <> with_text(opts[:text]),
+      &assertion.(&1, selector, opts)
+    )
   rescue
     error in ExUnit.AssertionError ->
       reraise ExUnit.AssertionError,
               [message: "#{describe(locator)} #{inspect(opts)}: #{error.message}"],
               __STACKTRACE__
   end
+
+  defp with_text(nil), do: ""
+  defp with_text(%Regex{} = text), do: " >> internal:has-text=#{pw_text(text)}"
+  defp with_text(text), do: " >> internal:has-text=#{pw_text(text)}i"
 
   # An option that this module does not know would pass in silence.
   @options [:text, :exact, :count, :state]
