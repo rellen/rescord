@@ -132,6 +132,7 @@ defmodule RescordWeb.RubyLive do
               way_on?={is_nil(@answer) and is_nil(@refused) and message.id == List.last(@messages).id}
               settings?={@settings?}
               rate_problems={Map.get(@rate_problems, message.id, [])}
+              drafts={@drafts}
             />
           </li>
         </ol>

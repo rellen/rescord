@@ -183,7 +183,7 @@ defmodule RescordWeb.PartnersLive do
         can_end?={@can_end?}
       />
 
-      <.ask_form :if={@can_ask?} />
+      <.ask_form :if={@can_ask?} drafts={@drafts} />
 
       <.remote_partners
         remote={@remote}
@@ -191,6 +191,7 @@ defmodule RescordWeb.PartnersLive do
         fingerprint={@fingerprint}
         can_record?={@can_record?}
         can_end?={@can_end_remote?}
+        drafts={@drafts}
       />
     </Layouts.app>
     """

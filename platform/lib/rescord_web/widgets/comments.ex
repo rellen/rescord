@@ -43,7 +43,7 @@ defmodule RescordWeb.Widgets.Comments do
     problems: [],
     draft: "",
     told: [],
-    form: 0
+    revisions: %{}
   ]
 
   @doc """
@@ -150,7 +150,8 @@ defmodule RescordWeb.Widgets.Comments do
           {:noreply,
            socket
            |> put_flash(:info, "The comment is written.")
-           |> again(key, &%{&1 | problems: [], draft: "", told: [], form: &1.form + 1})}
+           |> Phoenix.LiveView.push_event("rescord:clear", %{id: form_id(key)})
+           |> again(key, &%{&1 | problems: [], draft: "", told: []})}
 
         {:error, error} ->
           problems = for {_field, words} <- Comments.problems(error), do: words
@@ -160,6 +161,33 @@ defmodule RescordWeb.Widgets.Comments do
       end
     else
       :error -> {:noreply, socket}
+    end
+  end
+
+  # What the person types stays in the widget until they send it (issue 48).
+  defp handle_event("draft", %{"widget" => key, "comment" => %{} = fields}, socket) do
+    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key) do
+      allowed = MapSet.new(state.others, &elem(&1, 0))
+      told = for id <- List.wrap(fields["told"]), is_binary(id), id in allowed, uniq: true, do: id
+      body = if is_binary(fields["body"]), do: fields["body"], else: state.draft
+
+      {:noreply, Widget.put(socket, %{state | draft: body, told: told})}
+    else
+      :error -> {:noreply, socket}
+    end
+  end
+
+  defp handle_event(
+         "revising",
+         %{"widget" => key, "comment_id" => id, "comment" => %{"body" => body}},
+         socket
+       )
+       when is_binary(id) and is_binary(body) do
+    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key),
+         true <- MapSet.member?(state.can_revise, id) do
+      {:noreply, Widget.put(socket, %{state | revisions: Map.put(state.revisions, id, body)})}
+    else
+      _none -> {:noreply, socket}
     end
   end
 
@@ -207,11 +235,11 @@ defmodule RescordWeb.Widgets.Comments do
     with {:ok, state} <- Widget.fetch(socket, __MODULE__, key),
          %Comments.Comment{} = comment <- Enum.find(state.comments, &(&1.id == id)) do
       case fun.(comment, options(socket)) do
-        :ok ->
-          {:noreply, socket |> put_flash(:info, words) |> again(key, &%{&1 | problems: []})}
-
-        {:ok, _comment} ->
-          {:noreply, socket |> put_flash(:info, words) |> again(key, &%{&1 | problems: []})}
+        result when result == :ok or (is_tuple(result) and elem(result, 0) == :ok) ->
+          {:noreply,
+           socket
+           |> put_flash(:info, words)
+           |> again(key, &%{&1 | problems: [], revisions: Map.delete(&1.revisions, id)})}
 
         {:error, error} ->
           problems = for {_field, words} <- Comments.problems(error), do: words
@@ -221,6 +249,10 @@ defmodule RescordWeb.Widgets.Comments do
       _none -> {:noreply, socket}
     end
   end
+
+  # The id of the form of a new comment, the same at each mount, so that
+  # LiveView gives its words back after it connects again (issue 48).
+  defp form_id(key), do: "comment-form-#{key}"
 
   defp handle_info(%Changes.Change{domain: Comments}, socket) do
     socket =
@@ -289,6 +321,7 @@ defmodule RescordWeb.Widgets.Comments do
                 <summary>Change</summary>
                 <form
                   id={"change-comment-#{comment.id}-form"}
+                  phx-change={event("revising")}
                   phx-submit={event("revise")}
                 >
                   <input type="hidden" name="widget" value={@state.key} />
@@ -298,7 +331,7 @@ defmodule RescordWeb.Widgets.Comments do
                     name="comment[body]"
                     type="textarea"
                     label="The comment"
-                    value={comment.body}
+                    value={Map.get(@state.revisions, comment.id, comment.body)}
                     rows="3"
                     maxlength="4000"
                     required
@@ -330,7 +363,8 @@ defmodule RescordWeb.Widgets.Comments do
 
       <form
         :if={@state.can_write?}
-        id={"comment-form-#{@state.key}-#{@state.form}"}
+        id={form_id(@state.key)}
+        phx-change={event("draft")}
         phx-submit={event("post")}
         data-comment
       >

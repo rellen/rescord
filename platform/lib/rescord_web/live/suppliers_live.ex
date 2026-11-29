@@ -128,6 +128,7 @@ defmodule RescordWeb.SuppliersLive do
         :if={@suppliers != []}
         can_change?={@can_change?}
         suppliers={@suppliers}
+        drafts={@drafts}
       />
     </Layouts.app>
     """

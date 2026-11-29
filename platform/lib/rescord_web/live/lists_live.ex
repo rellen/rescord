@@ -258,6 +258,7 @@ defmodule RescordWeb.ListsLive do
         list={list}
         can_change?={@can_change?}
         shared?={@shared?}
+        drafts={@drafts}
       />
     </Layouts.app>
     """

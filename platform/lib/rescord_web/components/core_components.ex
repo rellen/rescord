@@ -259,6 +259,8 @@ defmodule RescordWeb.CoreComponents do
   end
 
   def input(%{type: "textarea"} = assigns) do
+    assigns = assign(assigns, :rest, blur("textarea", assigns.rest))
+
     ~H"""
     <div>
       <label :if={@label} for={@id}>{@label}</label>
@@ -279,7 +281,7 @@ defmodule RescordWeb.CoreComponents do
   def input(assigns) do
     assigns =
       assigns
-      |> assign(:rest, keyboard(assigns.type, assigns.rest))
+      |> assign(:rest, blur(assigns.type, keyboard(assigns.type, assigns.rest)))
       |> assign(:type, if(assigns.type == "decimal", do: "text", else: assigns.type))
 
     ~H"""
@@ -321,6 +323,15 @@ defmodule RescordWeb.CoreComponents do
   end
 
   defp keyboard(_type, rest), do: rest
+
+  # A text field tells the server its words when the focus leaves it
+  # (issue 48): LiveView never writes into the field that has the focus, so
+  # the server needs them only then, and a weak signal carries less. A page
+  # that states a `phx-debounce` keeps it.
+  defp blur(type, rest) when type in ~w(text textarea email url tel search decimal),
+    do: Map.put_new(rest, :"phx-debounce", "blur")
+
+  defp blur(_type, rest), do: rest
 
   defp error_id(id), do: "#{id}-error"
   defp hint_id(id), do: "#{id}-hint"

@@ -172,9 +172,10 @@ defmodule RescordWeb.RolesLive do
         can_remove?={@can_remove?}
         refused={@refused}
         problems={@problems}
+        drafts={@drafts}
       />
 
-      <.new_role :if={@can_define?} refused={@refused} problems={@problems} />
+      <.new_role :if={@can_define?} refused={@refused} problems={@problems} drafts={@drafts} />
     </Layouts.app>
     """
   end

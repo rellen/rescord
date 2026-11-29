@@ -59,6 +59,9 @@ defmodule RescordWeb.CatalogueHTML do
     {"Core components", "What an action refused"},
     {"Core components", "A step before an action that removes"},
     {"Core components", "Notices"},
+    # Issue 48.
+    {"Core components", "A question before a person leaves"},
+    {"Core components", "A send with no answer"},
     {"Core components", "Icons"},
     # ADR 0080.
     {"Charts", "A line chart"},

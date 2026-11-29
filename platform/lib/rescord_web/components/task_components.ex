@@ -25,7 +25,7 @@ defmodule RescordWeb.TaskComponents do
     <details id="new-task">
       <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New task</summary>
       <.problems :if={@refused_form?} list={@problems} />
-      <.form for={@form} id="task" phx-submit="plan">
+      <.form for={@form} id="task" phx-change={Drafts.event(:form)} phx-submit="plan">
         <.input field={@form[:title]} type="text" label="What to do" maxlength="120" required />
         <.input
           field={@form[:kind_id]}
@@ -85,6 +85,8 @@ defmodule RescordWeb.TaskComponents do
   attr :can_choose?, :boolean,
     default: false,
     doc: "the person can mark several tasks done, or take them, at once (issue 39)"
+
+  attr :drafts, :map, default: %{}, doc: "what the person typed and has not sent (issue 48)"
 
   @doc """
   The tasks of a day, as a collection of Cinder (ADR 0097): a search on the
@@ -174,7 +176,7 @@ defmodule RescordWeb.TaskComponents do
           </.state>
         </:col>
         <:col :let={task} label="Actions">
-          <.actions task={task} user={@user} role={@role} />
+          <.actions task={task} user={@user} role={@role} drafts={@drafts} />
         </:col>
       </Cinder.collection>
     </section>
@@ -184,6 +186,7 @@ defmodule RescordWeb.TaskComponents do
   attr :task, :map, required: true
   attr :user, :map, required: true
   attr :role, :atom, required: true
+  attr :drafts, :map, default: %{}
 
   # What a member can do with a task.
   defp actions(assigns) do
@@ -229,14 +232,18 @@ defmodule RescordWeb.TaskComponents do
       id={"skip-details-#{@task.id}"}
     >
       <summary aria-label={"Skip the task #{@task.title}"}><.icon name="forward" /> Skip</summary>
-      <form id={"skip-#{@task.id}"} phx-submit="skip">
+      <form
+        id={"skip-#{@task.id}"}
+        phx-change={Drafts.event("skip-#{@task.id}")}
+        phx-submit="skip"
+      >
         <input type="hidden" name="task_id" value={@task.id} />
         <.input
           id={"skip-#{@task.id}-reason"}
           name="skip[reason]"
           type="text"
           label={"Why you skip #{@task.title}"}
-          value=""
+          value={Drafts.value(@drafts, "skip-#{@task.id}", ["skip", "reason"], "")}
           maxlength="200"
           required
         />

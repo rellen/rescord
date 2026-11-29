@@ -106,7 +106,8 @@ defmodule RescordWeb.Router do
     delete "/sign-out", SignInController, :delete
 
     # The pages of a root user.
-    live_session :root, on_mount: @sandbox_hooks ++ [{RescordWeb.UserAuth, :require_root}] do
+    live_session :root,
+      on_mount: @sandbox_hooks ++ [{RescordWeb.UserAuth, :require_root}, RescordWeb.Drafts] do
       live "/root", RootLive
       live "/root/lists", ListsLive, :shared
       # The providers of the assistant (ADR 0069).
@@ -132,7 +133,7 @@ defmodule RescordWeb.Router do
       on_mount:
         @sandbox_hooks ++
           [{RescordWeb.UserAuth, :require_organisation}, {RescordWeb.Inbox, :count}] ++
-          [{RescordWeb.RubyLink, :check}] do
+          [{RescordWeb.RubyLink, :check}, RescordWeb.Drafts] do
       live "/o/:organisation", OrganisationLive
       live "/o/:organisation/members", MembersLive
       live "/o/:organisation/privacy", PrivacyLive

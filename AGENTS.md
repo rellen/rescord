@@ -933,6 +933,31 @@ in `CHANGELOG.md` names the KF number.
   `RescordWeb.Roles`: the layout always holds a hidden element with
   `role="alert"`, so a search of the text for that role finds one on each
   page.
+- **What a person typed survives** (issue 48, ADR 0130). A phone drops
+  the connection, and a deploy closes every page, so each form in `main`
+  with a text field keeps its words on the server and in the tab:
+  - The form has an `id` that is the same at each mount, and a
+    `phx-change`: LiveView sends the fields again after a reconnect only
+    for such a form. A form of an assign takes
+    `phx-change={Drafts.event(:form)}`, and `RescordWeb.Drafts` merges the
+    change into that assign. A form of a row, an item or a widget takes
+    `phx-change={Drafts.event("skip-#{@task.id}")}`, and each field reads
+    its value with `Drafts.value(@drafts, id, ["skip", "reason"], default)`;
+    pass `drafts={@drafts}` down to the component. A page whose own
+    change event rebuilds the form calls `Drafts.typed(form, params)` or
+    `Drafts.keep(socket, id, params)`.
+  - A write that succeeds empties its form: `push_navigate` to the page
+    again, or `push_event(socket, "rescord:clear", %{id: form_id})` when
+    the form stays.
+  - A form that keeps nothing, such as a calculator, has
+    `data-draft="none"` and a comment that says why.
+  - `<.input>` sends a text field on blur (`phx-debounce="blur"`), so a
+    person who types sends nothing until the field loses the focus; set
+    `phx-debounce` yourself where a page reacts to each key.
+  - `RescordWeb.ConsistencyTest` holds the id, the `phx-change` and the
+    kept value for each form of each page of `RescordWeb.PagesFixtures`.
+    `RescordWeb.Features.DraftsTest` holds a reconnect and the question
+    before a person leaves in a real browser.
 - **One way for each pattern of a page** (issue 35). A person who learnt one
   page knows the next one (WCAG 3.2.3 and 3.2.4), so each of these has one
   shape. `RescordWeb.ConsistencyTest` reads each page of

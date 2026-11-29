@@ -11,6 +11,7 @@ defmodule RescordWeb.ListComponents do
   attr :can_change?, :any, required: true
   attr :shared?, :any, required: true
   attr :list, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def list_value(assigns) do
     ~H"""
@@ -41,6 +42,7 @@ defmodule RescordWeb.ListComponents do
         value={@value}
         list={@list}
         can_change?={@can_change?}
+        drafts={@drafts}
       />
       <.value_soon_days
         :if={@list.key == :item_category and not @shared?}
@@ -83,6 +85,7 @@ defmodule RescordWeb.ListComponents do
   attr :value, :map, required: true
   attr :list, :map, required: true
   attr :can_change?, :boolean, required: true
+  attr :drafts, :map, default: %{}
 
   def value_units(assigns) do
     value = assigns.value
@@ -169,7 +172,11 @@ defmodule RescordWeb.ListComponents do
     </small>
     <details :if={@can_change? and @standard} id={"range-details-#{@value.id}"}>
       <summary>Range of {@value.label}</summary>
-      <form id={"range-#{@value.id}"} phx-submit="set_range">
+      <form
+        id={"range-#{@value.id}"}
+        phx-change={Drafts.event("range-#{@value.id}")}
+        phx-submit="set_range"
+      >
         <input type="hidden" name="value_id" value={@value.id} />
         <p>
           A measurement outside this range is refused, so a mistake of the unit (kg for g)
@@ -180,14 +187,28 @@ defmodule RescordWeb.ListComponents do
           name="range[lowest]"
           type="decimal"
           label={"The lowest #{@value.label}, in #{@standard.label}"}
-          value={plain_number(@value.lowest)}
+          value={
+            Drafts.value(
+              @drafts,
+              "range-#{@value.id}",
+              ["range", "lowest"],
+              plain_number(@value.lowest)
+            )
+          }
         />
         <.input
           id={"range-#{@value.id}-highest"}
           name="range[highest]"
           type="decimal"
           label={"The highest #{@value.label}, in #{@standard.label}"}
-          value={plain_number(@value.highest)}
+          value={
+            Drafts.value(
+              @drafts,
+              "range-#{@value.id}",
+              ["range", "highest"],
+              plain_number(@value.highest)
+            )
+          }
         />
         <.button type="submit">Save the range of {@value.label}</.button>
       </form>
@@ -253,6 +274,7 @@ defmodule RescordWeb.ListComponents do
   @doc "The forms that add a value to a list: a shared value, or a value of its own."
   attr :list, :any, required: true
   attr :shared?, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def add_value(assigns) do
     ~H"""
@@ -278,7 +300,7 @@ defmodule RescordWeb.ListComponents do
         </footer>
       </form>
 
-      <form id={"add-#{@list.key}"} phx-submit="add">
+      <form id={"add-#{@list.key}"} phx-change={Drafts.event("add-#{@list.key}")} phx-submit="add">
         <input type="hidden" name="dimension" value={@list.key} />
         <.input
           id={"add-#{@list.key}-name"}
@@ -289,7 +311,7 @@ defmodule RescordWeb.ListComponents do
               do: "A new shared value for #{String.downcase(@list.name)}",
               else: "A new local value for #{String.downcase(@list.name)}"
           }
-          value=""
+          value={Drafts.value(@drafts, "add-#{@list.key}", ["value", "name"], "")}
           maxlength="60"
           required
         />
@@ -307,6 +329,7 @@ defmodule RescordWeb.ListComponents do
   attr :list, :any, required: true
   attr :can_change?, :any, required: true
   attr :shared?, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def value_list(assigns) do
     ~H"""
@@ -321,10 +344,11 @@ defmodule RescordWeb.ListComponents do
           can_change?={@can_change?}
           shared?={@shared?}
           list={@list}
+          drafts={@drafts}
         />
       </ul>
 
-      <.add_value :if={@can_change?} list={@list} shared?={@shared?} />
+      <.add_value :if={@can_change?} list={@list} shared?={@shared?} drafts={@drafts} />
     </section>
     """
   end

@@ -97,7 +97,12 @@ defmodule RescordWeb.RubyChatComponents do
     <div id="ruby-manage" data-manage>
       <details id="ruby-rename" open={@name_form.errors != []}>
         <summary>Change the name</summary>
-        <.form for={@name_form} id="ruby-name" phx-submit="rename">
+        <.form
+          for={@name_form}
+          id="ruby-name"
+          phx-change={Drafts.event(:name_form)}
+          phx-submit="rename"
+        >
           <.input field={@name_form[:title]} type="text" label="Name of the conversation" />
           <footer><button type="submit">Save the name</button></footer>
         </.form>
@@ -184,6 +189,8 @@ defmodule RescordWeb.RubyChatComponents do
       "the name of the member when an administrator reads the conversation, and nil for " <>
         "the member: the reader gets no button and no form"
 
+  attr :drafts, :map, default: %{}, doc: "what the person typed and has not sent (issue 48)"
+
   def message(%{message: %{source: :user}} = assigns) do
     ~H"""
     <article data-from="member" aria-labelledby={"who-#{@message.id}"}>
@@ -235,6 +242,7 @@ defmodule RescordWeb.RubyChatComponents do
         :if={is_nil(@reader) and @message.state == :complete}
         message={@message}
         problems={@rate_problems}
+        drafts={@drafts}
       />
       <p :if={@reader && @message.state == :complete && @message.rating}>
         <small>{RubyWords.rated(@reader, @message.rating)}</small>
@@ -255,6 +263,7 @@ defmodule RescordWeb.RubyChatComponents do
   """
   attr :message, :map, required: true
   attr :problems, :list, default: [], doc: "the refusals of the last press, as sentences"
+  attr :drafts, :map, default: %{}
 
   def rate(assigns) do
     assigns =
@@ -268,6 +277,7 @@ defmodule RescordWeb.RubyChatComponents do
             as: :report,
             id: "report-#{assigns.message.id}"
           )
+          |> Drafts.typed(Map.get(assigns.drafts, "report-#{assigns.message.id}", %{}))
       )
 
     ~H"""
@@ -290,6 +300,7 @@ defmodule RescordWeb.RubyChatComponents do
         :if={@message.rating == :down}
         for={@report}
         id={"report-#{@message.id}"}
+        phx-change={Drafts.event("report-#{@message.id}")}
         phx-submit="report"
       >
         <input type="hidden" name="report[reply]" value={@message.id} />

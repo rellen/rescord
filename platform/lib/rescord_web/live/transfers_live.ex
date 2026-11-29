@@ -342,6 +342,7 @@ defmodule RescordWeb.TransfersLive do
         remote={@remote}
         residents={@residents}
         parts={@organisation.transfer_parts}
+        drafts={@drafts}
       />
 
       <.import_form :if={@can_import?} upload={@uploads.transfer_file} />

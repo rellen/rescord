@@ -407,6 +407,9 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> refute_has("dialog#shortcuts[open]")
     |> press("body", "g")
     |> press("body", "r")
+    # The "g" in the field of the new task is a word not sent (issue 48).
+    |> assert_has("dialog#leave[open]")
+    |> click_button("Leave without sending it")
     |> assert_has("h1", text: "Residents")
     |> press("body", "/")
     |> assert_has("input[data-key=search_input_class]:focus")

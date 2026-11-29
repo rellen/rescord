@@ -284,9 +284,9 @@ defmodule RescordWeb.ExpenseLive do
 
       <.expense_card expense={@expense} organisation={@organisation} people={@people} />
 
-      <.tax_correction expense={@expense} organisation={@organisation} can={@can} />
+      <.tax_correction expense={@expense} organisation={@organisation} can={@can} drafts={@drafts} />
 
-      <.decision expense={@expense} people={@people} can={@can} />
+      <.decision expense={@expense} people={@people} can={@can} drafts={@drafts} />
 
       <.payment
         expense={@expense}
@@ -294,6 +294,7 @@ defmodule RescordWeb.ExpenseLive do
         people={@people}
         can={@can}
         max_date={@max_date}
+        drafts={@drafts}
       />
 
       <.receipts

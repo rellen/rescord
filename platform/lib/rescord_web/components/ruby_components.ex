@@ -170,7 +170,7 @@ defmodule RescordWeb.RubyComponents do
 
   def provider_form(assigns) do
     ~H"""
-    <.form for={@form} id="provider" phx-submit="save">
+    <.form for={@form} id="provider" phx-change={Drafts.event(:form)} phx-submit="save">
       <.field
         form={@form}
         name={:name}
@@ -510,7 +510,7 @@ defmodule RescordWeb.RubyComponents do
     ~H"""
     <section aria-labelledby="does-heading">
       <h2 id="does-heading">What Ruby does here</h2>
-      <.form for={@form} id="ruby-settings" phx-submit="save">
+      <.form for={@form} id="ruby-settings" phx-change={Drafts.event(:form)} phx-submit="save">
         <input
           :if={match?([_one], @offers)}
           type="hidden"

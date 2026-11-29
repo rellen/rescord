@@ -181,6 +181,7 @@ defmodule RescordWeb.ConditionComponents do
   attr :episode, :any, required: true
   attr :today, :any, required: true
   attr :can, :map, required: true, doc: "whether the role can resolve, reopen, revise and remove"
+  attr :drafts, :map, default: %{}
 
   def condition_card(assigns) do
     ~H"""
@@ -225,13 +226,20 @@ defmodule RescordWeb.ConditionComponents do
 
       <details :if={@can.revise} id="revise-details">
         <summary><.icon name="pencil" /> Change this condition</summary>
-        <form id="revise" phx-submit="revise_episode">
+        <form id="revise" phx-change={Drafts.event("revise")} phx-submit="revise_episode">
           <.input
             id="revise-started-on"
             name="episode[started_on]"
             type="date"
             label="First day"
-            value={Date.to_iso8601(@episode.started_on)}
+            value={
+              Drafts.value(
+                @drafts,
+                "revise",
+                ["episode", "started_on"],
+                Date.to_iso8601(@episode.started_on)
+              )
+            }
             max={Date.to_iso8601(@today)}
             required
           />
@@ -241,7 +249,14 @@ defmodule RescordWeb.ConditionComponents do
             name="episode[ended_on]"
             type="date"
             label="Last day"
-            value={Date.to_iso8601(@episode.ended_on)}
+            value={
+              Drafts.value(
+                @drafts,
+                "revise",
+                ["episode", "ended_on"],
+                Date.to_iso8601(@episode.ended_on)
+              )
+            }
             max={Date.to_iso8601(@today)}
             required
           />
@@ -257,7 +272,7 @@ defmodule RescordWeb.ConditionComponents do
             name="episode[note]"
             type="text"
             label="Note, such as the foot or the eye"
-            value={@episode.note}
+            value={Drafts.value(@drafts, "revise", ["episode", "note"], @episode.note)}
             maxlength="200"
           />
           <footer><.button type="submit">Save the change</.button></footer>

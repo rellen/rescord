@@ -176,7 +176,12 @@ defmodule RescordWeb.PrivacyRequestLive do
             A request that is complex, or one of many from the person, can wait at most two
             more months. Tell the person, with the reason, inside the first month.
           </p>
-          <.form for={@extend_form} id="extend-form" phx-submit="extend">
+          <.form
+            for={@extend_form}
+            id="extend-form"
+            phx-change={Drafts.event(:extend_form)}
+            phx-submit="extend"
+          >
             <.input
               field={@extend_form[:extended_to]}
               type="date"
@@ -206,7 +211,12 @@ defmodule RescordWeb.PrivacyRequestLive do
             A request that is manifestly unfounded or excessive, or that another reason stops,
             is refused with words that show why. Tell the person, and how they can complain.
           </p>
-          <.form for={@refuse_form} id="refuse-form" phx-submit="refuse">
+          <.form
+            for={@refuse_form}
+            id="refuse-form"
+            phx-change={Drafts.event(:refuse_form)}
+            phx-submit="refuse"
+          >
             <.input
               field={@refuse_form[:refusal_reason]}
               type="textarea"
@@ -243,7 +253,7 @@ defmodule RescordWeb.PrivacyRequestLive do
           The request came by letter, so Rescord sent no email. Write to the person what was
           erased and what stays, then record the day here.
         </p>
-        <.form for={@told_form} id="told-form" phx-submit="told">
+        <.form for={@told_form} id="told-form" phx-change={Drafts.event(:told_form)} phx-submit="told">
           <.input field={@told_form[:told_on]} type="date" label="The day you answered" required />
           <footer><.button type="submit">Record the answer</.button></footer>
         </.form>

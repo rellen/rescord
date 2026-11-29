@@ -65,6 +65,7 @@ defmodule RescordWeb.PhotoComponents do
   attr :total, :integer, required: true
   attr :path, :string, required: true
   attr :can_make?, :boolean, required: true
+  attr :drafts, :map, default: %{}
 
   def albums(assigns) do
     ~H"""
@@ -91,8 +92,14 @@ defmodule RescordWeb.PhotoComponents do
 
       <details :if={@can_make?} id="make-album-details">
         <summary><.icon name="plus" /> New album</summary>
-        <form id="make-album" phx-submit="make_album">
-          <.input id="album-name" name="album[name]" label="Name of the album" value="" required />
+        <form id="make-album" phx-change={Drafts.event("make-album")} phx-submit="make_album">
+          <.input
+            id="album-name"
+            name="album[name]"
+            label="Name of the album"
+            value={Drafts.value(@drafts, "make-album", ["album", "name"], "")}
+            required
+          />
           <footer><.button type="submit">Add the album</.button></footer>
         </form>
       </details>
@@ -104,18 +111,19 @@ defmodule RescordWeb.PhotoComponents do
   attr :album, :any, required: true
   attr :can_rename?, :boolean, required: true
   attr :can_remove?, :boolean, required: true
+  attr :drafts, :map, default: %{}
 
   def album_actions(assigns) do
     ~H"""
     <div data-album-actions>
       <details :if={@can_rename?} id="rename-album-details">
         <summary><.icon name="pencil" /> Rename the album</summary>
-        <form id="rename-album" phx-submit="rename_album">
+        <form id="rename-album" phx-change={Drafts.event("rename-album")} phx-submit="rename_album">
           <.input
             id="album-new-name"
             name="album[name]"
             label="New name of the album"
-            value={@album.name}
+            value={Drafts.value(@drafts, "rename-album", ["album", "name"], @album.name)}
             required
           />
           <footer><.button type="submit">Save the name</.button></footer>
@@ -141,6 +149,7 @@ defmodule RescordWeb.PhotoComponents do
   attr :album, :any, required: true
   attr :max_date, :string, required: true
   attr :problems, :list, default: []
+  attr :drafts, :map, default: %{}
 
   def add_form(assigns) do
     ~H"""
@@ -173,14 +182,19 @@ defmodule RescordWeb.PhotoComponents do
             </li>
           </ul>
         </fieldset>
-        <.input id="add-caption" name="add[caption]" label="Caption" value="" />
+        <.input
+          id="add-caption"
+          name="add[caption]"
+          label="Caption"
+          value={Drafts.value(@drafts, "add-photos", ["add", "caption"], "")}
+        />
         <.input
           id="add-taken-on"
           name="add[taken_on]"
           type="date"
           label="Date"
           hint="Leave it empty for the date of the camera, or today."
-          value=""
+          value={Drafts.value(@drafts, "add-photos", ["add", "taken_on"], "")}
           max={@max_date}
         />
         <p :if={@album}>The photos go into the album {@album.name}.</p>
@@ -211,6 +225,7 @@ defmodule RescordWeb.PhotoComponents do
   attr :max_date, :string, required: true
   attr :problems, :list, default: []
   attr :problems_ref, :any, default: nil
+  attr :drafts, :map, default: %{}
 
   def grid(assigns) do
     ~H"""
@@ -228,6 +243,7 @@ defmodule RescordWeb.PhotoComponents do
           can={@can}
           max_date={@max_date}
           problems={if ref(item) == @problems_ref, do: @problems, else: []}
+          drafts={@drafts}
         />
       </li>
     </ul>
@@ -246,6 +262,7 @@ defmodule RescordWeb.PhotoComponents do
   attr :can, :map, required: true
   attr :max_date, :string, required: true
   attr :problems, :list, default: []
+  attr :drafts, :map, default: %{}
 
   defp card(assigns) do
     assigns =
@@ -285,16 +302,28 @@ defmodule RescordWeb.PhotoComponents do
 
       <details :if={@can.keep?} id={"change-#{@ref}"}>
         <summary><.icon name="pencil" /> Change</summary>
-        <form id={"keep-#{@ref}"} phx-submit="keep">
+        <form id={"keep-#{@ref}"} phx-change={Drafts.event("keep-#{@ref}")} phx-submit="keep">
           <.problems list={@problems} />
           <input type="hidden" name="photo[ref]" value={@ref} />
-          <.input id={"caption-#{@ref}"} name="photo[caption]" label="Caption" value={@item.caption} />
+          <.input
+            id={"caption-#{@ref}"}
+            name="photo[caption]"
+            label="Caption"
+            value={Drafts.value(@drafts, "keep-#{@ref}", ["photo", "caption"], @item.caption)}
+          />
           <.input
             id={"taken-on-#{@ref}"}
             name="photo[taken_on]"
             type="date"
             label="Date"
-            value={Date.to_iso8601(@item.taken_on)}
+            value={
+              Drafts.value(
+                @drafts,
+                "keep-#{@ref}",
+                ["photo", "taken_on"],
+                Date.to_iso8601(@item.taken_on)
+              )
+            }
             max={@max_date}
             required
           />

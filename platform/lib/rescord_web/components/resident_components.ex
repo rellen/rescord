@@ -49,7 +49,12 @@ defmodule RescordWeb.ResidentComponents do
       open
     >
       <summary><.icon name="door-in" /> Record the arrival</summary>
-      <.form for={@arrival_form} id="arrival" phx-submit="record_arrival">
+      <.form
+        for={@arrival_form}
+        id="arrival"
+        phx-change={Drafts.event(:arrival_form)}
+        phx-submit="record_arrival"
+      >
         <.input
           field={@arrival_form[:kind]}
           type="select"
@@ -73,7 +78,12 @@ defmodule RescordWeb.ResidentComponents do
     ~H"""
     <details id="absence-details">
       <summary><.icon name="map-pin" /> Mark as away for a time</summary>
-      <.form for={@absence_form} id="absence" phx-submit="start_absence">
+      <.form
+        for={@absence_form}
+        id="absence"
+        phx-change={Drafts.event(:absence_form)}
+        phx-submit="start_absence"
+      >
         <.input field={@absence_form[:reason]} type="text" label="Where and why" required />
         <.input
           field={@absence_form[:expected_back_on]}
@@ -99,7 +109,12 @@ defmodule RescordWeb.ResidentComponents do
     ~H"""
     <details id="departure-details">
       <summary><.icon name="door-out" /> Record the departure</summary>
-      <.form for={@departure_form} id="departure" phx-submit="record_departure">
+      <.form
+        for={@departure_form}
+        id="departure"
+        phx-change={Drafts.event(:departure_form)}
+        phx-submit="record_departure"
+      >
         <.input
           field={@departure_form[:kind]}
           type="select"
@@ -284,7 +299,12 @@ defmodule RescordWeb.ResidentComponents do
     ~H"""
     <details id="parent-details">
       <summary><.icon name="plus" /> Add a parent</summary>
-      <.form for={@parent_form} id="parent" phx-submit="record_parent">
+      <.form
+        for={@parent_form}
+        id="parent"
+        phx-change={Drafts.event(:parent_form)}
+        phx-submit="record_parent"
+      >
         <.input
           field={@parent_form[:parent_id]}
           type="select"
@@ -313,7 +333,12 @@ defmodule RescordWeb.ResidentComponents do
     ~H"""
     <details id="family-details">
       <summary><.icon name="plus" /> Add to a family</summary>
-      <.form for={@family_form} id="family" phx-submit="add_to_family">
+      <.form
+        for={@family_form}
+        id="family"
+        phx-change={Drafts.event(:family_form)}
+        phx-submit="add_to_family"
+      >
         <.input
           :if={@other_families != []}
           field={@family_form[:family_id]}
@@ -438,7 +463,12 @@ defmodule RescordWeb.ResidentComponents do
     ~H"""
     <details id="identifier-details">
       <summary><.icon name="identification" /> Add an identifier</summary>
-      <.form for={@identifier_form} id="identifier" phx-submit="add_identifier">
+      <.form
+        for={@identifier_form}
+        id="identifier"
+        phx-change={Drafts.event(:identifier_form)}
+        phx-submit="add_identifier"
+      >
         <.input
           field={@identifier_form[:kind_id]}
           type="select"

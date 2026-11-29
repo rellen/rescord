@@ -131,7 +131,12 @@ defmodule RescordWeb.RootPrivacyLive do
 
       <section id="server-settings" aria-labelledby="server-heading">
         <h2 id="server-heading">What the notices say about the server</h2>
-        <.form for={@settings_form} id="server" phx-submit="save">
+        <.form
+          for={@settings_form}
+          id="server"
+          phx-change={Drafts.event(:settings_form)}
+          phx-submit="save"
+        >
           <.input
             field={@settings_form[:operator_name]}
             type="text"
@@ -186,7 +191,12 @@ defmodule RescordWeb.RootPrivacyLive do
           first. A member who is the last one able to change the members of an organisation
           stays until another person can.
         </p>
-        <.form for={@erase_form} id="erase-account-form" phx-submit="erase">
+        <.form
+          for={@erase_form}
+          id="erase-account-form"
+          phx-change={Drafts.event(:erase_form)}
+          phx-submit="erase"
+        >
           <.input
             field={@erase_form[:email]}
             type="email"

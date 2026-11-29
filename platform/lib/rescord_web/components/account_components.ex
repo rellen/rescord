@@ -152,7 +152,12 @@ defmodule RescordWeb.AccountComponents do
     ~H"""
     <section aria-labelledby="invite-heading">
       <h2 id="invite-heading"><.icon name="user-plus" /> Invite a person</h2>
-      <.form for={@invite_form} id="invite" phx-submit="invite">
+      <.form
+        for={@invite_form}
+        id="invite"
+        phx-change={Drafts.event(:invite_form)}
+        phx-submit="invite"
+      >
         <.input
           field={@invite_form[:email]}
           type="email"
@@ -211,6 +216,7 @@ defmodule RescordWeb.AccountComponents do
       <.form
         for={@organisation_form}
         id="new-organisation"
+        phx-change={Drafts.event(:organisation_form)}
         phx-submit="create_organisation"
         aria-labelledby="new-organisation-heading"
       >
@@ -277,7 +283,13 @@ defmodule RescordWeb.AccountComponents do
         </li>
       </ul>
 
-      <.form for={@root_form} id="new-root" phx-submit="make_root" aria-labelledby="new-root-heading">
+      <.form
+        for={@root_form}
+        id="new-root"
+        phx-change={Drafts.event(:root_form)}
+        phx-submit="make_root"
+        aria-labelledby="new-root-heading"
+      >
         <h3 id="new-root-heading">Make a user a root user</h3>
         <.input
           field={@root_form[:email]}
@@ -317,7 +329,13 @@ defmodule RescordWeb.AccountComponents do
         departure is not after today, and the age of a resident counts to today.
       </p>
 
-      <.form :if={@can_change?} for={@form} id="settings" phx-submit="save">
+      <.form
+        :if={@can_change?}
+        for={@form}
+        id="settings"
+        phx-change={Drafts.event(:form)}
+        phx-submit="save"
+      >
         <.input
           field={@form[:time_zone]}
           label="Time zone, for example Australia/Brisbane"
@@ -361,7 +379,13 @@ defmodule RescordWeb.AccountComponents do
         of day and a number. The words of the pages are English in each one.
       </p>
 
-      <.form :if={@can_change?} for={@locale_form} id="locale" phx-submit="save_locale">
+      <.form
+        :if={@can_change?}
+        for={@locale_form}
+        id="locale"
+        phx-change={Drafts.event(:locale_form)}
+        phx-submit="save_locale"
+      >
         <.input
           field={@locale_form[:locale]}
           type="select"
@@ -398,7 +422,13 @@ defmodule RescordWeb.AccountComponents do
         a number of its own. A smaller number here removes no task that exists.
       </p>
 
-      <.form :if={@can_change?} for={@ahead_form} id="ahead" phx-submit="save_ahead">
+      <.form
+        :if={@can_change?}
+        for={@ahead_form}
+        id="ahead"
+        phx-change={Drafts.event(:ahead_form)}
+        phx-submit="save_ahead"
+      >
         <.input
           field={@ahead_form[:task_days_ahead]}
           type="number"

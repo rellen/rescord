@@ -52,7 +52,7 @@ defmodule RescordWeb.GroupComponents do
     ~H"""
     <details id="new-group">
       <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New group</summary>
-      <.form for={@form} id="group" phx-submit="form">
+      <.form for={@form} id="group" phx-change={Drafts.event(:form)} phx-submit="form">
         <.input field={@form[:name]} type="text" label="Name, if the group has one" maxlength="80" />
         <.input
           field={@form[:kind_id]}
@@ -83,7 +83,7 @@ defmodule RescordWeb.GroupComponents do
     ~H"""
     <details id="change-group">
       <summary><.icon name="pencil" /> Change the group</summary>
-      <.form for={@form} id="group" phx-submit="revise">
+      <.form for={@form} id="group" phx-change={Drafts.event(:form)} phx-submit="revise">
         <.input
           field={@form[:name]}
           type="text"
@@ -192,7 +192,7 @@ defmodule RescordWeb.GroupComponents do
     ~H"""
     <details id="add-member">
       <summary><.icon name="plus" /> Add a resident</summary>
-      <.form for={@join_form} id="member" phx-submit="join">
+      <.form for={@join_form} id="member" phx-change={Drafts.event(:join_form)} phx-submit="join">
         <.input
           field={@join_form[:resident_id]}
           type="select"

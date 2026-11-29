@@ -166,7 +166,7 @@ defmodule RescordWeb.RootPushLive do
         </.confirm>
       </section>
 
-      <.form for={@form} id="push-settings" phx-submit="save">
+      <.form for={@form} id="push-settings" phx-change={Drafts.event(:form)} phx-submit="save">
         <h2>Sending</h2>
         <.input
           field={@form[:contact]}

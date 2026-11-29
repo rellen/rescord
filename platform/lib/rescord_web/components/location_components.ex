@@ -18,7 +18,7 @@ defmodule RescordWeb.LocationComponents do
     ~H"""
     <details id="new-location">
       <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New location</summary>
-      <.form for={@form} id="location" phx-submit="add">
+      <.form for={@form} id="location" phx-change={Drafts.event(:form)} phx-submit="add">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input
           field={@form[:kind_id]}
@@ -110,7 +110,12 @@ defmodule RescordWeb.LocationComponents do
     ~H"""
     <details id="put-here">
       <summary><.icon name="plus" /> Put a resident or a group here</summary>
-      <.form for={@place_form} id="placement" phx-submit="place">
+      <.form
+        for={@place_form}
+        id="placement"
+        phx-change={Drafts.event(:place_form)}
+        phx-submit="place"
+      >
         <.input
           field={@place_form[:resident_id]}
           type="select"
@@ -231,7 +236,7 @@ defmodule RescordWeb.LocationComponents do
     ~H"""
     <details id="change-location">
       <summary><.icon name="pencil" /> Change the location</summary>
-      <.form for={@form} id="location" phx-submit="revise">
+      <.form for={@form} id="location" phx-change={Drafts.event(:form)} phx-submit="revise">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input
           field={@form[:kind_id]}
@@ -260,7 +265,7 @@ defmodule RescordWeb.LocationComponents do
     ~H"""
     <details id="move-location">
       <summary>Put this location inside another</summary>
-      <.form for={@move_form} id="move" phx-submit="move">
+      <.form for={@move_form} id="move" phx-change={Drafts.event(:move_form)} phx-submit="move">
         <.input
           field={@move_form[:parent_id]}
           type="select"

@@ -16,6 +16,7 @@ defmodule RescordWeb.RoleComponents do
   attr :can_remove?, :boolean, required: true
   attr :refused, :any, required: true
   attr :problems, :list, required: true
+  attr :drafts, :map, default: %{}
 
   def roles_list(assigns) do
     ~H"""
@@ -44,6 +45,7 @@ defmodule RescordWeb.RoleComponents do
             fields={fields_of(@refused, role)}
             button={"Save the role #{role.name}"}
             problems={if refused_role?(@refused, role), do: @problems, else: []}
+            drafts={@drafts}
           />
         </details>
 
@@ -66,6 +68,7 @@ defmodule RescordWeb.RoleComponents do
   @doc "The form of a new role, in a part of the page that is closed at first."
   attr :refused, :any, required: true
   attr :problems, :list, required: true
+  attr :drafts, :map, default: %{}
 
   def new_role(assigns) do
     ~H"""
@@ -75,6 +78,7 @@ defmodule RescordWeb.RoleComponents do
         id="define"
         event="define"
         role_id={nil}
+        drafts={@drafts}
         fields={
           case @refused do
             {:define, fields} -> fields
@@ -94,13 +98,17 @@ defmodule RescordWeb.RoleComponents do
   attr :fields, :map, required: true
   attr :button, :string, required: true
   attr :problems, :list, required: true
+  attr :drafts, :map, default: %{}
 
   # The form of a role: its name, and a box for each power.
   def role_form(assigns) do
-    assigns = assign(assigns, chosen: List.wrap(assigns.fields["powers"]))
+    # What the person typed and has not sent (issue 48) wins over the fields.
+    typed = get_in(assigns.drafts, [assigns.id, "role"])
+    fields = if is_map(typed), do: Map.merge(assigns.fields, typed), else: assigns.fields
+    assigns = assign(assigns, fields: fields, chosen: List.wrap(fields["powers"]))
 
     ~H"""
-    <form id={@id} phx-submit={@event}>
+    <form id={@id} phx-change={Drafts.event(@id)} phx-submit={@event}>
       <.problems list={@problems} />
       <input :if={@role_id} type="hidden" name="role_id" value={@role_id} />
       <.input

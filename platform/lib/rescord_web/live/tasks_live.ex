@@ -388,6 +388,7 @@ defmodule RescordWeb.TasksLive do
         role={@role}
         now={@now}
         can_choose?={@can_choose?}
+        drafts={@drafts}
       />
     </Layouts.app>
     """

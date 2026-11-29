@@ -374,7 +374,7 @@ defmodule RescordWeb.Layouts do
       <.flash
         id="client-error"
         kind={:error}
-        title={gettext("We can't find the internet")}
+        title={gettext("No connection.")}
         phx-disconnected={
           JS.show(to: ".phx-client-error #client-error", display: "flex")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -382,13 +382,16 @@ defmodule RescordWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")} <.icon name="arrow-path" spin />
+        {gettext(
+          "Rescord is trying again. What you typed stays on this page: send it when this note goes."
+        )}
+        <.icon name="arrow-path" spin />
       </.flash>
 
       <.flash
         id="server-error"
         kind={:error}
-        title={gettext("Something went wrong!")}
+        title={gettext("This page stopped.")}
         phx-disconnected={
           JS.show(to: ".phx-server-error #server-error", display: "flex")
           |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
@@ -396,7 +399,8 @@ defmodule RescordWeb.Layouts do
         phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")} <.icon name="arrow-path" spin />
+        {gettext("Rescord is starting it again. What you typed stays on this page.")}
+        <.icon name="arrow-path" spin />
       </.flash>
     </div>
     """

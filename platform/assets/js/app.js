@@ -48,7 +48,18 @@ import {Push} from "./push"
 // The menu of a phone closes when the Tab key leaves it (ADR 0111).
 import {listen as listenToMenus} from "./menu"
 // A form that opens takes the focus, and Ctrl+Enter sends a text area (ADR 0111).
-import {listen as listenToForms, showProblem, watch as watchForms} from "./forms"
+// The words that a person typed stay in the tab until they are sent (issue 48).
+import {
+  giveBack as giveBackWords,
+  interrupted as sendsInterrupted,
+  keep as keepWords,
+  keepMark as keepSentMark,
+  listen as listenToForms,
+  showProblem,
+  watch as watchForms,
+} from "./forms"
+// A question before a person leaves words that they did not send (issue 48).
+import {listen as askBeforeLeaving} from "./leave"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -60,6 +71,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     onBeforeElUpdated: (from, to) => {
       keepCinderTables(from, to)
       keepDetailsOpen(from, to)
+      keepSentMark(from, to)
     },
     onPatchEnd: () => {
       enhanceCinderTables()
@@ -67,6 +79,8 @@ const liveSocket = new LiveSocket("/live", Socket, {
       window.setTimeout(restoreFocus, 0)
       // A form that the server refused shows its first problem (ADR 0111).
       window.setTimeout(showProblem, 0)
+      // A form that a patch emptied gets the words of the tab back (issue 48).
+      window.setTimeout(giveBackWords, 0)
     },
   },
 })
@@ -83,6 +97,11 @@ listenForNewPages()
 listenToMenus()
 listenToForms()
 watchForms()
+keepWords()
+askBeforeLeaving(liveSocket)
+// A send that had no answer when the connection dropped (issue 48).
+liveSocket.getSocket().onError(sendsInterrupted)
+liveSocket.getSocket().onClose(sendsInterrupted)
 listenForShortcuts()
 
 // The bar at the top of a page that loads, on a live navigation and on a
@@ -90,7 +109,10 @@ listenForShortcuts()
 // `data-loading` (ADR 0090), so it has the lead colour of each scheme, and
 // it does not move where the device asks for less motion.
 window.addEventListener("phx:page-loading-start", _info => document.documentElement.setAttribute("data-loading", ""))
-window.addEventListener("phx:page-loading-stop", _info => document.documentElement.removeAttribute("data-loading"))
+window.addEventListener("phx:page-loading-stop", _info => {
+  document.documentElement.removeAttribute("data-loading")
+  window.setTimeout(giveBackWords, 0)
+})
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()

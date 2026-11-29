@@ -511,7 +511,13 @@ defmodule RescordWeb.JournalLive do
         resident={@resident}
       />
 
-      <.condition_card :if={@episode} episode={@episode} today={@today} can={@can_episode} />
+      <.condition_card
+        :if={@episode}
+        episode={@episode}
+        today={@today}
+        can={@can_episode}
+        drafts={@drafts}
+      />
 
       <.new_entry
         :if={@can_write?}
@@ -593,6 +599,7 @@ defmodule RescordWeb.JournalLive do
               conditions={@conditions}
               can_track?={@can_track?}
               comments_link?={is_nil(@entry)}
+              drafts={@drafts}
             />
           </:item>
         </Cinder.collection>

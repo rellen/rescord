@@ -31,7 +31,7 @@ defmodule RescordWeb.FaultComponents do
         such as <code>/o/:organisation/residents/:id</code>. A fault never holds what a person typed,
         a name, an address, or the path of a request.
       </p>
-      <.form for={@form} id="faults-settings" phx-submit="save">
+      <.form for={@form} id="faults-settings" phx-change={Drafts.event(:form)} phx-submit="save">
         <fieldset id="faults-reporters">
           <legend>Reporters</legend>
           <input type="hidden" name={@form[:reporters].name <> "[]"} value="" />

@@ -278,6 +278,7 @@ defmodule RescordWeb.ExpenseComponents do
   attr :expense, :any, required: true
   attr :people, :map, required: true
   attr :can, :map, required: true
+  attr :drafts, :map, default: %{}
 
   def decision(assigns) do
     ~H"""
@@ -288,13 +289,13 @@ defmodule RescordWeb.ExpenseComponents do
       </p>
       <details :if={@can.decline?} id="decline-details">
         <summary><.icon name="x-circle" /> Decline</summary>
-        <form id="decline" phx-submit="decline">
+        <form id="decline" phx-change={Drafts.event("decline")} phx-submit="decline">
           <.input
             id="decline-reason"
             name="decline[reason]"
             type="textarea"
             label="Reason"
-            value=""
+            value={Drafts.value(@drafts, "decline", ["decline", "reason"], "")}
             rows="2"
             maxlength="500"
             hint={"#{ExpenseWords.person(@people, @expense.author_id)} reads the reason, and can change the expense and send it again."}
@@ -315,19 +316,27 @@ defmodule RescordWeb.ExpenseComponents do
   attr :expense, :any, required: true
   attr :organisation, :any, required: true
   attr :can, :map, required: true
+  attr :drafts, :map, default: %{}
 
   def tax_correction(assigns) do
     ~H"""
     <details :if={@can.set_tax? and @organisation.tax_name} id="tax-details">
       <summary><.icon name="pencil" /> Correct the {@organisation.tax_name}</summary>
-      <form id="tax" phx-submit="set_tax">
+      <form id="tax" phx-change={Drafts.event("tax")} phx-submit="set_tax">
         <.input
           id="tax-amount"
           name="tax[amount]"
           label={"#{@organisation.tax_name} in the amount, in #{ExpenseWords.currency_plural(@expense.amount.currency)}"}
           inputmode="decimal"
           autocomplete="off"
-          value={if @expense.tax, do: ExpenseWords.plain(@expense.tax), else: ""}
+          value={
+            Drafts.value(
+              @drafts,
+              "tax",
+              ["tax", "amount"],
+              if(@expense.tax, do: ExpenseWords.plain(@expense.tax), else: "")
+            )
+          }
           hint="Leave it empty for an expense with none. The amount and the decision stay as they are."
         />
         <footer><.button type="submit">Save the {@organisation.tax_name}</.button></footer>
@@ -345,6 +354,7 @@ defmodule RescordWeb.ExpenseComponents do
   attr :people, :map, required: true
   attr :can, :map, required: true
   attr :max_date, :string, required: true
+  attr :drafts, :map, default: %{}
 
   def payment(assigns) do
     ~H"""
@@ -358,13 +368,18 @@ defmodule RescordWeb.ExpenseComponents do
         {@organisation.name} owes {ExpenseWords.person(@people, @expense.payer_id)}
         <span data-money>{ExpenseWords.money(@expense.amount)}</span>. Rescord sends no money: record the payment here after you make it.
       </p>
-      <form :if={@can.reimburse?} id="reimburse" phx-submit="reimburse">
+      <form
+        :if={@can.reimburse?}
+        id="reimburse"
+        phx-change={Drafts.event("reimburse")}
+        phx-submit="reimburse"
+      >
         <.input
           id="reimburse-on"
           name="reimburse[on]"
           type="date"
           label="Date of the payment"
-          value={@max_date}
+          value={Drafts.value(@drafts, "reimburse", ["reimburse", "on"], @max_date)}
           max={@max_date}
           required
         />
@@ -372,7 +387,7 @@ defmodule RescordWeb.ExpenseComponents do
           id="reimburse-reference"
           name="reimburse[reference]"
           label="Reference (optional)"
-          value=""
+          value={Drafts.value(@drafts, "reimburse", ["reimburse", "reference"], "")}
           maxlength="120"
           hint="For example the reference of the bank payment."
         />
@@ -491,6 +506,7 @@ defmodule RescordWeb.ExpenseComponents do
   attr :can_change?, :any, required: true
   attr :problems, :list, default: []
   attr :problems_at, :any, default: nil
+  attr :drafts, :map, default: %{}
 
   def tax_setting(assigns) do
     ~H"""
@@ -504,12 +520,17 @@ defmodule RescordWeb.ExpenseComponents do
       <p :if={!@organisation.tax_name}>
         The expenses record no tax. Give the name of a tax, and an expense can hold the part of its amount that is that tax.
       </p>
-      <form :if={@can_change?} id="tax-name" phx-submit="save_tax_name">
+      <form
+        :if={@can_change?}
+        id="tax-name"
+        phx-change={Drafts.event("tax-name")}
+        phx-submit="save_tax_name"
+      >
         <.input
           id="tax-name-text"
           name="tax[name]"
           label="Name of the tax"
-          value={@organisation.tax_name || ""}
+          value={Drafts.value(@drafts, "tax-name", ["tax", "name"], @organisation.tax_name || "")}
           maxlength="12"
           autocomplete="off"
           hint="For example GST or VAT. Leave it empty to record no tax on an expense."

@@ -125,8 +125,11 @@ Each point below is fixed unless it says otherwise.
 
 ## What was looked at and is right
 
-- No page has a dialog of its own. Three buttons of the photos ask with
-  the dialog of the browser (`data-confirm`), which a phone draws itself.
+- Two dialogs are our own: the list of the keyboard shortcuts (ADR 0129),
+  and the question before a person leaves words that they did not send
+  (issue 48), which is as wide as the phone allows, less the gutter.
+  Nothing asks with the dialog of the browser: a confirm step opens in
+  its place on the page (issue 35).
 - The viewport meta is `width=device-width, initial-scale=1`. Nothing
   stops a person from making the page larger.
 - The filters of a table of Cinder are one column on a phone, and the
@@ -154,3 +157,8 @@ Each point below is fixed unless it says otherwise.
   of a wide screen has no room for them.
 - **A long form is one long page**: the form of a resident, and the open
   forms of an item. Nothing is lost, and it takes a long scroll.
+- **Nobody checked on a real phone that typed words survive a weak
+  signal** (issue 48). The browser tests close the connection in
+  Chromium on a computer. Look on a phone at: a comment typed in a lift
+  or on a train, a page that the phone puts to sleep and wakes, and the
+  question before a person leaves, with a screen reader on.

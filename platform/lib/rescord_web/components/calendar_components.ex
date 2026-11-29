@@ -62,7 +62,7 @@ defmodule RescordWeb.CalendarComponents do
     <section aria-labelledby="new-feed-heading">
       <h2 id="new-feed-heading">Make a feed</h2>
       <.problems list={@problems} />
-      <.form for={@form} id="new-feed" phx-submit="subscribe">
+      <.form for={@form} id="new-feed" phx-change={Drafts.event(:form)} phx-submit="subscribe">
         <.input
           field={@form[:name]}
           label="Name, as your calendar app shows it"

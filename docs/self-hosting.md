@@ -77,6 +77,17 @@ section "Upgrade notes" of the release in `CHANGELOG.md` says which.
 The branch `main` has changes that no release has yet. Read this guide at
 the tag of the version that you install.
 
+A start of a new version closes the connection of each open page. The
+pages join again by themselves when the server is back, and keep what a
+person typed and had not sent (issue 48): the words of each form, also a
+form in a row of a table. A person who sent a form while the server
+stopped sees "The connection dropped while this was sent", and looks
+before sending it again. A version that renames a field or the id of a
+form loses the words of that form once, at the first join after the
+upgrade. The words live in the memory of the tab only: a reload, or a
+closed tab, ends them. So upgrade when few people type, as for any
+restart.
+
 Each release has a software bill of materials (SBOM) and an attestation of
 the workflow that built it (issue 52). The image holds an SBOM and the
 provenance of its build for each architecture, and each tarball has an SBOM

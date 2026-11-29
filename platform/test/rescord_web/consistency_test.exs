@@ -43,6 +43,113 @@ defmodule RescordWeb.ConsistencyTest do
     assert problems == [], Enum.join(problems, "\n")
   end
 
+  # Issue 48: a form in which a person types keeps the words through a
+  # render, and after LiveView connects again. Each form of `main` with a
+  # text field has an id and `phx-change`, and two mounts draw the same
+  # ids. Each one draws again the words that its change event sent. A form
+  # with `data-draft="none"` says why in a comment; a filter of a collection
+  # is of Cinder.
+  test "each form keeps what a person typed", context do
+    conn = sign_in(build_conn(), context.administrator)
+
+    problems =
+      context.pages
+      |> Enum.filter(&live?(&1, conn))
+      |> Enum.flat_map(&draft_problems(&1, conn))
+
+    assert problems == [], Enum.join(problems, "\n")
+  end
+
+  defp live?(path, conn), do: conn |> get(path) |> html_response(200) =~ "data-phx-main"
+
+  defp draft_problems(path, conn) do
+    {:ok, view, _html} = live(conn, path)
+    render_async(view)
+    document = view |> render() |> LazyHTML.from_fragment()
+    forms = typed_forms(document)
+
+    {:ok, again, _html} = live(conn, path)
+    render_async(again)
+    ids_again = again |> render() |> LazyHTML.from_fragment() |> typed_forms() |> Enum.map(&id/1)
+
+    shape =
+      for form <- forms,
+          problem = shape_problem(form, ids_again),
+          problem != nil,
+          do: "#{path} #{problem}"
+
+    kept =
+      for form <- forms,
+          id(form) && change(form),
+          problem = kept_problem(view, form),
+          problem != nil,
+          do: "#{path} #{problem}"
+
+    shape ++ kept
+  end
+
+  @text ~S|textarea, input:not([type]), input[type="text"], input[type="search"], | <>
+          ~S|input[type="email"], input[type="url"], input[type="tel"]|
+
+  # The forms of `main` with a text field, but a filter of Cinder and a form
+  # that keeps no draft.
+  defp typed_forms(document) do
+    for form <- LazyHTML.query(document, "main form"),
+        count(form, @text) > 0,
+        change(form) != "filter_change",
+        attribute(form, "data-draft") != "none",
+        do: form
+  end
+
+  defp shape_problem(form, ids_again) do
+    cond do
+      is_nil(id(form)) -> "has a form with a text field and no id"
+      is_nil(change(form)) -> "has the form #{id(form)} with no phx-change"
+      id(form) not in ids_again -> "draws the form #{id(form)} with another id at a new mount"
+      true -> nil
+    end
+  end
+
+  # The page draws again the words of a change of each text field.
+  defp kept_problem(view, form) do
+    fields = LazyHTML.query(form, @text) |> Enum.filter(&attribute(&1, "name"))
+    typed = Map.new(fields, &{attribute(&1, "name"), words(&1)})
+    params = typed |> URI.encode_query() |> Plug.Conn.Query.decode()
+
+    view |> element("form##{id(form)}") |> render_change(params)
+
+    drawn = view |> render() |> LazyHTML.from_fragment() |> LazyHTML.query("form##{id(form)}")
+
+    lost =
+      for {name, words} <- typed,
+          field = drawn |> LazyHTML.query(~s([name="#{name}"])) |> Enum.at(0),
+          value(field) != words,
+          do: name
+
+    if lost != [], do: "loses what a person typed in #{Enum.join(lost, ", ")} of #{id(form)}"
+  end
+
+  defp words(field) do
+    cond do
+      attribute(field, "type") == "email" -> "kim@example.org"
+      attribute(field, "type") == "url" -> "https://example.org/words"
+      attribute(field, "inputmode") in ["decimal", "numeric"] -> "12.5"
+      true -> "Words of a test"
+    end
+  end
+
+  defp value(nil), do: nil
+
+  defp value(field) do
+    if LazyHTML.tag(field) == ["textarea"],
+      do: field |> LazyHTML.text() |> String.trim_leading("\n"),
+      else: attribute(field, "value")
+  end
+
+  defp id(form), do: attribute(form, "id")
+  defp change(form), do: attribute(form, "phx-change")
+  defp attribute(node, name), do: node |> LazyHTML.attribute(name) |> List.first()
+
   # The markup of a page, after a live page has connected and Cinder has
   # read its rows.
   defp html(path, conn) do

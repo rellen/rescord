@@ -116,7 +116,9 @@ defmodule RescordWeb.PhotosLive do
   end
 
   @impl true
-  def handle_event("choose", _params, socket), do: {:noreply, socket}
+  # The choice of the files, and the words that a person typed (issue 48).
+  def handle_event("choose", params, socket),
+    do: {:noreply, Drafts.keep(socket, "add-photos", params)}
 
   def handle_event("cancel_photo", %{"ref" => ref}, socket) when is_binary(ref) do
     {:noreply, cancel_upload(socket, :photos, ref)}
@@ -357,6 +359,7 @@ defmodule RescordWeb.PhotosLive do
         total={length(@items)}
         path={path(assigns)}
         can_make?={@can.make_album?}
+        drafts={@drafts}
       />
 
       <section aria-labelledby="photos-heading">
@@ -366,6 +369,7 @@ defmodule RescordWeb.PhotosLive do
           album={@album}
           can_rename?={@can.rename_album?}
           can_remove?={@can.remove_album?}
+          drafts={@drafts}
         />
         <.add_form
           :if={assigns[:uploads][:photos]}
@@ -373,6 +377,7 @@ defmodule RescordWeb.PhotosLive do
           album={@album}
           max_date={@max_date}
           problems={if @problems_at == :add, do: @problems, else: []}
+          drafts={@drafts}
         />
         <.grid
           items={@shown}
@@ -386,6 +391,7 @@ defmodule RescordWeb.PhotosLive do
           max_date={@max_date}
           problems={@problems}
           problems_ref={@problems_at}
+          drafts={@drafts}
         />
       </section>
     </Layouts.app>

@@ -140,7 +140,9 @@ defmodule RescordWeb.ExpenseFormLive do
   end
 
   @impl true
-  def handle_event("choose", _params, socket), do: {:noreply, socket}
+  # The choice of the files, and the words that a person typed (issue 48).
+  def handle_event("choose", params, socket),
+    do: {:noreply, assign(socket, form: Drafts.typed(socket.assigns.form, params))}
 
   def handle_event("cancel_receipt", %{"ref" => ref}, socket) when is_binary(ref) do
     {:noreply, cancel_upload(socket, :receipts, ref)}

@@ -169,6 +169,8 @@ defmodule RescordWeb do
       alias Phoenix.LiveView.JS
       alias RescordWeb.Icons
       alias RescordWeb.Layouts
+      # The words that a person typed and has not sent (issue 48).
+      alias RescordWeb.Drafts
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

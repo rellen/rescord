@@ -1,0 +1,15 @@
+<%!-- A form whose send had no answer when the connection dropped keeps
+     what the person typed, and says so (issue 48). --%>
+<form id="example-unsure-comment" data-sent-unsure>
+  <.input
+    type="textarea"
+    id="example-unsure-body"
+    name="example_unsure[body]"
+    label="Write a comment"
+    value="She limps on the left."
+  />
+  <p data-sent-unsure-line>
+    The connection dropped while this was sent. Look above before you send it again: it may be there already.
+  </p>
+  <.button type="button">Write the comment</.button>
+</form>

@@ -260,7 +260,12 @@ defmodule RescordWeb.InventoryComponents do
     <details id="receive">
       <summary><.icon name={Icons.movement(:received)} /> Stock came in</summary>
       <.problems :if={@refused == :receive} list={@problems} />
-      <.form for={@form} id="receive-form" phx-submit="receive">
+      <.form
+        for={@form}
+        id="receive-form"
+        phx-change={Drafts.event(:receive_form)}
+        phx-submit="receive"
+      >
         <.input
           field={@form[:lot_id]}
           type="select"
@@ -323,7 +328,7 @@ defmodule RescordWeb.InventoryComponents do
     <details id="use">
       <summary><.icon name={Icons.movement(:used)} /> Stock was used</summary>
       <.problems :if={@refused == :use} list={@problems} />
-      <.form for={@form} id="use-form" phx-submit="use">
+      <.form for={@form} id="use-form" phx-change={Drafts.event(:use_form)} phx-submit="use">
         <.input
           field={@form[:source]}
           type="select"
@@ -357,7 +362,7 @@ defmodule RescordWeb.InventoryComponents do
     <details id="move">
       <summary><.icon name={Icons.movement(:moved)} /> Stock moved to another location</summary>
       <.problems :if={@refused == :move} list={@problems} />
-      <.form for={@form} id="move-form" phx-submit="move">
+      <.form for={@form} id="move-form" phx-change={Drafts.event(:move_form)} phx-submit="move">
         <.input
           field={@form[:source]}
           type="select"
@@ -397,7 +402,12 @@ defmodule RescordWeb.InventoryComponents do
     <details id="discard">
       <summary><.icon name={Icons.movement(:discarded)} /> Stock was thrown out</summary>
       <.problems :if={@refused == :discard} list={@problems} />
-      <.form for={@form} id="discard-form" phx-submit="discard">
+      <.form
+        for={@form}
+        id="discard-form"
+        phx-change={Drafts.event(:discard_form)}
+        phx-submit="discard"
+      >
         <.input
           field={@form[:source]}
           type="select"
@@ -434,7 +444,7 @@ defmodule RescordWeb.InventoryComponents do
       <p>
         Give the number that is there. Rescord records the difference from its own number.
       </p>
-      <.form for={@form} id="count-form" phx-submit="count">
+      <.form for={@form} id="count-form" phx-change={Drafts.event(:count_form)} phx-submit="count">
         <.input field={@form[:lot_id]} type="select" label="Lot" options={@lots} />
         <.input
           field={@form[:location_id]}
@@ -589,7 +599,7 @@ defmodule RescordWeb.InventoryComponents do
     <details id="edit-item">
       <summary><.icon name="pencil" /> Change the item</summary>
       <.problems :if={@refused == :item} list={@problems} />
-      <.form for={@form} id="item-form" phx-submit="revise">
+      <.form for={@form} id="item-form" phx-change={Drafts.event(:item_form)} phx-submit="revise">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input
           field={@form[:category_id]}
@@ -642,7 +652,12 @@ defmodule RescordWeb.InventoryComponents do
           the stock there is below {InventoryWords.quantity(level.quantity, @item)}
         </li>
       </ul>
-      <.form for={@form} id="reorder-form" phx-submit="set_level">
+      <.form
+        for={@form}
+        id="reorder-form"
+        phx-change={Drafts.event(:reorder_form)}
+        phx-submit="set_level"
+      >
         <.input
           field={@form[:location_id]}
           type="select"
@@ -820,7 +835,7 @@ defmodule RescordWeb.InventoryComponents do
     ~H"""
     <details id="new-item">
       <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New item</summary>
-      <.form for={@form} id="item" phx-submit="add">
+      <.form for={@form} id="item" phx-change={Drafts.event(:form)} phx-submit="add">
         <.input field={@form[:name]} type="text" label="Name" maxlength="80" required />
         <.input
           field={@form[:category_id]}
@@ -900,19 +915,24 @@ defmodule RescordWeb.InventoryComponents do
   def item_path(organisation, item), do: ~p"/o/#{organisation.short_name}/inventory/#{item.id}"
   @doc "The form that changes a supplier."
   attr :supplier, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def supplier_form(assigns) do
     ~H"""
     <details id={"change-details-#{@supplier.id}"}>
       <summary><.icon name="pencil" /> Change</summary>
-      <form id={"change-#{@supplier.id}"} phx-submit="revise">
+      <form
+        id={"change-#{@supplier.id}"}
+        phx-change={Drafts.event("change-#{@supplier.id}")}
+        phx-submit="revise"
+      >
         <input type="hidden" name="supplier_id" value={@supplier.id} />
         <.input
           id={"change-#{@supplier.id}-name"}
           name="change[name]"
           type="text"
           label={"Name of #{@supplier.name}"}
-          value={@supplier.name}
+          value={Drafts.value(@drafts, "change-#{@supplier.id}", ["change", "name"], @supplier.name)}
           maxlength="120"
           required
         />
@@ -921,7 +941,9 @@ defmodule RescordWeb.InventoryComponents do
           name="change[contact]"
           type="text"
           label={"How to reach #{@supplier.name}"}
-          value={@supplier.contact}
+          value={
+            Drafts.value(@drafts, "change-#{@supplier.id}", ["change", "contact"], @supplier.contact)
+          }
           maxlength="500"
         />
         <.input
@@ -929,7 +951,7 @@ defmodule RescordWeb.InventoryComponents do
           name="change[note]"
           type="text"
           label={"Note about #{@supplier.name}"}
-          value={@supplier.note}
+          value={Drafts.value(@drafts, "change-#{@supplier.id}", ["change", "note"], @supplier.note)}
           maxlength="1000"
         />
         <footer><.button type="submit">Save the supplier</.button></footer>
@@ -960,6 +982,7 @@ defmodule RescordWeb.InventoryComponents do
   @doc "One supplier in the table, with the forms that keep it."
   attr :supplier, :any, required: true
   attr :can_change?, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def supplier_row(assigns) do
     ~H"""
@@ -968,7 +991,7 @@ defmodule RescordWeb.InventoryComponents do
       <td data-label="How to reach it">{@supplier.contact || "Not recorded"}</td>
       <td data-label="Note">{@supplier.note}</td>
       <td :if={@can_change?}>
-        <.supplier_form supplier={@supplier} />
+        <.supplier_form supplier={@supplier} drafts={@drafts} />
         <.remove_supplier supplier={@supplier} />
       </td>
     </tr>
@@ -978,6 +1001,7 @@ defmodule RescordWeb.InventoryComponents do
   @doc "The suppliers of the organisation."
   attr :can_change?, :any, required: true
   attr :suppliers, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def suppliers_table(assigns) do
     ~H"""
@@ -996,6 +1020,7 @@ defmodule RescordWeb.InventoryComponents do
             :for={supplier <- @suppliers}
             supplier={supplier}
             can_change?={@can_change?}
+            drafts={@drafts}
           />
         </tbody>
       </table>
@@ -1010,7 +1035,7 @@ defmodule RescordWeb.InventoryComponents do
     ~H"""
     <details id="new-supplier">
       <summary><.icon name="plus" /> New supplier</summary>
-      <.form for={@form} id="supplier" phx-submit="add">
+      <.form for={@form} id="supplier" phx-change={Drafts.event(:form)} phx-submit="add">
         <.input field={@form[:name]} type="text" label="Name" maxlength="120" required />
         <.input
           field={@form[:contact]}

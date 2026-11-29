@@ -90,7 +90,16 @@ defmodule RescordWeb.ToolComponents do
       )
 
     ~H"""
-    <.form for={@form} id="dose" phx-change="change" phx-submit="calculate" novalidate>
+    <%!-- The calculator stores nothing, and its result goes when a field changes
+    (ADR 0072): it keeps no draft (issue 48). --%>
+    <.form
+      for={@form}
+      id="dose"
+      phx-change="change"
+      phx-submit="calculate"
+      novalidate
+      data-draft="none"
+    >
       <fieldset>
         <legend>Body weight</legend>
         <.input

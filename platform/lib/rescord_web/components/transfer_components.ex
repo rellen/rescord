@@ -85,18 +85,20 @@ defmodule RescordWeb.TransferComponents do
   end
 
   @doc "The form that asks a refuge, by its short name, to be a partner."
+  attr :drafts, :map, default: %{}
+
   def ask_form(assigns) do
     ~H"""
     <section aria-labelledby="ask-heading">
       <h2 id="ask-heading">Ask a refuge</h2>
-      <form id="ask" phx-submit="ask">
+      <form id="ask" phx-change={Drafts.event("ask")} phx-submit="ask">
         <.input
           id="ask-short-name"
           name="partner[short_name]"
           type="text"
           label="Short name of the refuge"
           hint="Ask the refuge for it: it is the word after /o/ in the address of its pages. The refuge becomes a partner when it accepts."
-          value=""
+          value={Drafts.value(@drafts, "ask", ["partner", "short_name"], "")}
           maxlength="40"
           autocapitalize="none"
           spellcheck="false"
@@ -117,6 +119,7 @@ defmodule RescordWeb.TransferComponents do
   attr :fingerprint, :any, required: true
   attr :can_record?, :boolean, required: true
   attr :can_end?, :boolean, required: true
+  attr :drafts, :map, default: %{}
 
   def remote_partners(assigns) do
     ~H"""
@@ -179,14 +182,14 @@ defmodule RescordWeb.TransferComponents do
         />
         <p>Fingerprint: <code id="own-fingerprint">{@fingerprint}</code></p>
 
-        <form id="record" phx-submit="record">
+        <form id="record" phx-change={Drafts.event("record")} phx-submit="record">
           <.input
             id="record-card"
             name="remote[card]"
             type="textarea"
             label="The partner card of the other refuge"
             hint="Paste the text that the other refuge gave you."
-            value=""
+            value={Drafts.value(@drafts, "record", ["remote", "card"], "")}
             maxlength="2000"
             required
           />
@@ -205,6 +208,7 @@ defmodule RescordWeb.TransferComponents do
   attr :remote, :list, required: true
   attr :residents, :list, required: true
   attr :parts, :list, required: true
+  attr :drafts, :map, default: %{}
 
   def export_form(assigns) do
     ~H"""
@@ -224,6 +228,7 @@ defmodule RescordWeb.TransferComponents do
         for={%{}}
         as={:export}
         id="export"
+        phx-change={Drafts.event("export")}
         action={~p"/o/#{@organisation.short_name}/transfers/export"}
         method="post"
       >
@@ -234,7 +239,7 @@ defmodule RescordWeb.TransferComponents do
           label="Resident"
           prompt="Choose"
           options={@residents}
-          value=""
+          value={Drafts.value(@drafts, "export", ["export", "resident_id"], "")}
           required
         />
         <.input
@@ -244,7 +249,7 @@ defmodule RescordWeb.TransferComponents do
           label="Partner on another server"
           prompt="Choose"
           options={@remote}
-          value=""
+          value={Drafts.value(@drafts, "export", ["export", "remote_partner_id"], "")}
           required
         />
         <fieldset id="export-parts">
@@ -262,7 +267,7 @@ defmodule RescordWeb.TransferComponents do
           name="export[note]"
           type="textarea"
           label="Note to the refuge"
-          value=""
+          value={Drafts.value(@drafts, "export", ["export", "note"], "")}
           maxlength="2000"
         />
         <footer>
@@ -449,7 +454,13 @@ defmodule RescordWeb.TransferComponents do
       <p :if={@partners == []}>
         There is no partner refuge yet. Ask a refuge on the page of the partner refuges first.
       </p>
-      <.form :if={@partners != []} for={@form} id="send" phx-submit="send">
+      <.form
+        :if={@partners != []}
+        for={@form}
+        id="send"
+        phx-change={Drafts.event(:send_form)}
+        phx-submit="send"
+      >
         <.input
           field={@form[:resident_id]}
           type="select"

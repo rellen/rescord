@@ -1,0 +1,20 @@
+<%!-- The page asks this when a person follows a link with words they did
+     not send (issue 48). On a page it opens above the page, from
+     `dialog#leave` of the root layout. The buttons are in a `p`: a
+     `footer` outside `main` would be a second footer of the site. Here they
+     are of the type `button`, so the example sends nothing. --%>
+<dialog
+  open
+  data-ask
+  aria-labelledby="example-leave-title"
+  aria-describedby="example-leave-words"
+>
+  <form method="dialog">
+    <h4 id="example-leave-title">Leave this page?</h4>
+    <p id="example-leave-words">You have not sent what you typed on this page.</p>
+    <p>
+      <button type="button" value="stay">Stay on the page</button>
+      <button type="button" value="leave">Leave without sending it</button>
+    </p>
+  </form>
+</dialog>

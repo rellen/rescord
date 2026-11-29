@@ -86,7 +86,7 @@ defmodule RescordWeb.PrivacyComponents do
         A person asked by email, by letter or in person to erase their data. Record it here
         first: the request says when it came, and when it is due, one calendar month later.
       </p>
-      <.form for={@form} id="record" phx-submit="record">
+      <.form for={@form} id="record" phx-change={Drafts.event(:record_form)} phx-submit="record">
         <.input
           field={@form[:member_id]}
           type="select"
@@ -144,7 +144,13 @@ defmodule RescordWeb.PrivacyComponents do
         <dt>A closed request stays for</dt>
         <dd>{@settings.closed_request_years} years</dd>
       </dl>
-      <.form :if={@can_change?} for={@form} id="settings" phx-submit="save_settings">
+      <.form
+        :if={@can_change?}
+        for={@form}
+        id="settings"
+        phx-change={Drafts.event(:settings_form)}
+        phx-submit="save_settings"
+      >
         <.input
           field={@form[:money_years]}
           type="number"
@@ -242,7 +248,7 @@ defmodule RescordWeb.PrivacyComponents do
           a partner refuge. Tell a partner if you sent them more.</li>
         <li>The backups of the server, until they are deleted. A restore erases the person again.</li>
       </ul>
-      <.form for={@form} id="erase" phx-submit="erase">
+      <.form for={@form} id="erase" phx-change={Drafts.event(:erase_form)} phx-submit="erase">
         <fieldset>
           <legend>Their comments</legend>
           <label>

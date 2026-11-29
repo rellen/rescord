@@ -266,6 +266,7 @@ defmodule RescordWeb.SettingsLive do
         can_change?={@can_change?}
         problems={@problems}
         problems_at={@problems_at}
+        drafts={@drafts}
       />
 
       <.paper_setting

@@ -184,13 +184,18 @@ defmodule RescordWeb.JournalComponents do
   @doc "The form that corrects an entry, for its author and an administrator."
   attr :entry, :any, required: true
   attr :conditions, :list, default: [], doc: "the conditions of the resident, as options"
+  attr :drafts, :map, default: %{}
 
   def correct_form(assigns) do
     ~H"""
     <details id={"correct-details-#{@entry.id}"}>
       <summary><.icon name="pencil" /> Correct this entry</summary>
       <p>Correct a mistake only. The history keeps the entry as it was.</p>
-      <form id={"correct-#{@entry.id}"} phx-submit="correct">
+      <form
+        id={"correct-#{@entry.id}"}
+        phx-change={Drafts.event("correct-#{@entry.id}")}
+        phx-submit="correct"
+      >
         <input type="hidden" name="entry_id" value={@entry.id} />
         <.input
           :if={@entry.measurement}
@@ -198,7 +203,14 @@ defmodule RescordWeb.JournalComponents do
           name="entry[value]"
           type="decimal"
           label={value_label(@entry.measurement)}
-          value={@entry.measurement.value |> Decimal.normalize() |> Decimal.to_string(:normal)}
+          value={
+            Drafts.value(
+              @drafts,
+              "correct-#{@entry.id}",
+              ["entry", "value"],
+              @entry.measurement.value |> Decimal.normalize() |> Decimal.to_string(:normal)
+            )
+          }
         />
         <.input
           :if={about?(@entry) and @conditions != []}
@@ -208,14 +220,16 @@ defmodule RescordWeb.JournalComponents do
           label="About the condition"
           prompt="No condition"
           options={@conditions}
-          value={@entry.episode_id}
+          value={
+            Drafts.value(@drafts, "correct-#{@entry.id}", ["entry", "episode_id"], @entry.episode_id)
+          }
         />
         <.input
           id={"correct-#{@entry.id}-note"}
           name="entry[note]"
           type="textarea"
           label="Note"
-          value={@entry.note}
+          value={Drafts.value(@drafts, "correct-#{@entry.id}", ["entry", "note"], @entry.note)}
           maxlength="2000"
         />
         <footer><.button type="submit">Save the correction</.button></footer>
@@ -364,12 +378,17 @@ defmodule RescordWeb.JournalComponents do
   @doc "The form that adds to an entry."
 
   attr :entry, :any, required: true
+  attr :drafts, :map, default: %{}
 
   def addendum_form(assigns) do
     ~H"""
     <details id={"add-details-#{@entry.id}"}>
       <summary><.icon name="arrow-turn-down-right" /> Add to this entry</summary>
-      <form id={"add-#{@entry.id}"} phx-submit="write">
+      <form
+        id={"add-#{@entry.id}"}
+        phx-change={Drafts.event("add-#{@entry.id}")}
+        phx-submit="write"
+      >
         <input type="hidden" name="entry[kind]" value={@entry.kind} />
         <input type="hidden" name="entry[follows_id]" value={@entry.id} />
         <.input
@@ -377,7 +396,7 @@ defmodule RescordWeb.JournalComponents do
           name="entry[note]"
           type="textarea"
           label="What to add"
-          value=""
+          value={Drafts.value(@drafts, "add-#{@entry.id}", ["entry", "note"], "")}
           maxlength="2000"
           required
         />
@@ -405,6 +424,8 @@ defmodule RescordWeb.JournalComponents do
   attr :comments_link?, :boolean,
     default: true,
     doc: "a link to the entry alone, with its comments (ADR 0106)"
+
+  attr :drafts, :map, default: %{}, doc: "what the person typed and has not sent (issue 48)"
 
   def entry_card(assigns) do
     ~H"""
@@ -460,6 +481,7 @@ defmodule RescordWeb.JournalComponents do
         :if={Journal.can_correct?(@role, @current_user, @entry)}
         entry={@entry}
         conditions={@conditions}
+        drafts={@drafts}
       />
 
       <details :if={@can_track? and untracked?(@entry)} id={"track-details-#{@entry.id}"}>
@@ -480,7 +502,7 @@ defmodule RescordWeb.JournalComponents do
         can_start_routine?={@can_start_routine?}
       />
 
-      <.addendum_form :if={@can_write?} entry={@entry} />
+      <.addendum_form :if={@can_write?} entry={@entry} drafts={@drafts} />
     </article>
     """
   end

@@ -71,7 +71,7 @@ defmodule RescordWeb.UsageComponents do
     ~H"""
     <section aria-labelledby="usage-mode-heading">
       <h2 id="usage-mode-heading">Where the counts go</h2>
-      <.form for={@form} id="usage-settings" phx-submit="save">
+      <.form for={@form} id="usage-settings" phx-change={Drafts.event(:form)} phx-submit="save">
         <fieldset id="usage-modes">
           <legend>Mode</legend>
           <%= for {mode, words, hint} <- UsageWords.modes() do %>

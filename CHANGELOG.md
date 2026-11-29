@@ -439,6 +439,14 @@ release (ADR 0047).
 
 ### Added
 
+- What a person typed survives a lost connection (issue 48, ADR 0130):
+  each form keeps its words when a phone drops the signal or a new
+  version starts, also a form in a row of a table, such as the reason to
+  skip a task. A form that was sent when the connection dropped says so,
+  so a person looks before sending it again. The words live in the memory
+  of the tab only: a reload or a closed tab ends them.
+- The page asks before a link leaves words that a person did not send:
+  "Stay on the page" or "Leave without sending it" (issue 48).
 - A sample refuge to try Rescord (issue 51): `bin/seed demo you@example.org`
   (`docker compose exec rescord bin/seed demo you@example.org` with
   Compose, `rescord-seed` on NixOS) plants an organisation with made-up
@@ -1066,6 +1074,10 @@ release (ADR 0047).
 
 ### Changed
 
+- A text field reaches the server when a person leaves it, not at each
+  key (issue 48). The notes of a lost connection say that what a person
+  typed stays on the page. The form of a comment is empty after a send
+  with Ctrl+Enter too.
 - The pages use the words of the glossary in AGENTS.md in more places:
   location, not place, on the stock forms, the housing, the groups, the
   conditions and the reports; the organisation or the housing, not the
