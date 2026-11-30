@@ -69,7 +69,8 @@ defmodule RescordWeb.CalendarEvents do
         ]),
       url: link,
       categories: List.wrap(kind),
-      status: if(task.state == :skipped, do: :cancelled, else: :confirmed)
+      status: if(task.state == :skipped, do: :cancelled, else: :confirmed),
+      priority: if(TaskWords.urgent?(task), do: 1)
     }
   end
 
@@ -118,13 +119,14 @@ defmodule RescordWeb.CalendarEvents do
   end
 
   # The state of a task is a word at the start of the line: a calendar
-  # shows no shape and no colour of ours.
+  # shows no shape and no colour of ours. A task that is due and urgent
+  # starts with "Urgent:" (ADR 0140).
   defp task_summary(task, names) do
     prefix =
       case task.state do
         :done -> "Done: "
         :skipped -> "Skipped: "
-        _due -> ""
+        :due -> if(TaskWords.urgent?(task), do: "#{TaskWords.priority(:urgent)}: ", else: "")
       end
 
     case names do

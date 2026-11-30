@@ -16,7 +16,7 @@ defmodule RescordWeb.TaskLive do
 
   use RescordWeb, :live_view
 
-  import RescordWeb.TaskComponents, only: [due: 3, for_words: 1, who: 3]
+  import RescordWeb.TaskComponents, only: [due: 3, for_words: 1, urgent: 1, who: 3]
 
   alias Rescord.{Accounts, Journal, Tasks}
   alias RescordWeb.{AllergyComponents, CareComponents, ResidentWords, TaskWords}
@@ -176,6 +176,7 @@ defmodule RescordWeb.TaskLive do
           <.state kind={TaskWords.phase_kind(Tasks.phase(@task, @now))}>
             {TaskWords.phase(Tasks.phase(@task, @now))}
           </.state>
+          <.urgent task={@task} />
         </:subtitle>
       </.header>
 

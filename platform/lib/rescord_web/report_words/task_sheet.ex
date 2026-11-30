@@ -25,6 +25,8 @@ defmodule RescordWeb.ReportWords.TaskSheet do
           else: TaskWords.time(local)
         ),
       title: task.title,
+      # An urgent task says so before its title (ADR 0140).
+      urgent: if(TaskWords.urgent?(task), do: TaskWords.priority(:urgent)),
       kind: label(task.kind),
       for:
         case Tasks.subject_names(task) do

@@ -57,11 +57,29 @@ defmodule RescordWeb.TaskComponents do
           prompt="No location"
           options={@locations}
         />
+        <.input
+          field={@form[:urgent]}
+          type="checkbox"
+          label="Urgent"
+          hint="An urgent task comes before the other tasks of its day, on this page and on the first page."
+        />
         <.members_field form={@form} name="task" members={@members} />
         <.input field={@form[:note]} type="text" label="Note" maxlength="1000" />
         <footer><.button type="submit">Plan the task</.button></footer>
       </.form>
     </details>
+    """
+  end
+
+  @doc """
+  "Urgent" beside a task that is urgent (ADR 0140), as a word and a shape;
+  nothing for a normal task.
+  """
+  attr :task, :map, required: true
+
+  def urgent(assigns) do
+    ~H"""
+    <.state :if={TaskWords.urgent?(@task)} kind="alert">{TaskWords.priority(:urgent)}</.state>
     """
   end
 
@@ -144,6 +162,13 @@ defmodule RescordWeb.TaskComponents do
           fn={@for_person}
         />
         <:filter field="kind_id" type="select" label="Kind" prompt="Any kind" options={@kinds} />
+        <:filter
+          field="priority"
+          type="select"
+          label="Priority"
+          prompt="Any priority"
+          options={TaskWords.priority_options()}
+        />
         <:empty :let={found}>
           <p :if={found.filtered?}>No task matches the search and the filters.</p>
           <p :if={not found.filtered?}>
@@ -163,6 +188,13 @@ defmodule RescordWeb.TaskComponents do
           <RescordWeb.AllergyComponents.task_allergies allergies={
             @allergies[task.prescription_id || task.vaccination_id]
           } />
+        </:col>
+        <%!-- The field is `rank`, so Cinder keeps the order of the query:
+             it drops each sort of the query that names no column (ADR 0140). --%>
+        <:col :let={task} field="rank" label="Priority">
+          <span data-label="Priority">
+            <.urgent task={task} />{if not TaskWords.urgent?(task), do: TaskWords.priority(:normal)}
+          </span>
         </:col>
         <:col :let={task} field="due_at" label="Due">
           <span data-label="Due">{due(task, @organisation, earlier?(task, @organisation, @day))}</span>

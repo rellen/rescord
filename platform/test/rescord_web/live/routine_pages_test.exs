@@ -142,6 +142,37 @@ defmodule RescordWeb.RoutinePagesTest do
       assert Tasks.subject_names(hd(tasks)) == ["Biscuit"]
     end
 
+    test "that is urgent makes urgent tasks, and a change makes them normal (ADR 0140)",
+         context do
+      session =
+        context.conn
+        |> visit(context.path)
+        |> fill_in("What to do", with: "Check the wound")
+        |> fill_in("Time", with: "07:30")
+        |> fill_in("First day", with: Date.to_iso8601(context.tomorrow))
+        |> check("Urgent")
+        |> click(button("Start the routine"))
+        |> assert_has(routine("Check the wound"), text: "Urgent")
+
+      {:ok, [task]} = Tasks.day(context.tomorrow, context.options)
+      assert task.priority == :urgent
+
+      change = main() |> region("Change the routine Check the wound")
+
+      session =
+        click(session, routine("Check the wound") |> link("Change the routine Check the wound"))
+
+      assert attribute(session, change |> field("Urgent"), "checked") != nil
+
+      session
+      |> uncheck("Urgent")
+      |> click(button("Save the routine"))
+      |> refute_has(routine("Check the wound"), text: "Urgent")
+
+      {:ok, [task]} = Tasks.day(context.tomorrow, context.options)
+      assert task.priority == :normal
+    end
+
     test "asks for the days of the week, or for a number, when the pattern needs one", context do
       session = visit(context.conn, context.path)
       refute has?(session, new_routine() |> field("Monday"))

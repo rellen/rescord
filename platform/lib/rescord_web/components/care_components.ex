@@ -188,6 +188,7 @@ defmodule RescordWeb.CareComponents do
     <li id={"now-task-#{@task.id}"} data-item-id={@task.id}>
       <.link navigate={~p"/o/#{@organisation.short_name}/tasks/#{@task.id}"}>{@task.title}</.link>
       <.state kind={TaskWords.phase_kind(@phase)}>{TaskWords.phase(@phase)}</.state>
+      <RescordWeb.TaskComponents.urgent task={@task} />
       <small>{when_words(@task, @organisation, @today)}</small>
       <small :if={@row.via}>{via_words(@row.via)}</small>
       <small :if={@task.skip_reason}>Skipped: {@task.skip_reason}</small>

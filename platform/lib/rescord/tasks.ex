@@ -85,8 +85,8 @@ defmodule Rescord.Tasks do
   ]
 
   @doc """
-  The tasks that are due on one day of the organisation, in the order of
-  their times. `date` is a date in the time zone of the organisation, and
+  The tasks that are due on one day of the organisation, the urgent ones
+  first (ADR 0140), then in the order of their times. `date` is a date in the time zone of the organisation, and
   `opts` names the organisation in `:tenant`.
   """
   def day(%Date{} = date, opts \\ []) do
@@ -94,7 +94,7 @@ defmodule Rescord.Tasks do
 
     Task
     |> Ash.Query.filter(due_at >= ^from and due_at < ^to)
-    |> Ash.Query.sort(due_at: :asc, title: :asc)
+    |> Ash.Query.sort(rank: :asc, due_at: :asc, title: :asc)
     |> Ash.Query.load(@facts)
     |> Ash.read(opts)
   end
@@ -102,9 +102,10 @@ defmodule Rescord.Tasks do
   @doc """
   The query that reads the tasks of one day for a page (ADR 0097): each
   task that is due on that day of the organisation, with its kind and its
-  subjects, in the order of their times. With `earlier: true` it also has
-  each task of an earlier day that is still due, which comes first, as the
-  page of today shows. A collection of a page reads with it, and adds its
+  subjects: the urgent ones first (ADR 0140, which amends ADR 0097), then
+  in the order of their times. With `earlier: true` it also has each task
+  of an earlier day that is still due, which comes before the tasks of the
+  day of its priority, as the page of today shows. A collection of a page reads with it, and adds its
   filters, its search and its page.
 
   `opts` names the organisation in `:tenant`, and the actor.
@@ -117,7 +118,7 @@ defmodule Rescord.Tasks do
     Task
     |> Ash.Query.for_read(:read, %{}, opts)
     |> on_day(from, to, earlier?)
-    |> Ash.Query.sort(due_at: :asc, title: :asc, id: :asc)
+    |> Ash.Query.sort(rank: :asc, due_at: :asc, title: :asc, id: :asc)
     |> Ash.Query.load(@facts)
   end
 
@@ -170,7 +171,7 @@ defmodule Rescord.Tasks do
   The tasks of one resident on `today`, a date of the organisation
   (issue 43): each task that names the resident in a subject and is due on
   that day, in any state, and each task of an earlier day that is still
-  due, the earliest first. With `:group_ids` and `:location_ids` of `opts`,
+  due, the urgent ones first (ADR 0140), then the earliest. With `:group_ids` and `:location_ids` of `opts`,
   the tasks of the groups of the resident and of where it lives come too.
   The read is as the actor.
 
@@ -192,7 +193,7 @@ defmodule Rescord.Tasks do
       )
     )
     |> Ash.Query.filter((due_at >= ^from and due_at < ^to) or (state == :due and due_at < ^from))
-    |> Ash.Query.sort(due_at: :asc, title: :asc, id: :asc)
+    |> Ash.Query.sort(rank: :asc, due_at: :asc, title: :asc, id: :asc)
     |> Ash.Query.load(@facts)
     |> Ash.read(opts)
     |> case do
@@ -224,8 +225,8 @@ defmodule Rescord.Tasks do
 
   @doc """
   The tasks that need somebody now (ADR 0065): each task that is due and
-  whose time is before the end of today in the organisation, the oldest
-  first. A task of an earlier day that is still due is one of them.
+  whose time is before the end of today in the organisation, the urgent
+  ones first (ADR 0140), then the oldest. A task of an earlier day that is still due is one of them.
 
   Returns `%{rows: rows, total: total}`. A row is
   `%{kind: :task, record: task, phase: phase}`, with the phase `:overdue` or
@@ -260,7 +261,7 @@ defmodule Rescord.Tasks do
       with {:ok, total} <- Ash.count(query, opts),
            {:ok, tasks} <-
              query
-             |> Ash.Query.sort(due_at: :asc, title: :asc, id: :asc)
+             |> Ash.Query.sort(rank: :asc, due_at: :asc, title: :asc, id: :asc)
              |> Ash.Query.limit(limit)
              |> Ash.Query.load(@facts)
              |> Ash.read(opts) do

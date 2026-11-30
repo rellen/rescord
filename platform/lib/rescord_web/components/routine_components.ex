@@ -88,6 +88,7 @@ defmodule RescordWeb.RoutineComponents do
             <tr :for={routine <- @routines} id={"routine-#{routine.id}"}>
               <td>
                 {routine.title}
+                <RescordWeb.TaskComponents.urgent task={routine} />
                 <small :if={routine.kind}>{routine.kind.label}</small>
                 <small :if={routine.prescription_id}>Writes a dose to the journal</small>
                 <small :if={routine.note}>{routine.note}</small>
@@ -292,6 +293,12 @@ defmodule RescordWeb.RoutineComponents do
         label="For a location"
         prompt="No location"
         options={@locations}
+      />
+      <.input
+        field={@form[:urgent]}
+        type="checkbox"
+        label="Urgent"
+        hint="Each task of the routine is urgent: it comes before the other tasks of its day."
       />
       <RescordWeb.TaskComponents.members_field form={@form} name="routine" members={@members} />
       <.input

@@ -415,6 +415,40 @@ defmodule RescordWeb.TaskPagesTest do
       assert DateTime.compare(task.due_at, expected) == :eq
     end
 
+    test "that is urgent comes before the others of its day, marked Urgent (ADR 0140)",
+         context do
+      plan!(context, %{title: "Clean the hutch", due_at: today_at(context, "09:00")})
+      plan!(context, %{title: "Fresh water", due_at: today_at(context, "10:00")})
+
+      session =
+        context.conn
+        |> visit(context.path)
+        |> fill_in("What to do", with: "Check the wound")
+        |> fill_in("Day", with: Date.to_iso8601(context.today))
+        |> fill_in("Time", with: "11:00")
+        |> check("Urgent")
+        |> click_button("Plan the task")
+        |> assert_has(task_row("Check the wound"), text: "Urgent")
+        |> refute_has(task_row("Fresh water"), text: "Urgent")
+
+      assert titles(session) == ["Check the wound", "Clean the hutch", "Fresh water"]
+
+      # The filter of the priority, in the address.
+      assert context.conn |> visit(context.path <> "?priority=urgent") |> titles() ==
+               ["Check the wound"]
+
+      assert context.conn |> visit(context.path <> "?priority=normal") |> titles() ==
+               ["Clean the hutch", "Fresh water"]
+
+      # The page of the task says so too.
+      {:ok, [task | _rest]} = Tasks.day(context.today, context.options)
+      assert task.priority == :urgent
+
+      context.conn
+      |> visit(context.path <> "/#{task.id}")
+      |> assert_has(main(), text: "Urgent")
+    end
+
     test "reads a field that is not text, from a forged event, as no value", context do
       context.conn
       |> visit(context.path)
@@ -532,6 +566,14 @@ defmodule RescordWeb.TaskPagesTest do
 
       assert {:ok, %{state: :due}} = Tasks.task(dose.id, context.options)
     end
+  end
+
+  test "each priority of a task has a word" do
+    assert Enum.sort(RescordWeb.TaskWords.priorities()) ==
+             Enum.sort(Rescord.Tasks.Priority.values())
+
+    for priority <- RescordWeb.TaskWords.priorities(),
+        do: assert(is_binary(RescordWeb.TaskWords.priority(priority)))
   end
 
   test "each phase of a task has a word and a kind of state" do

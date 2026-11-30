@@ -31,6 +31,24 @@ defmodule RescordWeb.TaskWords do
     skipped: {"Skipped", "none"}
   ]
 
+  @priorities [urgent: "Urgent", normal: "Normal"]
+
+  @doc """
+  The word for a priority (ADR 0140). A page shows "Urgent" as a state of
+  the kind `alert` (`urgent?/1`), and nothing for a normal task.
+  """
+  def priority(value), do: Keyword.fetch!(@priorities, value)
+
+  @doc "Whether a task or a routine is urgent, so a page marks it."
+  def urgent?(%{priority: :urgent}), do: true
+  def urgent?(_task), do: false
+
+  @doc "The priorities as the options of a filter: the words, and the value as text."
+  def priority_options, do: for({value, words} <- @priorities, do: {words, to_string(value)})
+
+  @doc "The priorities that have words, for the test that holds them."
+  def priorities, do: Keyword.keys(@priorities)
+
   @doc "The word for a phase of a task."
   def phase(value), do: @phases |> Keyword.fetch!(value) |> elem(0)
 

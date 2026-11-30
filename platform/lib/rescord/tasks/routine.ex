@@ -50,6 +50,7 @@ defmodule Rescord.Tasks.Routine do
   @facts [
     :title,
     :note,
+    :priority,
     :kind_id,
     :assignee_ids,
     :pattern,
@@ -192,6 +193,13 @@ defmodule Rescord.Tasks.Routine do
     attribute :note, :string do
       public? true
       constraints max_length: 1000
+    end
+
+    attribute :priority, Rescord.Tasks.Priority do
+      allow_nil? false
+      default :normal
+      public? true
+      description "The priority of each task of the routine (ADR 0140)"
     end
 
     attribute :kind_id, :uuid, public?: true

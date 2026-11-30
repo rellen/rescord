@@ -280,6 +280,8 @@ defmodule RescordWeb.ReportWordsTest do
     assert Enum.all?(fed, &(&1[:for] == "Biscuit and Pepper" and &1.kind == "Feed"))
 
     assert %{done: true, state: "Done", kind: "Clean"} = hd(planned)
+    # No task of the refuge is urgent (ADR 0140).
+    assert Enum.all?(sheet.tasks, &is_nil(&1.urgent))
     dose = Enum.find(sheet.tasks, &(&1.title == "Give Doxycycline"))
     assert dose.who == "mel@example.org"
     assert dose[:for] == "Biscuit"

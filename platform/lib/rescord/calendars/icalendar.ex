@@ -38,6 +38,8 @@ defmodule Rescord.Calendars.ICalendar do
     * `description`, `url`, `categories` - what a person reads when they
       open the event;
     * `status` - `:cancelled` for a thing that will not happen.
+    * `priority` - 1 for the highest, to 9 for the lowest (RFC 5545,
+      3.8.1.9). No priority is none.
   """
   @type event :: %{
           required(:uid) => String.t(),
@@ -47,7 +49,8 @@ defmodule Rescord.Calendars.ICalendar do
           optional(:description) => String.t() | nil,
           optional(:url) => String.t() | nil,
           optional(:categories) => [String.t()],
-          optional(:status) => :confirmed | :cancelled
+          optional(:status) => :confirmed | :cancelled,
+          optional(:priority) => 1..9
         }
 
   # A line holds this number of octets at most, without its `CRLF`.
@@ -115,6 +118,7 @@ defmodule Rescord.Calendars.ICalendar do
       address(event[:url]),
       categories(event[:categories]),
       status(event[:status]),
+      priority(event[:priority]),
       # An event of a feed takes no time of the person: it is not busy.
       "TRANSP:TRANSPARENT",
       "END:VEVENT"
@@ -151,6 +155,9 @@ defmodule Rescord.Calendars.ICalendar do
   defp status(:cancelled), do: "STATUS:CANCELLED"
   defp status(:confirmed), do: "STATUS:CONFIRMED"
   defp status(_none), do: nil
+
+  defp priority(priority) when priority in 1..9, do: "PRIORITY:#{priority}"
+  defp priority(_none), do: nil
 
   defp instant(%DateTime{} = instant) do
     instant

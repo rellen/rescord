@@ -83,7 +83,18 @@ defmodule Rescord.Tasks.Task do
 
     create :plan do
       description "Plans a task, for a time that can be months ahead"
-      accept [:title, :note, :due_at, :kind_id, :assignee_ids, :prescription_id, :vaccination_id]
+
+      accept [
+        :title,
+        :note,
+        :due_at,
+        :priority,
+        :kind_id,
+        :assignee_ids,
+        :prescription_id,
+        :vaccination_id
+      ]
+
       argument :resident_ids, {:array, :uuid}, default: []
       argument :group_ids, {:array, :uuid}, default: []
       argument :location_ids, {:array, :uuid}, default: []
@@ -97,6 +108,7 @@ defmodule Rescord.Tasks.Task do
         :title,
         :note,
         :due_at,
+        :priority,
         :kind_id,
         :assignee_ids,
         :prescription_id,
@@ -110,7 +122,7 @@ defmodule Rescord.Tasks.Task do
     end
 
     update :revise do
-      accept [:title, :note, :due_at, :kind_id]
+      accept [:title, :note, :due_at, :priority, :kind_id]
     end
 
     update :take do
@@ -223,6 +235,13 @@ defmodule Rescord.Tasks.Task do
       public? true
     end
 
+    attribute :priority, Tasks.Priority do
+      allow_nil? false
+      default :normal
+      public? true
+      description "Urgent comes before the other tasks of its day (ADR 0140)"
+    end
+
     # The ids below name records of temporal resources, and of the users. The
     # database can hold no key from a table with no period to one with a
     # period, so each is a plain id.
@@ -285,5 +304,11 @@ defmodule Rescord.Tasks.Task do
         args: [:user_id],
         inputs: [:user_id]
     end
+  end
+
+  calculations do
+    # The order of the priorities, as `Rescord.Tasks.Priority.rank/1`: a
+    # query sorts on it before the time (ADR 0140).
+    calculate :rank, :integer, expr(if priority == :urgent, do: 0, else: 1)
   end
 end

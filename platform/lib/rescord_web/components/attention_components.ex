@@ -216,6 +216,7 @@ defmodule RescordWeb.AttentionComponents do
         {@row.record.title}
       </.link>
       <.state kind={TaskWords.phase_kind(@row.phase)}>{TaskWords.phase(@row.phase)}</.state>
+      <TaskComponents.urgent task={@row.record} />
       <small>{due(@row.record, @organisation, @now)}</small>
       <small :if={Tasks.subject_names(@row.record) != []}>
         For {TaskComponents.for_words(@row.record)}

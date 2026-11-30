@@ -87,7 +87,8 @@ defmodule Rescord.Calendars.ICalendarTest do
           description: "Kind: Feed\nFor: Biscuit",
           url: "https://example.org/o/wattle/tasks?day=2026-11-30#task-1",
           categories: ["Feed", "Morning, early"],
-          status: :cancelled
+          status: :cancelled,
+          priority: 1
         })
 
       lines = lines(ICalendar.encode(@calendar, [event], @now))
@@ -96,6 +97,7 @@ defmodule Rescord.Calendars.ICalendarTest do
       assert "URL:https://example.org/o/wattle/tasks?day=2026-11-30#task-1" in lines
       assert "CATEGORIES:Feed,Morning\\, early" in lines
       assert "STATUS:CANCELLED" in lines
+      assert "PRIORITY:1" in lines
     end
 
     test "leaves out what it does not have, and an address that is not one line" do
@@ -105,6 +107,7 @@ defmodule Rescord.Calendars.ICalendarTest do
       refute Enum.any?(lines, &String.starts_with?(&1, "DESCRIPTION"))
       refute Enum.any?(lines, &String.starts_with?(&1, "URL"))
       refute Enum.any?(lines, &String.starts_with?(&1, "CATEGORIES"))
+      refute Enum.any?(lines, &String.starts_with?(&1, "PRIORITY"))
       refute Enum.any?(lines, &String.starts_with?(&1, "ATTENDEE"))
     end
   end

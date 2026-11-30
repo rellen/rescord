@@ -12,6 +12,9 @@
     tick-box(done: row.done),
     row.time,
     {
+      if row.urgent != none {
+        text(weight: "bold", row.urgent + ": ")
+      }
       text(weight: "bold", row.title)
       if row.kind != none {
         text(fill: muted, " · " + row.kind)

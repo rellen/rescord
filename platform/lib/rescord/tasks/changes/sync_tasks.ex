@@ -256,6 +256,7 @@ defmodule Rescord.Tasks.Changes.SyncTasks do
         routine_id: routine.id,
         title: routine.title,
         note: routine.note,
+        priority: routine.priority,
         kind_id: routine.kind_id,
         assignee_ids: routine.assignee_ids,
         prescription_id: routine.prescription_id,

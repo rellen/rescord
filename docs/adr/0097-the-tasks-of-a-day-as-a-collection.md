@@ -1,7 +1,8 @@
 # ADR 0097: The tasks of a day are a collection
 
 Status: accepted (the maintainer chose proposal M4 of ADR 0079 on
-28 November 2026; the design is in issue 14).
+28 November 2026; the design is in issue 14). Amended by ADR 0140:
+urgent tasks first.
 
 ## Context
 
@@ -34,7 +35,8 @@ first page (ADR 0065) and a calendar feed (ADR 0074) link to one task with
      "Nobody"; the choice has the word of the column "Who", "Anybody".
    - A search on the title.
 3. **Pages of 50, 100 or 200 tasks**: a member reads a day as one sheet.
-   There is no sort: the order is the time.
+   There is no sort: the order is the time. (ADR 0140: an urgent task
+   comes first, then the time.)
 4. **The state of the collection is in the address** (ADR 0084), so
    `?state=due&who=me` is what is left for a person. `day` stays a
    parameter of the page. The links "The day before", "Today" and "The day

@@ -272,6 +272,11 @@ release (ADR 0047).
     for the block "Now" of the page of a resident (issue 43). It takes a
     lock that holds back a write of a subject while it builds, which takes
     a moment. It changes no row.
+  - `20261129224922_add_task_priority`, in each organisation: adds the
+    priority to the tasks and to the routines (issue 46). Each task and
+    each routine that is there gets the priority normal, which is the
+    value of a task before. PostgreSQL adds a column with a fixed default
+    with no write of the rows, so the step is quick on a large table.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -470,6 +475,14 @@ release (ADR 0047).
 
 ### Added
 
+- A task and a routine can be urgent (issue 46, ADR 0140): a tick box
+  "Urgent" on the form of a new task and of a routine. An urgent task
+  comes before the other tasks of its day on the page of the tasks, the
+  first page, the block Now of a resident and the task sheet, and shows
+  "Urgent" beside its title. The tasks page has a filter of the
+  priority, and a calendar feed starts an urgent task with "Urgent:" and
+  gives it the highest priority. Each task and routine that is there is
+  normal.
 - The page of a resident starts with "Now" (issue 43, ADR 0136): its
   allergies, its tasks of today and the overdue ones, with those of its
   groups and of where it lives marked "For Goat herd" or "For Barn", the

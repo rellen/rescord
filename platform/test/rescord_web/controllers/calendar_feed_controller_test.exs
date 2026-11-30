@@ -182,6 +182,21 @@ defmodule RescordWeb.CalendarFeedControllerTest do
       assert body =~ "State: Skipped. The scale is broken"
     end
 
+    test "starts an urgent task that is due with Urgent, at the highest priority", context do
+      Tasks.plan_task!(
+        %{title: "Check the wound", due_at: at(context, 0, "07:00"), priority: :urgent},
+        context.admin
+      )
+
+      Tasks.plan_task!(%{title: "Fresh water", due_at: at(context, 0, "07:30")}, context.admin)
+
+      {_feed, plain} = feed!(context)
+      body = response(get(context.conn, feed_path(context, plain)), 200)
+
+      assert "PRIORITY:1" in event(body, "Urgent: Check the wound")
+      refute Enum.any?(event(body, "Fresh water"), &String.starts_with?(&1, "PRIORITY"))
+    end
+
     test "gets the days of the residents and of the stock that the feed names", context do
       lists = lists!(context.organisation, context.root)
       fern = resident!(lists, context.admin, %{name: "Fern"})
