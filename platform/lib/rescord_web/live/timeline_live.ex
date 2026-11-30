@@ -220,11 +220,11 @@ defmodule RescordWeb.TimelineLive do
         </p>
 
         <.timeline_day
-          :for={{day, events} <- @days}
+          :for={{day, lines} <- @days}
           :key={Date.to_iso8601(day)}
           day={day}
           today={@today}
-          events={events}
+          lines={lines}
           organisation={@organisation}
           names={@names}
           people={@people}

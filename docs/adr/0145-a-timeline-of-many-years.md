@@ -86,6 +86,25 @@ older, and one act showed as several lines.
    "Clear the filter", and, with no filter, "Nothing yet." with what
    shows there.
 
+### Part 4: one line for each act
+
+10. **Lines.** `Rescord.Timeline.lines/1` groups the events of one day of
+    a page by their `correlation_id`. A group is one line: its head is the
+    event whose subject comes first in a fixed order (departure, arrival,
+    entry, a change of a condition or an allergy, task, placement, group,
+    absence, name), and the others are its parts, in that order
+    (call 6). The line takes the time and the person of its head.
+11. **With no id** (call 7). An event from before ADR 0101, or of a gap,
+    joins the act with the nearest event of the same second by the same
+    person; an end, which has no person, joins the act with the nearest
+    event of its second, as a placement that a departure ended. Otherwise
+    it is a line of its own. An event of an act that falls on another
+    day or page stays a line of its own (call 8).
+12. **Words.** `RescordWeb.TimelineWords.line/2` writes the words of the
+    head and then each part after " · ", as "Arrival recorded: a stray,
+    on 3 May · got the name Biscuit". Each line has an id from its head,
+    and each `:for` a `:key`. Ruby's tool keeps one event for each item.
+
 The resident still decides, as ADR 0035 says: a person who cannot read it
 gets nothing, and each version is read with no policy after that.
 

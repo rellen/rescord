@@ -1,7 +1,7 @@
 defmodule RescordWeb.TimelineComponents do
   @moduledoc """
-  The parts of the timeline of a resident (ADR 0035 and ADR 0037): one
-  event, with its time and its person.
+  The parts of the timeline of a resident (ADR 0035, ADR 0037 and ADR
+  0145): a day, and one line for each act, with its time and its person.
   """
 
   use RescordWeb, :html
@@ -15,7 +15,7 @@ defmodule RescordWeb.TimelineComponents do
   """
   attr :day, Date, required: true
   attr :today, Date, required: true
-  attr :events, :list, required: true
+  attr :lines, :list, required: true
   attr :organisation, :any, required: true
   attr :names, :any, required: true
   attr :people, :any, required: true
@@ -27,9 +27,10 @@ defmodule RescordWeb.TimelineComponents do
     ~H"""
     <h3 id={@id}>{TimelineWords.day(@day, @today)}</h3>
     <ol aria-labelledby={@id}>
-      <.timeline_event
-        :for={event <- @events}
-        event={event}
+      <.timeline_line
+        :for={line <- @lines}
+        :key={line_id(line)}
+        line={line}
         organisation={@organisation}
         names={@names}
         people={@people}
@@ -39,23 +40,38 @@ defmodule RescordWeb.TimelineComponents do
     """
   end
 
-  @doc "One event of the timeline: its time in the organisation, its words and its person."
-  attr :event, :any, required: true
+  @doc """
+  One line of the timeline, one act (part 4 of issue 45): the time in the
+  organisation and the shape of its head, its words, and its person.
+  """
+  attr :line, :any, required: true
   attr :organisation, :any, required: true
   attr :names, :any, required: true
   attr :people, :any, required: true
   attr :current_user, :any, required: true
 
-  def timeline_event(assigns) do
+  def timeline_line(assigns) do
     ~H"""
-    <li>
-      <time datetime={DateTime.to_iso8601(@event.at)}>
-        {when_words(@organisation, @event.at)}
+    <li id={line_id(@line)}>
+      <time datetime={DateTime.to_iso8601(@line.at)}>
+        {when_words(@organisation, @line.at)}
       </time>
-      <p><.icon :if={shape(@event)} name={shape(@event)} /> {TimelineWords.event(@event, @names)}</p>
-      <small :if={person = person(@people, @event, @current_user)}>{person}</small>
+      <p>
+        <.icon :if={shape(@line.head)} name={shape(@line.head)} /> {TimelineWords.line(
+          @line,
+          @names
+        )}
+      </p>
+      <small :if={person = person(@people, @line.head, @current_user)}>{person}</small>
     </li>
     """
+  end
+
+  # The id of a line, from its head: its subject, its kind, its record and
+  # its instant, so that the focus stays when the page reads again.
+  defp line_id(%{head: head}) do
+    record = Map.get(head.record, :id) || "none"
+    "line-#{head.subject}-#{head.kind}-#{record}-#{DateTime.to_unix(head.at, :microsecond)}"
   end
 
   # The shape of an event: the kind of an entry, or what happened to the

@@ -96,6 +96,22 @@ defmodule RescordWeb.TimelineWords do
   defp condition(%{condition: name}) when is_binary(name), do: name
   defp condition(_event), do: "A condition that is not in the list now"
 
+  @doc """
+  The words of a line of the timeline (part 4 of issue 45): the words of
+  its head, and after them the words of each other event of its act, each
+  after a " · ". For example "Arrival recorded: a stray, on 3 May · got
+  the name Biscuit".
+  """
+  def line(%{head: head, parts: parts}, names),
+    do: Enum.join([event(head, names) | Enum.map(parts, &part(&1, names))], " · ")
+
+  # The words of an event after the head of its line, as a part of the
+  # sentence.
+  defp part(event, names) do
+    {first, rest} = event |> event(names) |> String.split_at(1)
+    String.downcase(first) <> rest
+  end
+
   @doc "The heading of a day of the timeline: \"Today\", \"Yesterday\" or the date."
   def day(today, today), do: "Today"
 

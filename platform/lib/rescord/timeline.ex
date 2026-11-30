@@ -98,11 +98,11 @@ defmodule Rescord.Timeline do
 
       cond do
         length(events) < @page ->
-          {:ok, %{days: days, next: nil}}
+          {:ok, lined(days, nil)}
 
         length(days) > 1 ->
           {oldest, _cut} = List.last(days)
-          {:ok, %{days: Enum.drop(days, -1), next: oldest}}
+          {:ok, lined(Enum.drop(days, -1), oldest)}
 
         true ->
           [{day, _cut}] = days
@@ -126,7 +126,7 @@ defmodule Rescord.Timeline do
           [] -> nil
         end
 
-      {:ok, %{days: [{day, events}], next: next}}
+      {:ok, lined([{day, events}], next)}
     end
   end
 
@@ -143,6 +143,85 @@ defmodule Rescord.Timeline do
   end
 
   defp window_of_day(tenant, day), do: Rescord.Accounts.day_range(tenant, day)
+
+  defp lined(days, next),
+    do: %{days: for({day, events} <- days, do: {day, lines(events)}), next: next}
+
+  # The head of a line: the subject that comes first in this order.
+  @heads [
+    :departure,
+    :arrival,
+    :entry,
+    :episode,
+    :allergy,
+    :task,
+    :placement,
+    :group_member,
+    :absence,
+    :name
+  ]
+
+  @doc """
+  The events of one day as lines, one for each act (part 4 of issue 45),
+  the newest first.
+
+  The events of an act have one `correlation_id` (ADR 0101). An event with
+  none, from before that upgrade or from a gap, joins an act that has an
+  event in the same second by the same person; an end, which has no
+  person, joins an act of its second. Otherwise it is a line of its own.
+
+  A line is `%{head: event, parts: [event], at: instant, user_id: id}`:
+  its head is the event of the act whose subject comes first in a fixed
+  order (a departure, an arrival, an entry, a change of a condition or of
+  an allergy, a task, a placement, a group, an absence, a name), and the
+  line takes its time and its person. The parts are the other events, in
+  the same order.
+  """
+  @spec lines([map]) :: [map]
+  def lines(events) do
+    {with_id, without} = Enum.split_with(events, & &1.correlation_id)
+    acts = with_id |> Enum.group_by(& &1.correlation_id) |> Map.values()
+    {ends, others} = Enum.split_with(without, &is_nil(&1.user_id))
+    acts = Enum.reduce(others ++ ends, acts, &join/2)
+
+    acts
+    |> Enum.map(&line/1)
+    |> Enum.sort_by(&{DateTime.to_unix(&1.at, :microsecond), order(&1.head.subject)}, :desc)
+  end
+
+  # An event with no id joins the act with the nearest event of its second
+  # by its person, or by anybody for an end; else it is an act of its own.
+  defp join(event, acts) do
+    nearest =
+      acts
+      |> Enum.with_index()
+      |> Enum.flat_map(fn {act, index} ->
+        for other <- act, same_second?(other, event), same_person?(other, event) do
+          {abs(DateTime.diff(other.at, event.at, :microsecond)), index}
+        end
+      end)
+      |> Enum.min(fn -> nil end)
+
+    case nearest do
+      {_distance, index} -> List.update_at(acts, index, &[event | &1])
+      nil -> acts ++ [[event]]
+    end
+  end
+
+  defp same_second?(one, other),
+    do: DateTime.truncate(one.at, :second) == DateTime.truncate(other.at, :second)
+
+  defp same_person?(_one, %{user_id: nil}), do: true
+  defp same_person?(one, other), do: one.user_id == other.user_id
+
+  defp line(act) do
+    [head | parts] =
+      Enum.sort_by(act, &{head_order(&1.subject), -DateTime.to_unix(&1.at, :microsecond)})
+
+    %{head: head, parts: parts, at: head.at, user_id: head.user_id}
+  end
+
+  defp head_order(subject), do: Enum.find_index(@heads, &(&1 == subject)) || length(@heads)
 
   # The events by the day of the organisation, the newest day first, in the
   # order of the events.

@@ -262,7 +262,11 @@ defmodule Rescord.TimelineTest do
 
     # The newest 100 end inside the 10th day, which the page drops.
     {:ok, %{days: days, next: ^ten}} = page(context)
-    assert [{^today, [_name, _arrival]}, {^five, fives}] = days
+    assert [{^today, [new_resident]}, {^five, fives}] = days
+
+    assert {new_resident.head.subject, Enum.map(new_resident.parts, & &1.subject)} ==
+             {:arrival, [:name]}
+
     assert length(fives) == 60
 
     {:ok, %{days: [{^ten, tens}], next: nil}} = page(context, to: ten)
@@ -281,7 +285,61 @@ defmodule Rescord.TimelineTest do
 
     {:ok, %{days: [{^twenty, events}], next: ^thirty}} = page(context, to: twenty)
     assert length(events) == 101
-    assert hd(events).record.note == "Entry 101"
+    assert hd(events).head.record.note == "Entry 101"
+  end
+
+  describe "lines" do
+    # An event at a second, by a person, of an act.
+    defp at(subject, second, user, act \\ nil, kind \\ :started) do
+      %{
+        subject: subject,
+        kind: kind,
+        at: DateTime.add(~U[2026-11-30 01:00:00.000000Z], second * 1_000_000 + 7, :microsecond),
+        user_id: user,
+        correlation_id: act,
+        record: %{}
+      }
+    end
+
+    defp shape(lines),
+      do: for(line <- lines, do: {line.head.subject, Enum.map(line.parts, & &1.subject)})
+
+    test "one line for each act, its head first in a fixed order, the newest first" do
+      events = [
+        at(:placement, 5, "kim", "leave", :ended),
+        at(:departure, 5, "kim", "leave"),
+        at(:entry, 3, "kim", "dose"),
+        at(:name, 1, "sam", "new"),
+        at(:arrival, 1, "sam", "new")
+      ]
+
+      assert shape(Rescord.Timeline.lines(events)) == [
+               departure: [:placement],
+               entry: [],
+               arrival: [:name]
+             ]
+
+      [line | _rest] = Rescord.Timeline.lines(events)
+      assert line.user_id == "kim"
+    end
+
+    test "an event with no id joins an act of its second by its person, and an end any act of its second" do
+      events = [
+        at(:placement, 9, nil, nil, :ended),
+        at(:departure, 9, "kim"),
+        at(:group_member, 9, "sam"),
+        at(:name, 1, "sam"),
+        at(:arrival, 1, "sam", "new"),
+        at(:absence, 1, "kim")
+      ]
+
+      assert shape(Rescord.Timeline.lines(events)) == [
+               departure: [:placement],
+               group_member: [],
+               absence: [],
+               arrival: [:name]
+             ]
+    end
   end
 
   test "has a new name as a change", context do

@@ -74,9 +74,11 @@ defmodule RescordWeb.TimelinePagesTest do
         tenant: context.organisation
       )
 
-    Process.sleep(5)
+    # An end has no person and no act: it joins an act of its second, so
+    # it is a second apart here.
+    Process.sleep(1_100)
     :ok = Residents.finish_absence(absence, context.options)
-    Process.sleep(5)
+    Process.sleep(1_100)
 
     {:ok, _} =
       Journal.write_entry(
@@ -97,8 +99,7 @@ defmodule RescordWeb.TimelinePagesTest do
       "Joined the group The nursery",
       "Placed in East 1",
       "Arrival recorded: #{RescordWeb.ResidentWords.arrival(:surrender)}, on " <>
-        RescordWeb.ResidentWords.date(Date.add(Date.utc_today(), -3)),
-      "Got the name Fern"
+        RescordWeb.ResidentWords.date(Date.add(Date.utc_today(), -3)) <> " · got the name Fern"
     ]
 
     shown = names(session, events() |> item(nil))
@@ -148,7 +149,7 @@ defmodule RescordWeb.TimelinePagesTest do
     context.conn
     |> visit(context.path)
     |> assert_has(events() |> heading(level: 3), text: "Today")
-    |> assert_has(events() |> list("Today") |> item(~r/Got the name Fern/))
+    |> assert_has(events() |> list("Today") |> item(~r/got the name Fern/))
     |> assert_has(events() |> list(five) |> item(~r/5 days ago, 60/))
     |> refute_has(events() |> heading(level: 3), text: ten)
     |> refute_has(events() |> link("Back to the newest"))

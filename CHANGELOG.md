@@ -1255,7 +1255,9 @@ release (ADR 0047).
   on an older page. A filter above it, kept in the address, shows one
   kind of event ("What": Everything, Journal, Medical history, Stay,
   Housing, Groups or Conditions) and the days From and To; "Nothing
-  matches the filter." has a link that clears it.
+  matches the filter." has a link that clears it. Each act is one line: a
+  new resident is "Arrival recorded: … · got the name …", with the time
+  and the person of the arrival.
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.
