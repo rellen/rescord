@@ -350,6 +350,9 @@ defmodule RescordWeb.TasksLive do
           <.link navigate={~p"/o/#{@organisation.short_name}/routines"} data-variant="secondary">
             <.icon name={Icons.section(:routines)} /> Routines
           </.link>
+          <.link navigate={~p"/o/#{@organisation.short_name}/plans"} data-variant="secondary">
+            <.icon name={Icons.section(:plans)} /> Plans of care
+          </.link>
           <.link navigate={~p"/o/#{@organisation.short_name}/calendar"} data-variant="secondary">
             <.icon name={Icons.section(:calendar)} /> Calendar feeds
           </.link>

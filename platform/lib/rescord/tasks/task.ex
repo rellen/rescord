@@ -59,6 +59,7 @@ defmodule Rescord.Tasks.Task do
     custom_indexes do
       index [:due_at]
       index [:routine_id]
+      index [:plan_run_id]
     end
   end
 
@@ -98,6 +99,22 @@ defmodule Rescord.Tasks.Task do
       argument :resident_ids, {:array, :uuid}, default: []
       argument :group_ids, {:array, :uuid}, default: []
       argument :location_ids, {:array, :uuid}, default: []
+      change Tasks.Changes.WriteSubjects
+    end
+
+    create :from_plan do
+      description "Makes a task of a run of a plan. `ApplyPlan` runs this, and no role has a grant for it"
+
+      accept [
+        :title,
+        :due_at,
+        :priority,
+        :kind_id,
+        :assignee_ids,
+        :plan_run_id
+      ]
+
+      argument :resident_ids, {:array, :uuid}, default: []
       change Tasks.Changes.WriteSubjects
     end
 
@@ -285,6 +302,11 @@ defmodule Rescord.Tasks.Task do
     belongs_to :routine, Tasks.Routine do
       public? true
       description "The routine that made the task, or none"
+    end
+
+    belongs_to :plan_run, Tasks.PlanRun do
+      public? true
+      description "The run of a plan that made the task, or none (ADR 0141)"
     end
 
     belongs_to :kind, Rescord.Lists.TaskKind do

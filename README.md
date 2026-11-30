@@ -25,8 +25,8 @@ with made-up records.
   diagnosis to its end.
 - **Prescriptions and doses**: what was prescribed, each dose given, and a
   dose calculator.
-- **Tasks and routines**: the work of each day, routines that plan it, and
-  who did it when.
+- **Tasks and routines**: the work of each day, routines that plan it,
+  plans of care such as the vaccines of a kitten, and who did it when.
 - **Housing**: the places of a refuge, their capacity, and who lives where.
 - **Stock**: supplies, what came in and what was used.
 - **Expenses**: receipts, approval, and an optional tax in the amount.

@@ -1,6 +1,7 @@
 # ADR 0033: Routines
 
 Status: accepted (the answer is from the maintainer, 16 November 2026)
+Amended by ADR 0141: a plan of care makes tasks too, all at once.
 
 ## Context
 

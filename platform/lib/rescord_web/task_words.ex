@@ -75,6 +75,31 @@ defmodule RescordWeb.TaskWords do
   def time(%DateTime{} = local), do: RescordWeb.Locale.time(local)
   def time(%Time{} = time), do: RescordWeb.Locale.time(time)
 
+  @doc """
+  When a step of a plan of care makes its tasks (ADR 0141), from day 0:
+  `Day 10 at 9:00 am`, or `Days 1 to 3 at 9:00 am` for a step of several
+  days in a row.
+  """
+  def step(%{day: day, days: 1, time: time}), do: "Day #{day} at #{time(time)}"
+
+  def step(%{day: day, days: days, time: time}),
+    do: "Days #{day} to #{day + days - 1} at #{time(time)}"
+
+  @doc "The last day of a plan or a run, from day 0: the end of its last step."
+  def last_day(steps), do: steps |> Enum.map(&(&1.day + &1.days - 1)) |> Enum.max(fn -> 0 end)
+
+  @doc """
+  Where a run of a plan stands on a day: stopped, finished after its last
+  day, or running. The words, and the kind of state that `<.state>` draws.
+  """
+  def run_state(%{stopped_at: %DateTime{}}, _today), do: {"Stopped", "none"}
+
+  def run_state(run, today) do
+    if Date.compare(Date.add(run.starts_on, last_day(run.steps)), today) == :lt,
+      do: {"Finished", "none"},
+      else: {"Running", "ok"}
+  end
+
   @doc "The days of the week with their numbers: Monday is 1."
   def weekdays, do: @weekdays
 

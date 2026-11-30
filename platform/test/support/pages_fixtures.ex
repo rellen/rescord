@@ -166,6 +166,22 @@ defmodule RescordWeb.PagesFixtures do
         options
       )
 
+    # A plan of care, applied to the resident from today (issue 46).
+    plan =
+      Tasks.add_plan!(
+        %{
+          name: "After a surgery",
+          steps: [
+            %{title: "Check the wound", day: 1, time: ~T[09:00:00], days: 3},
+            %{title: "Take the stitches out", day: 10, time: ~T[10:00:00], priority: :urgent}
+          ]
+        },
+        options
+      )
+
+    {:ok, _runs} =
+      Tasks.apply_plan(plan.id, [resident.id], Accounts.today(organisation), [], options)
+
     # An expense that waits, with a photo and a PDF, and one to pay back.
     expense =
       Expenses.submit_expense!(
@@ -315,7 +331,7 @@ defmodule RescordWeb.PagesFixtures do
           home
         ] ++
           Enum.map(
-            ~w(tasks routines residents residents/new residents/#{resident.id}
+            ~w(tasks routines plans plans/#{plan.id}/edit residents residents/new residents/#{resident.id}
               residents/#{resident.id}/edit residents/#{resident.id}/journal
               residents/conditions residents/#{resident.id}/journal?episode=#{episode.id}
               residents/#{resident.id}/photos residents/#{resident.id}/timeline residents/#{resident.id}/story

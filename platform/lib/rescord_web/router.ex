@@ -163,6 +163,8 @@ defmodule RescordWeb.Router do
       live "/o/:organisation/calendar", CalendarLive
       live "/o/:organisation/routines", RoutinesLive, :index
       live "/o/:organisation/routines/:id/edit", RoutinesLive, :edit
+      live "/o/:organisation/plans", PlansLive, :index
+      live "/o/:organisation/plans/:id/edit", PlansLive, :edit
       live "/o/:organisation/inventory", InventoryLive
       live "/o/:organisation/inventory/suppliers", SuppliersLive
       live "/o/:organisation/inventory/:id", ItemLive

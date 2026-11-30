@@ -35,6 +35,7 @@ defmodule RescordWeb.ResidentLive do
          |> assign(identifier_kinds: Enum.map(kinds, &{to_string(&1.label), &1.id}))
          |> assign(people: Rescord.Accounts.labels(options(socket)))
          |> assign_weight_kind()
+         |> assign_plans()
          |> read_now()
          |> LiveChanges.listen([Tasks, Journal], &read_again/1)
          |> assign_forms()
@@ -66,6 +67,7 @@ defmodule RescordWeb.ResidentLive do
          measurements: measurements(resident.id, options(socket)),
          episodes: episodes(resident.id, options(socket)),
          allergies: allergies(resident.id, options(socket)),
+         runs: runs(resident.id, options(socket)),
          profile_photo: profile_photo(resident.id, options(socket))
        )
        |> assign_choices()}
@@ -114,6 +116,32 @@ defmodule RescordWeb.ResidentLive do
     {:ok, allergies} = Journal.allergies_of(resident_id, options)
     allergies
   end
+
+  # The plans of care applied to the resident (ADR 0141), the newest first.
+  defp runs(resident_id, options) do
+    {:ok, runs} = Tasks.runs_of_resident(resident_id, options)
+    runs
+  end
+
+  # The plans that a member can apply, the members that the tasks can be
+  # for, and the form, for a person whose role applies a plan.
+  defp assign_plans(socket) do
+    if Tasks.role_can_run?(socket.assigns.role, :apply) do
+      {:ok, plans} = Tasks.plans(options(socket))
+      {:ok, members} = Rescord.Accounts.members([load: [:email]] ++ options(socket))
+
+      assign(socket,
+        plans: plans,
+        plan_members: members |> Enum.map(&{to_string(&1.email), &1.user_id}) |> Enum.sort(),
+        plan_form: plan_form(socket.assigns.today)
+      )
+    else
+      assign(socket, plans: [], plan_members: [], plan_form: plan_form(socket.assigns.today))
+    end
+  end
+
+  defp plan_form(today),
+    do: to_form(%{"plan_id" => "", "starts_on" => Date.to_iso8601(today)}, as: :plan_run)
 
   # The measurements of each kind over time, for example the weight: the
   # page shows the newest of each, with a sparkline.
@@ -164,6 +192,7 @@ defmodule RescordWeb.ResidentLive do
       today: Rescord.Accounts.today(socket.assigns.organisation),
       episodes: episodes(id, options(socket)),
       allergies: allergies(id, options(socket)),
+      runs: runs(id, options(socket)),
       measurements: measurements(id, options(socket))
     )
     |> read_now()
@@ -402,6 +431,39 @@ defmodule RescordWeb.ResidentLive do
     end
   end
 
+  # A plan of care applied to this resident from day 0 (ADR 0141). The plan
+  # is read again by its id as the person, inside the action.
+  def handle_event("apply_plan", %{"plan_run" => fields}, socket) when is_map(fields) do
+    assignee_ids =
+      fields["assignee_ids"]
+      |> List.wrap()
+      |> Enum.filter(&is_binary/1)
+      |> Enum.reject(&(&1 == ""))
+
+    with plan_id when is_binary(plan_id) <- non_blank(fields["plan_id"]),
+         {:ok, starts_on} <- Date.from_iso8601(to_string(fields["starts_on"])) do
+      plan_id
+      |> Tasks.apply_plan([socket.assigns.resident.id], starts_on, assignee_ids, options(socket))
+      |> after_write(socket, :plans, "The plan is applied.")
+    else
+      _no_plan_or_day ->
+        {:noreply, refuse(socket, :plans, ["Choose a plan and its day 0"])}
+    end
+  end
+
+  # A stop of a run of this page: the page has them in hand.
+  def handle_event("stop_run", %{"run_id" => id}, socket) when is_binary(id) do
+    case Enum.find(socket.assigns.runs, &(&1.id == id)) do
+      nil ->
+        {:noreply, socket}
+
+      run ->
+        run
+        |> Tasks.stop_run(options(socket))
+        |> after_write(socket, :plans, "The plan #{run.plan_name} is stopped.")
+    end
+  end
+
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
@@ -564,6 +626,19 @@ defmodule RescordWeb.ResidentLive do
         can_record?={Journal.role_can_allergy?(@role, :record)}
         can_remove?={Journal.role_can_allergy?(@role, :remove)}
         drafts={@drafts}
+      />
+
+      <RescordWeb.PlanComponents.resident_plans
+        runs={@runs}
+        plans={@plans}
+        members={@plan_members}
+        form={@plan_form}
+        today={@today}
+        organisation={@organisation}
+        can_apply?={Tasks.role_can_run?(@role, :apply)}
+        can_stop?={Tasks.role_can_run?(@role, :stop)}
+        problems={@problems}
+        problems_at={@problems_at}
       />
 
       <.stay

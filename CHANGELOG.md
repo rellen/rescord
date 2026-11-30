@@ -277,6 +277,11 @@ release (ADR 0047).
     each routine that is there gets the priority normal, which is the
     value of a task before. PostgreSQL adds a column with a fixed default
     with no write of the rows, so the step is quick on a large table.
+  - `20261130033314_add_task_plans`, in each organisation: adds the plans
+    of care, a plan applied to a resident, and their versions, in new
+    tables, and a column of a task that names the plan it came from, with
+    its index (issue 46). The column is empty for each task that is there.
+    It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -482,6 +487,17 @@ release (ADR 0047).
   "Urgent" beside its title. The tasks page has a filter of the
   priority, and a calendar feed starts an urgent task with "Urgent:" and
   gives it the highest priority. Each task and routine that is there is
+  normal.
+- Plans of care (issue 46, ADR 0141): a course of tasks with a known
+  shape, such as the vaccines of a kitten or the checks after a surgery,
+  at `/o/<short name>/plans`, linked from the page of the tasks. Each
+  step is a task a number of days after day 0, at a time, on one day or
+  on several days in a row. A member applies a plan to a resident in the
+  new section "Plans of care" of its page, which makes each task at once,
+  and stops it there, which cancels the tasks that are still ahead. A
+  later change of a plan changes no plan that a member applied. The
+  members whose role has the power to keep the routines keep the plans,
+  and each member who plans tasks applies one.
   normal.
 - The page of a resident starts with "Now" (issue 43, ADR 0136): its
   allergies, its tasks of today and the overdue ones, with those of its

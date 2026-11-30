@@ -16,7 +16,7 @@ defmodule Rescord.Tasks do
   require Rescord.Log
 
   alias Rescord.Tasks.Changes.SyncTasks
-  alias Rescord.Tasks.{Routine, Task, TaskSubject}
+  alias Rescord.Tasks.{Plan, PlanRun, Routine, Task, TaskSubject}
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -75,6 +75,20 @@ defmodule Rescord.Tasks do
       define :pause_routine, action: :pause
       define :resume_routine, action: :resume
       define :remove_routine, action: :remove
+    end
+
+    resource Rescord.Tasks.Plan do
+      define :plans, action: :by_name
+      define :plan, action: :read, get_by: [:id], not_found_error?: false
+      define :add_plan, action: :add
+      define :revise_plan, action: :revise
+      define :remove_plan, action: :remove
+    end
+
+    resource Rescord.Tasks.PlanRun do
+      define :runs_of_resident, action: :of_resident, args: [:resident_id]
+      define :run, action: :read, get_by: [:id], not_found_error?: false
+      define :stop_run, action: :stop
     end
   end
 
@@ -618,6 +632,57 @@ defmodule Rescord.Tasks do
   """
   @spec role_can_routine?(atom | nil, atom) :: boolean
   def role_can_routine?(role, action), do: Rescord.Accounts.granted?(role, Routine, action)
+
+  @doc "Whether a role can run an action of a plan of care at all (ADR 0141)."
+  @spec role_can_plan?(atom | nil, atom) :: boolean
+  def role_can_plan?(role, action), do: Rescord.Accounts.granted?(role, Plan, action)
+
+  @doc "Whether a role can run an action of a run of a plan at all: `:apply` or `:stop`."
+  @spec role_can_run?(atom | nil, atom) :: boolean
+  def role_can_run?(role, action), do: Rescord.Accounts.granted?(role, PlanRun, action)
+
+  @doc """
+  Applies a plan to each resident of `resident_ids` from day 0 `starts_on`
+  (ADR 0141): one run for each resident, each with its tasks, all in one
+  transaction, so a refusal for one resident makes none. `assignee_ids`
+  are the members that the tasks are for; none is each member.
+  """
+  @spec apply_plan(String.t(), [String.t()], Date.t(), [String.t()], keyword) ::
+          {:ok, [PlanRun.t()]} | {:error, term}
+  def apply_plan(plan_id, resident_ids, %Date{} = starts_on, assignee_ids, opts) do
+    # One correlation id for each run and each task (ADR 0101).
+    opts = Rescord.Correlation.start(opts)
+
+    Ash.transact(
+      [PlanRun, Task],
+      fn ->
+        Enum.reduce_while(Enum.uniq(resident_ids), {:ok, []}, fn resident_id, {:ok, runs} ->
+          PlanRun
+          |> Ash.Changeset.for_create(
+            :apply,
+            %{
+              plan_id: plan_id,
+              resident_id: resident_id,
+              starts_on: starts_on,
+              assignee_ids: assignee_ids
+            },
+            opts
+          )
+          |> Ash.create()
+          |> case do
+            {:ok, run} -> {:cont, {:ok, [run | runs]}}
+            {:error, error} -> {:halt, {:error, error}}
+          end
+        end)
+      end,
+      tenant: opts[:tenant]
+    )
+    |> case do
+      {:ok, {:ok, runs}} -> {:ok, Enum.reverse(runs)}
+      {:ok, {:error, error}} -> {:error, error}
+      {:error, error} -> {:error, error}
+    end
+  end
 
   @doc """
   Whether a role can run an action of a task at all. A page asks this to

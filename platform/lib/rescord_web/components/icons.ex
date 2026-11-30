@@ -217,6 +217,7 @@ defmodule RescordWeb.Icons do
   def section(:home), do: "building"
   def section(:tasks), do: "clipboard-check"
   def section(:routines), do: "repeat"
+  def section(:plans), do: "calendar"
   def section(:calendar), do: "rss"
   def section(:residents), do: "paw"
   def section(:conditions), do: "pulse"
