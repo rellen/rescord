@@ -1252,7 +1252,10 @@ release (ADR 0047).
   The page of the timeline shows its events in pages of whole days, about
   100 events each, with a heading for each day ("Today", "Yesterday" or
   the date), "Older events" below the last day and "Back to the newest"
-  on an older page. The address keeps the page as `?to=<day>`.
+  on an older page. A filter above it, kept in the address, shows one
+  kind of event ("What": Everything, Journal, Medical history, Stay,
+  Housing, Groups or Conditions) and the days From and To; "Nothing
+  matches the filter." has a link that clears it.
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.

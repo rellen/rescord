@@ -5,9 +5,11 @@ defmodule RescordWeb.TimelineLive do
   journal entries together with the changes that Rescord recorded, the
   newest first, in pages of whole days.
 
-  `?to=<day>` opens the page whose newest day is that day; a day that is
-  no date is ignored. "Older events" links to the next page, and "Back to
-  the newest" to the page with no `to`.
+  The filter is in the address (part 6 of issue 45): `what` is one choice
+  of a fixed list, found by its text, and `from` and `to` are days of the
+  organisation; a value that is not one of those is ignored. `to` is also
+  the newest day of a page: "Older events" links to the next page, and
+  "Back to the newest" to the page with no `to`.
 
   The page reads only. A member writes an entry on the journal page, and
   records a change on the page of the resident, of a group or of a location.
@@ -19,6 +21,19 @@ defmodule RescordWeb.TimelineLive do
 
   alias Rescord.{Accounts, Locations, Residents, Timeline}
   alias RescordWeb.TimelineWords
+
+  # The choices of "What": the text in the address, the words, and what
+  # the timeline reads.
+  @choices [
+    {"everything", "Everything", []},
+    {"journal", "Journal", [only: [:entry]]},
+    {"medical", "Medical history",
+     [only: [:entry, :episode, :allergy], kinds: Rescord.Journal.EntryKind.medical()]},
+    {"stay", "Stay", [only: [:name, :arrival, :departure, :absence]]},
+    {"housing", "Housing", [only: [:placement]]},
+    {"groups", "Groups", [only: [:group_member]]},
+    {"conditions", "Conditions", [only: [:entry, :episode], kinds: [:diagnosis]]}
+  ]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -54,18 +69,35 @@ defmodule RescordWeb.TimelineLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
+    {what, reads} = choice(params["what"])
+    from = day(params["from"])
     to = day(params["to"])
 
     {:ok, page} =
-      Timeline.page(socket.assigns.resident.id, [to: to] ++ socket.assigns.options)
+      Timeline.page(
+        socket.assigns.resident.id,
+        [from: from, to: to] ++ reads ++ socket.assigns.options
+      )
 
     {:noreply,
      assign(socket,
+       what: what,
+       from: from,
        to: to,
+       filtered?: what != "everything" or not is_nil(from) or not is_nil(to),
+       choices: for({value, words, _reads} <- @choices, do: {words, value}),
        days: page.days,
        next: page.next,
        today: Accounts.today(socket.assigns.organisation)
      )}
+  end
+
+  # A choice of the address, or "Everything" for one that is not in the list.
+  defp choice(text) do
+    case List.keyfind(@choices, text, 0) do
+      {value, _words, reads} -> {value, reads}
+      nil -> {"everything", []}
+    end
   end
 
   # A day of the address, or `nil` for one that is no date.
@@ -77,6 +109,18 @@ defmodule RescordWeb.TimelineLive do
   end
 
   defp day(_nothing), do: nil
+
+  # A change of the filter starts at the newest page of it.
+  @impl true
+  def handle_event("filter", params, socket) do
+    query =
+      for key <- ["what", "from", "to"],
+          value = params[key],
+          value not in [nil, "", "everything"],
+          do: {key, value}
+
+    {:noreply, push_patch(socket, to: address(socket.assigns, query))}
+  end
 
   # Ignore an event that this page does not know.
   @impl true
@@ -92,6 +136,23 @@ defmodule RescordWeb.TimelineLive do
 
   defp timeline_path(organisation, resident),
     do: resident_path(organisation, resident) <> "/timeline"
+
+  # The address of the timeline with a query, its values in the order given.
+  defp address(assigns, []), do: timeline_path(assigns.organisation, assigns.resident)
+
+  defp address(assigns, query),
+    do: timeline_path(assigns.organisation, assigns.resident) <> "?" <> URI.encode_query(query)
+
+  # The filter of the page as a query, with the newest day `to`.
+  defp filter_query(assigns, to) do
+    for {key, value} <- [
+          what: if(assigns.what != "everything", do: assigns.what),
+          from: assigns.from && Date.to_iso8601(assigns.from),
+          to: to && Date.to_iso8601(to)
+        ],
+        value,
+        do: {key, value}
+  end
 
   @impl true
   def render(assigns) do
@@ -121,15 +182,41 @@ defmodule RescordWeb.TimelineLive do
         </:actions>
       </.header>
 
-      <p :if={@days == [] and is_nil(@to)}>
+      <form
+        id="timeline-filter"
+        aria-label="Filter the timeline"
+        action={timeline_path(@organisation, @resident)}
+        phx-change="filter"
+        phx-submit="filter"
+      >
+        <.input
+          id="timeline-what"
+          name="what"
+          type="select"
+          label="What"
+          options={@choices}
+          value={@what}
+          hint="What the timeline shows. From and To are days, both kept."
+        />
+        <.input id="timeline-from" name="from" type="date" label="From" value={@from} />
+        <.input id="timeline-to" name="to" type="date" label="To" value={@to} />
+        <noscript><button type="submit">Filter</button></noscript>
+      </form>
+
+      <p :if={@days == [] and not @filtered?}>
         Nothing yet. The journal entries, and the changes to the stay, the location and the groups of the resident, show here.
       </p>
 
-      <section :if={@days != [] or @to} id="timeline" aria-labelledby="happened-heading">
+      <p :if={@days == [] and @filtered?} id="timeline-nothing">
+        Nothing matches the filter.
+        <.link patch={timeline_path(@organisation, @resident)}>Clear the filter</.link>
+      </p>
+
+      <section :if={@days != []} id="timeline" aria-labelledby="happened-heading">
         <h2 id="happened-heading">What happened</h2>
 
         <p :if={@to}>
-          <.link patch={timeline_path(@organisation, @resident)}>Back to the newest</.link>
+          <.link patch={address(assigns, filter_query(assigns, nil))}>Back to the newest</.link>
         </p>
 
         <.timeline_day
@@ -145,7 +232,7 @@ defmodule RescordWeb.TimelineLive do
         />
 
         <p :if={@next}>
-          <.link patch={timeline_path(@organisation, @resident) <> "?to=#{Date.to_iso8601(@next)}"}>
+          <.link patch={address(assigns, filter_query(assigns, @next))}>
             Older events
           </.link>
         </p>

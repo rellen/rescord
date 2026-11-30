@@ -69,6 +69,23 @@ older, and one act showed as several lines.
    date is ignored. No numbered pages, so no count of every event (call
    4).
 
+### Part 6: filters in the address
+
+8. **What, From and To.** The page has its own parameters, as the
+   journal has (ADR 0092): `what`, one choice of Everything, Journal,
+   Medical history, Stay, Housing, Groups and Conditions, each a fixed
+   list of subjects (and of kinds of entry for Medical history and
+   Conditions) in the page, found by its text, so no atom is made from
+   the address; and `from` and `to`, days of the organisation that the
+   page holds, with the labels From and To. A value that is not one of
+   those is ignored. The form patches the address on each change, so a
+   link and the back button keep it, and a change starts at the newest
+   page of the filter. "Older events" and "Back to the newest" keep
+   `what` and `from`. The choices of the tasks come with part 2.
+9. **Two empty states** (ADR 0084): "Nothing matches the filter." with
+   "Clear the filter", and, with no filter, "Nothing yet." with what
+   shows there.
+
 The resident still decides, as ADR 0035 says: a person who cannot read it
 gets nothing, and each version is read with no policy after that.
 

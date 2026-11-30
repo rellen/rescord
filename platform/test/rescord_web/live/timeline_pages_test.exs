@@ -165,6 +165,52 @@ defmodule RescordWeb.TimelinePagesTest do
     |> assert_has(events() |> list("Today"))
   end
 
+  test "the filter is in the address: what, from and to, with an empty state that clears it",
+       context do
+    {:ok, _} = Locations.settle({:resident, context.fern.id}, context.east.id, context.options)
+
+    {:ok, _} =
+      Journal.write_entry(
+        %{
+          resident_id: context.fern.id,
+          kind: :behaviour,
+          note: "Ate well",
+          happened_at: DateTime.add(DateTime.utc_now(), -20, :day)
+        },
+        context.options
+      )
+
+    today = Rescord.Accounts.today(context.organisation)
+    filter = main() |> form("Filter the timeline")
+
+    session =
+      context.conn
+      |> visit(context.path)
+      |> select("What", option: "Housing")
+      |> assert_path(context.path, query_params: %{what: "housing"})
+      |> assert_has(events() |> item(~r/Placed in East 1/))
+      |> refute_has(events() |> item(~r/Ate well/))
+      |> select("What", option: "Journal")
+      |> assert_has(events() |> item(~r/Ate well/))
+      |> refute_has(events() |> item(~r/Placed in East 1/))
+      |> fill_in("From", with: Date.to_iso8601(Date.add(today, -10)))
+      |> assert_has(main(), text: "Nothing matches the filter.")
+      |> refute_has(events())
+
+    assert value(session, filter |> field("What")) == "Journal"
+
+    session
+    |> click(main() |> link("Clear the filter"))
+    |> assert_path(context.path)
+    |> assert_has(events() |> item(~r/Placed in East 1/))
+    |> assert_has(events() |> item(~r/Ate well/))
+
+    # A value that is not in the list is ignored.
+    context.conn
+    |> visit(context.path <> "?what=something&from=never")
+    |> assert_has(events() |> item(~r/Ate well/))
+  end
+
   test "the pages of the resident and of its journal link to the timeline", context do
     base = ~p"/o/#{context.organisation.short_name}/residents/#{context.fern.id}"
 
