@@ -227,6 +227,63 @@ defmodule Rescord.TimelineTest do
     assert is_binary(dose.correlation_id)
   end
 
+  # Entries on a day of the organisation, `days` before today, at noon and a
+  # second apart.
+  defp entries!(context, days, count) do
+    today = Rescord.Accounts.today(context.organisation)
+
+    noon =
+      Rescord.Accounts.local_instant(context.organisation, Date.add(today, -days), ~T[12:00:00])
+
+    for second <- 1..count do
+      {:ok, _} =
+        Journal.write_entry(
+          %{
+            resident_id: context.fern.id,
+            kind: :general,
+            note: "Entry #{second}",
+            happened_at: DateTime.add(noon, second)
+          },
+          context.options
+        )
+    end
+
+    Date.add(today, -days)
+  end
+
+  defp page(context, options \\ []),
+    do: Rescord.Timeline.page(context.fern.id, options ++ context.options)
+
+  test "a page is whole days of about 100 events, and says where the next starts (issue 45)",
+       context do
+    ten = entries!(context, 10, 60)
+    five = entries!(context, 5, 60)
+    today = Rescord.Accounts.today(context.organisation)
+
+    # The newest 100 end inside the 10th day, which the page drops.
+    {:ok, %{days: days, next: ^ten}} = page(context)
+    assert [{^today, [_name, _arrival]}, {^five, fives}] = days
+    assert length(fives) == 60
+
+    {:ok, %{days: [{^ten, tens}], next: nil}} = page(context, to: ten)
+    assert length(tens) == 60
+
+    # A day of the address between two days starts at the older one.
+    {:ok, %{days: [{^ten, _tens}], next: nil}} = page(context, to: Date.add(ten, 2))
+
+    # From a day on, nothing older.
+    {:ok, %{days: [{^five, _fives}], next: nil}} = page(context, to: five, from: Date.add(ten, 1))
+  end
+
+  test "a day of more than 100 events is a page of its own, read whole", context do
+    thirty = entries!(context, 30, 1)
+    twenty = entries!(context, 20, 101)
+
+    {:ok, %{days: [{^twenty, events}], next: ^thirty}} = page(context, to: twenty)
+    assert length(events) == 101
+    assert hd(events).record.note == "Entry 101"
+  end
+
   test "has a new name as a change", context do
     pause()
     {:ok, _} = Residents.revise_resident(context.fern, %{name: "Fernanda"}, context.options)

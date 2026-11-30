@@ -96,6 +96,13 @@ defmodule RescordWeb.TimelineWords do
   defp condition(%{condition: name}) when is_binary(name), do: name
   defp condition(_event), do: "A condition that is not in the list now"
 
+  @doc "The heading of a day of the timeline: \"Today\", \"Yesterday\" or the date."
+  def day(today, today), do: "Today"
+
+  def day(day, today) do
+    if Date.add(day, 1) == today, do: "Yesterday", else: RescordWeb.ResidentWords.date(day)
+  end
+
   @doc """
   A group in the words of a sentence: `the group The nursery` for a group
   with a name of its own, `the group of Fern and Sage` for a group with

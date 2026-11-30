@@ -9,6 +9,36 @@ defmodule RescordWeb.TimelineComponents do
   alias Rescord.Accounts
   alias RescordWeb.{JournalWords, TimelineWords}
 
+  @doc """
+  One day of the timeline: its heading ("Today", "Yesterday" or the date)
+  and its events, in a list that the heading names.
+  """
+  attr :day, Date, required: true
+  attr :today, Date, required: true
+  attr :events, :list, required: true
+  attr :organisation, :any, required: true
+  attr :names, :any, required: true
+  attr :people, :any, required: true
+  attr :current_user, :any, required: true
+
+  def timeline_day(assigns) do
+    assigns = assign(assigns, :id, "day-" <> Date.to_iso8601(assigns.day))
+
+    ~H"""
+    <h3 id={@id}>{TimelineWords.day(@day, @today)}</h3>
+    <ol aria-labelledby={@id}>
+      <.timeline_event
+        :for={event <- @events}
+        event={event}
+        organisation={@organisation}
+        names={@names}
+        people={@people}
+        current_user={@current_user}
+      />
+    </ol>
+    """
+  end
+
   @doc "One event of the timeline: its time in the organisation, its words and its person."
   attr :event, :any, required: true
   attr :organisation, :any, required: true

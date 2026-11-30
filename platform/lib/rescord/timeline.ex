@@ -16,7 +16,7 @@ defmodule Rescord.Timeline do
 
   use Boundary,
     top_level?: true,
-    deps: [Rescord, Rescord.Journal, Rescord.Locations, Rescord.Residents]
+    deps: [Rescord, Rescord.Accounts, Rescord.Journal, Rescord.Locations, Rescord.Residents]
 
   alias Rescord.{Journal, Locations, Residents}
 
@@ -65,6 +65,93 @@ defmodule Rescord.Timeline do
 
       {:ok, if(opts[:limit], do: Enum.take(events, opts[:limit]), else: events)}
     end
+  end
+
+  @page 100
+
+  @doc """
+  One page of the timeline of a resident (part 5 of issue 45): whole days
+  of events, the newest first, and the day where the next page starts.
+
+  Returns `{:ok, %{days: [{date, events}], next: date | nil}}`. A day is a
+  day of the organisation. The options:
+
+    * `:to` - the newest day of the page, or the newest event;
+    * `:from` - the oldest day that a page reaches;
+    * `:only` and `:kinds` - as `events/2` takes them.
+
+  Each source reads at most #{@page} events before the end of `:to`, and
+  the page takes the newest #{@page} of all of them. A source may have cut
+  the oldest day of those, so the page drops it, and `next` is that day;
+  when it is the only day, the page reads it whole. So a page never holds
+  a part of a day, and its cost has a bound however old the resident is.
+  """
+  @spec page(String.t(), keyword) :: {:ok, %{days: [{Date.t(), [map]}], next: Date.t() | nil}}
+  def page(resident_id, opts) do
+    {to, opts} = Keyword.pop(opts, :to)
+    {from, opts} = Keyword.pop(opts, :from)
+    tenant = opts[:tenant]
+    window = window(tenant, from, to)
+
+    with {:ok, events} <- events(resident_id, opts ++ window ++ [limit: @page]) do
+      days = days(events, tenant)
+
+      cond do
+        length(events) < @page ->
+          {:ok, %{days: days, next: nil}}
+
+        length(days) > 1 ->
+          {oldest, _cut} = List.last(days)
+          {:ok, %{days: Enum.drop(days, -1), next: oldest}}
+
+        true ->
+          [{day, _cut}] = days
+          whole_day(resident_id, day, from, opts)
+      end
+    end
+  end
+
+  # The one day of a page, read whole, and the day of the newest event
+  # before it.
+  defp whole_day(resident_id, day, from, opts) do
+    tenant = opts[:tenant]
+    {start, _end} = window_of_day(tenant, day)
+
+    with {:ok, events} <- events(resident_id, opts ++ window(tenant, day, day)),
+         {:ok, older} <-
+           events(resident_id, opts ++ window(tenant, from, nil) ++ [before: start, limit: 1]) do
+      next =
+        case older do
+          [event] -> Rescord.Accounts.local_date(tenant, event.at)
+          [] -> nil
+        end
+
+      {:ok, %{days: [{day, events}], next: next}}
+    end
+  end
+
+  # The instants that a page of days is between: after the start of `from`
+  # and before the end of `to`.
+  defp window(tenant, from, to) do
+    after_from =
+      if from,
+        do: [after: DateTime.add(elem(window_of_day(tenant, from), 0), -1, :microsecond)],
+        else: []
+
+    before_to = if to, do: [before: elem(window_of_day(tenant, to), 1)], else: []
+    after_from ++ before_to
+  end
+
+  defp window_of_day(tenant, day), do: Rescord.Accounts.day_range(tenant, day)
+
+  # The events by the day of the organisation, the newest day first, in the
+  # order of the events.
+  defp days(events, tenant) do
+    events
+    |> Enum.chunk_by(&Rescord.Accounts.local_date(tenant, &1.at))
+    |> Enum.map(fn [first | _rest] = day ->
+      {Rescord.Accounts.local_date(tenant, first.at), day}
+    end)
   end
 
   defp order(subject), do: Enum.find_index(@order, &(&1 == subject))

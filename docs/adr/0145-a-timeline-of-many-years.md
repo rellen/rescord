@@ -51,11 +51,27 @@ older, and one act showed as several lines.
    placements have a GiST index on `(resident_id, valid_at)` already, and
    `task_subjects (resident_id)` came with issue 43.
 
+### Part 5: pages of whole days
+
+6. **A page.** `Rescord.Timeline.page/2` reads the newest 100 events
+   before the end of the day `:to` (and after the start of `:from`), each
+   source at most 100 of each subject. When there are 100, a source may
+   have cut the oldest day of them, so the page drops that day and its
+   `next` is that day; when it is the only day, the page reads it whole,
+   and `next` is the day of the newest event before it. So a page never
+   holds a part of a day, and its cost has a bound however old the
+   resident is.
+7. **The page.** The page of the timeline has a section "What happened"
+   with an `h3` for each day ("Today", "Yesterday" or the date) and an
+   `<ol>` that the heading names. Below the last day, "Older events"
+   patches the address to `?to=<next>`; above the first day of an older
+   page, "Back to the newest" patches it to no `to`. A `to` that is no
+   date is ignored. No numbered pages, so no count of every event (call
+   4).
+
 The resident still decides, as ADR 0035 says: a person who cannot read it
 gets nothing, and each version is read with no policy after that.
 
 ## Consequences
 
-- The page of the timeline reads with no bound until part 5 gives it
-  pages of whole days.
 - Ruby's `more` counts at most 40 events past those that it gives.

@@ -1249,8 +1249,10 @@ release (ADR 0047).
   tool `resident_timeline` reads only what it gives and up to 40 more, so
   it no longer slows down as a resident gets older. New indexes on the
   journal entries, the episodes and the allergies of a resident serve it.
-  The page of the timeline shows the same events as before, and still
-  reads them all until it gets pages.
+  The page of the timeline shows its events in pages of whole days, about
+  100 events each, with a heading for each day ("Today", "Yesterday" or
+  the date), "Older events" below the last day and "Back to the newest"
+  on an older page. The address keeps the page as `?to=<day>`.
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.

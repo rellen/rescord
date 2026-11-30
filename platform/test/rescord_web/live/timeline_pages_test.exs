@@ -36,7 +36,7 @@ defmodule RescordWeb.TimelinePagesTest do
      conn: sign_in(context.conn, member)}
   end
 
-  defp events, do: main() |> list("The events")
+  defp events, do: main() |> region("What happened")
 
   test "the page does not open for a user of another organisation, or with no sign-in", context do
     other = organisation!(context.root, "Other")
@@ -120,6 +120,49 @@ defmodule RescordWeb.TimelinePagesTest do
     session
     |> assert_has(main() |> link("The journal"))
     |> assert_has(navigation("Breadcrumb") |> link("Fern"))
+  end
+
+  test "the page has a heading for each day, and pages of whole days with a link to the older",
+       context do
+    today = Rescord.Accounts.today(context.organisation)
+
+    for days <- [10, 5], second <- 1..60 do
+      noon =
+        Rescord.Accounts.local_instant(context.organisation, Date.add(today, -days), ~T[12:00:00])
+
+      {:ok, _} =
+        Journal.write_entry(
+          %{
+            resident_id: context.fern.id,
+            kind: :general,
+            note: "#{days} days ago, #{second}",
+            happened_at: DateTime.add(noon, second)
+          },
+          context.options
+        )
+    end
+
+    five = RescordWeb.ResidentWords.date(Date.add(today, -5))
+    ten = RescordWeb.ResidentWords.date(Date.add(today, -10))
+
+    context.conn
+    |> visit(context.path)
+    |> assert_has(events() |> heading(level: 3), text: "Today")
+    |> assert_has(events() |> list("Today") |> item(~r/Got the name Fern/))
+    |> assert_has(events() |> list(five) |> item(~r/5 days ago, 60/))
+    |> refute_has(events() |> heading(level: 3), text: ten)
+    |> refute_has(events() |> link("Back to the newest"))
+    |> click(events() |> link("Older events"))
+    |> assert_path(context.path, query_params: %{to: Date.to_iso8601(Date.add(today, -10))})
+    |> assert_has(events() |> list(ten) |> item(~r/10 days ago, 1 /))
+    |> refute_has(events() |> link("Older events"))
+    |> click(events() |> link("Back to the newest"))
+    |> assert_has(events() |> list("Today"))
+
+    # A day of the address that is no date is the newest page.
+    context.conn
+    |> visit(context.path <> "?to=yesterday")
+    |> assert_has(events() |> list("Today"))
   end
 
   test "the pages of the resident and of its journal link to the timeline", context do
