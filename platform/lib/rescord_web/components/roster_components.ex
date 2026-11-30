@@ -20,6 +20,25 @@ defmodule RescordWeb.RosterComponents do
   @doc "The numbers of weeks that a form offers."
   def weeks, do: Enum.map(@weeks, &elem(&1, 1))
 
+  @doc """
+  The line of the first page for a person who is on a shift now, or whose
+  shift starts within the hour (ADR 0139): it leads to the tasks of the
+  shift, "My shift" in the filter Who.
+  """
+  attr :shift, :map, required: true, doc: "the occurrence of `Rescord.Rosters.current/3`"
+  attr :organisation, :map, required: true
+
+  def on_shift(assigns) do
+    ~H"""
+    <p id="on-shift">
+      <.link navigate={~p"/o/#{@organisation.short_name}/tasks?#{[who: "shift"]}"}>
+        <.icon name={RescordWeb.Icons.section(:roster)} />
+        You are on {@shift.shift.name}, {RosterWords.times(@shift.shift)}
+      </.link>
+    </p>
+    """
+  end
+
   @doc "The days of the week, each with its occurrences."
   attr :days, :list, required: true, doc: "each date of the week with its occurrences"
   attr :user, :map, required: true

@@ -61,6 +61,27 @@ no hours worked, no availability, no swaps.
    (ADR 0120). The page of the tasks and the first page link to the
    roster. Both pages hear a change of the roster and of the members
    (ADR 0096).
+9. **Who is on.** `Rosters.on_duty/2` gives the users on a shift at an
+   instant: each current member with a sign-up whose occurrence covers
+   it, from its start up to its end. `Rosters.windows/3` gives the times
+   of the shifts of one person on a day, a shift of the night before too,
+   and `Rosters.current/3` the shift of a person that covers now or
+   starts within the hour.
+10. **"My shift"** is a choice of the filter Who of the page of the tasks,
+    `?who=shift`. It has the tasks given to the person and the tasks for
+    anybody that are due within one of the shifts of the person on the
+    day of the page. The page asks the roster for the times and gives
+    them to `Tasks.for_person/2` as `{:mine_or_anybody_within, user,
+    windows}`, so the domain of the tasks knows nothing of the roster.
+11. **The first page.** A person on a shift now, or whose shift starts
+    within the hour, reads "You are on Morning feed, 7:00 am to 9:00 am"
+    at the top, a link to "My shift". The part `:roster` of what needs
+    attention (ADR 0065), "Shifts with too few people", lists each
+    occurrence of the next 7 days that has not started and has fewer
+    sign-ups than it needs: the ones with nobody first, then the others,
+    each the soonest first. Each row links to its card on the roster. A
+    role that cannot sign up for a shift does not see the part, since it
+    can do nothing about one.
 
 ## Consequences
 
@@ -69,9 +90,9 @@ no hours worked, no availability, no swaps.
   `RescordWeb.RosterPagesTest` the pages by role (ADR 0107).
 - A shift and a sign-up are in the export of the data, as each resource
   of a domain.
-- "My shift" in the filter Who of the tasks, the part `:roster` of the
-  first page and the shifts of the calendar feed follow, each in a step
-  of its own.
+- `RescordWeb.TaskPagesTest` holds "My shift", and
+  `RescordWeb.RosterPagesTest` the line and the part of the first page.
+- The shifts of the calendar feed follow in a step of their own.
 - A change of a shift tells nobody yet. The notification `:roster` ("A
   shift that you signed up for changed"), and the reminders of a task for
   anybody to whoever is on, wait for the reminders of the tasks

@@ -21,7 +21,9 @@ defmodule Rescord.Attention do
       outlive their prescription, the medication tasks that cannot be done
       (ADR 0114), and the courses with no last day (ADR 0132);
     * `Rescord.Privacy.attention/2` - the requests to erase data that wait
-      (ADR 0105).
+      (ADR 0105);
+    * `Rescord.Rosters.attention/2` - the shifts of the next 7 days with
+      fewer people than they need (ADR 0139).
 
   Three rules hold for each of them.
 
@@ -43,10 +45,11 @@ defmodule Rescord.Attention do
       Rescord.Locations,
       Rescord.Transfers,
       Rescord.Privacy,
-      Rescord.Health
+      Rescord.Health,
+      Rescord.Rosters
     ]
 
-  alias Rescord.{Inventory, Locations, Privacy, Residents, Tasks, Transfers}
+  alias Rescord.{Inventory, Locations, Privacy, Residents, Rosters, Tasks, Transfers}
 
   # The rows that a part shows. The total of the part counts the others.
   @limit 8
@@ -66,7 +69,15 @@ defmodule Rescord.Attention do
   at most `limit/0` of them, and the number of all such things in it.
   """
   @type part :: %{
-          part: :tasks | :inventory | :residents | :housing | :transfers | :privacy | :care,
+          part:
+            :tasks
+            | :inventory
+            | :residents
+            | :housing
+            | :transfers
+            | :privacy
+            | :care
+            | :roster,
           rows: [row, ...],
           total: pos_integer
         }
@@ -76,7 +87,7 @@ defmodule Rescord.Attention do
   each (ADR 0096).
   """
   @spec domains() :: [module]
-  def domains, do: [Tasks, Inventory, Residents, Locations, Transfers, Privacy]
+  def domains, do: [Tasks, Inventory, Residents, Locations, Transfers, Privacy, Rosters]
 
   @doc "The most rows that a part shows."
   @spec limit() :: pos_integer
@@ -110,7 +121,8 @@ defmodule Rescord.Attention do
           housing: fn -> Locations.attention(role, scoped) end,
           transfers: fn -> Transfers.attention(role, organisation, scoped) end,
           privacy: fn -> Privacy.attention(role, scoped) end,
-          care: fn -> Rescord.Health.attention(role, scoped) end
+          care: fn -> Rescord.Health.attention(role, scoped) end,
+          roster: fn -> Rosters.attention(role, scoped) end
         ],
         # A read that fails is a fault of Rescord, and not an empty part.
         {:ok, found} = read.(),

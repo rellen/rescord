@@ -17,6 +17,23 @@ defmodule RescordWeb.RosterWords do
       else: "#{TaskWords.time(start_time)} to #{TaskWords.time(end_time)} the next day"
   end
 
+  @doc "A day and the times of a shift, short: `Tue 3 Dec, 7:00 am to 9:00 am`."
+  @spec short_when(Date.t(), map) :: String.t()
+  def short_when(%Date{} = day, shift),
+    do: "#{Locale.weekday(day, :short)} #{Locale.short_date(day)}, #{times(shift)}"
+
+  @doc """
+  The address of an occurrence of a shift on the roster: the week of its
+  day, at its card.
+  """
+  @spec occurrence_path(map, map, Date.t()) :: String.t()
+  def occurrence_path(organisation, shift, %Date{} = day) do
+    monday = Date.add(day, 1 - Date.day_of_week(day))
+
+    "/o/#{organisation.short_name}/roster?" <>
+      URI.encode_query(week: Date.to_iso8601(monday)) <> "#occurrence-#{shift.id}-#{day}"
+  end
+
   @doc "How many people a shift needs: `Needs 1 person`, `Needs 3 people`."
   @spec needed(pos_integer) :: String.t()
   def needed(count), do: "Needs #{Locale.count(count, "person", "people")}"

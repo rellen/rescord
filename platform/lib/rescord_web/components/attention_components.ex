@@ -18,6 +18,7 @@ defmodule RescordWeb.AttentionComponents do
     LocationComponents,
     PrivacyWords,
     ResidentWords,
+    RosterWords,
     TaskComponents,
     TaskWords,
     TransferWords
@@ -31,7 +32,8 @@ defmodule RescordWeb.AttentionComponents do
     housing: {"Housing", "The whole housing"},
     transfers: {"Transfers and partners", "All the transfers"},
     privacy: {"Requests to erase data", "All the requests"},
-    care: {"Care to put right", "All the routines"}
+    care: {"Care to put right", "All the routines"},
+    roster: {"Shifts with too few people", "The whole roster"}
   ]
 
   @doc "The parts that have words, for the test that holds them."
@@ -70,6 +72,7 @@ defmodule RescordWeb.AttentionComponents do
           <li>a location with more residents than it has room for</li>
           <li>a transfer that waits for an answer</li>
           <li>a request to erase data that waits for an answer</li>
+          <li>a shift of the next 7 days with fewer people than it needs</li>
         </ul>
         <p>The page shows a change at once.</p>
       </div>
@@ -149,6 +152,7 @@ defmodule RescordWeb.AttentionComponents do
   defp part_path(organisation, :transfers), do: ~p"/o/#{organisation.short_name}/transfers"
   defp part_path(organisation, :privacy), do: ~p"/o/#{organisation.short_name}/privacy"
   defp part_path(organisation, :care), do: ~p"/o/#{organisation.short_name}/routines"
+  defp part_path(organisation, :roster), do: ~p"/o/#{organisation.short_name}/roster"
 
   attr :row, :map, required: true
   attr :organisation, :map, required: true
@@ -237,6 +241,20 @@ defmodule RescordWeb.AttentionComponents do
       </.link>
       <.state kind="alert">Booster due</.state>
       <small>Due on {ResidentWords.date(@row.due_on)}. Plan the booster from the vaccination in the journal.</small>
+    </li>
+    """
+  end
+
+  # An occurrence of a shift with fewer people than it needs (ADR 0139). The
+  # link opens the roster at its week, on its card.
+  defp row(%{row: %{kind: :shift}} = assigns) do
+    ~H"""
+    <li id={"attention-shift-#{@row.record.id}-#{@row.day}"}>
+      <.link navigate={RosterWords.occurrence_path(@organisation, @row.record, @row.day)}>
+        {@row.record.name}
+      </.link>
+      <.state kind="alert">{RosterWords.filled(@row.count, @row.record.needed)}</.state>
+      <small>{RosterWords.short_when(@row.day, @row.record)}</small>
     </li>
     """
   end

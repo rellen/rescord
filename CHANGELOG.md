@@ -690,6 +690,14 @@ release (ADR 0047).
   each person off a day that it no longer has, and a member who leaves
   the organisation comes off each shift that has not started; the past
   ones stay. The page of the tasks and the first page link to it.
+- "My shift" is a choice of the filter Who of the page of the tasks
+  (issue 47, ADR 0139): the tasks given to the person, and the tasks for
+  anybody due within one of their shifts of that day. A person on a
+  shift now, or whose shift starts within the hour, reads which one at
+  the top of the first page, with a link to those tasks. The first page
+  has a new part, "Shifts with too few people": each shift of the next 7
+  days that has fewer people than it needs, the ones with nobody first,
+  each with a link to its day on the roster.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

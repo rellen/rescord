@@ -177,13 +177,37 @@ defmodule Rescord.Tasks do
   tasks that name no member, which are for each member, and the id of a
   user gives the tasks that name that user. It is the filter "Who" of the
   page of the tasks.
+
+  `{:mine_or_anybody_within, user_id, windows}` is "My shift" (ADR 0139):
+  the tasks that name the user, and the tasks for anybody that are due
+  within one of the windows, each `{starts, ends}`, both in. The page asks
+  the roster for the windows of the person, so the tasks know nothing of
+  the roster.
   """
-  @spec for_person(Ash.Query.t(), :anybody | String.t()) :: Ash.Query.t()
+  @spec for_person(
+          Ash.Query.t(),
+          :anybody
+          | String.t()
+          | {:mine_or_anybody_within, String.t(), [{DateTime.t(), DateTime.t()}]}
+        ) :: Ash.Query.t()
   def for_person(%Ash.Query{} = query, :anybody),
     do: Ash.Query.filter(query, fragment("cardinality(?) = 0", assignee_ids))
 
   def for_person(%Ash.Query{} = query, user_id) when is_binary(user_id),
     do: Ash.Query.filter(query, ^user_id in assignee_ids)
+
+  def for_person(%Ash.Query{} = query, {:mine_or_anybody_within, user_id, windows})
+      when is_binary(user_id) and is_list(windows) do
+    within =
+      Enum.reduce(windows, false, fn {starts, ends}, within ->
+        Ash.Expr.expr(^within or (due_at >= ^starts and due_at <= ^ends))
+      end)
+
+    Ash.Query.filter(
+      query,
+      ^user_id in assignee_ids or (fragment("cardinality(?) = 0", assignee_ids) and ^within)
+    )
+  end
 
   @doc """
   The tasks of one resident on `today`, a date of the organisation

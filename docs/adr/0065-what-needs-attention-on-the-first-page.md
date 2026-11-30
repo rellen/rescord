@@ -5,6 +5,10 @@ that no task names, for a role that can plan a task.
 Amended by ADR 0143: opening the first page marks the morning list as
 read, and the morning list reads it as each person.
 
+Amended by ADR 0139: the part Roster lists the shifts of the next 7 days
+with fewer people than they need, for a role that can sign up for a
+shift, and a person on a shift reads which one at the top of the page.
+
 Status: accepted (the maintainer chose it on 28 November 2026, as the
 second of the concepts of the review of Chironium: "A 'needs attention'
 dashboard in place of the list of links on the first page of an

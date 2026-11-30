@@ -28,7 +28,7 @@ defmodule RescordWeb.TaskPagesTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Accounts, Journal, Tasks}
+  alias Rescord.{Accounts, Journal, Rosters, Tasks}
   alias RescordWeb.ResidentWords
 
   setup context do
@@ -160,6 +160,35 @@ defmodule RescordWeb.TaskPagesTest do
       assert at.("?state=due&who=anybody") == ["Weigh Biscuit"]
       assert at.("?kind_id=#{context.lists.task_kind.clean}") == ["Clean the hutch"]
       assert at.("?search=HAY") == ["Hay and pellets"]
+    end
+
+    test "\"My shift\" has the tasks of the person, and those for anybody due on their shift",
+         context do
+      at = fn query -> context.conn |> visit(context.path <> query) |> titles() end
+      assert at.("?who=shift") == ["Clean the hutch"]
+
+      # A shift of today from 10:30 to 12:30, as it stands: it may have started.
+      shift =
+        Rosters.start_shift!(
+          %{
+            name: "Late morning",
+            pattern: :daily,
+            starts_on: context.today,
+            start_time: ~T[10:30:00],
+            end_time: ~T[12:30:00]
+          },
+          actor: context.administrator,
+          tenant: context.organisation
+        )
+
+      Ash.Seed.seed!(
+        Rescord.Rosters.Signup,
+        %{shift_id: shift.id, day: context.today, user_id: context.member.id},
+        tenant: context.organisation
+      )
+
+      assert at.("?who=shift") == ["Clean the hutch", "Weigh Biscuit", "Fresh water"]
+      assert at.("?who=shift&day=#{Date.add(context.today, 1)}") == []
     end
 
     test "a search by its label narrows the list", context do

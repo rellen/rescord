@@ -11,6 +11,9 @@ defmodule RescordWeb.TasksLive do
   The tasks are a collection of Cinder (ADR 0097): a search on the title,
   filters on the state, the kind and the person, and pages, all in the
   address (ADR 0084), so `?state=due&who=me` is what is left for the person.
+  "My shift" (`who=shift`) has the tasks of the person and the tasks for
+  anybody due within one of the shifts of the person on that day
+  (ADR 0139).
   Cinder reads those parameters. The page reads only `day`, and gives the
   others back in the links to another day. It does not hold the tasks: an
   event reads its task again with `Rescord.Tasks.task_of_day/3`.
@@ -35,7 +38,7 @@ defmodule RescordWeb.TasksLive do
 
   import RescordWeb.TaskComponents
 
-  alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Tasks}
+  alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Rosters, Tasks}
   alias RescordWeb.{Choice, SavedViewComponents, TaskWords}
 
   @impl true
@@ -50,7 +53,7 @@ defmodule RescordWeb.TasksLive do
 
     {:ok,
      socket
-     |> LiveChanges.listen([Tasks], &read_again/1)
+     |> LiveChanges.listen([Tasks, Rosters], &read_again/1)
      |> Choice.start()
      |> assign(
        page_title: "Tasks",
@@ -69,7 +72,6 @@ defmodule RescordWeb.TasksLive do
        members: members |> Enum.map(&{to_string(&1.email), &1.user_id}) |> Enum.sort(),
        all_kinds: all_kinds(options),
        people: Accounts.labels(options),
-       for_person: &for_person(&1, &2, socket.assigns.current_user.id),
        can_plan?: Tasks.role_can?(socket.assigns.role, :plan),
        can_choose?:
          Tasks.role_can?(socket.assigns.role, :complete) or
@@ -96,6 +98,7 @@ defmodule RescordWeb.TasksLive do
      |> Choice.changed("tasks", socket.assigns[:query], query)
      |> assign(day: day, today: today, now: DateTime.utc_now(), query: query)
      |> assign_day_query()
+     |> assign_who()
      |> assign_form()}
   end
 
@@ -119,7 +122,22 @@ defmodule RescordWeb.TasksLive do
   defp read_again(socket) do
     socket
     |> assign(now: DateTime.utc_now())
+    |> assign_who()
     |> Cinder.refresh_table("tasks", silent: true)
+  end
+
+  # The function of the filter "Who", with the times of the shifts of the
+  # person on the day of the page, for "My shift" (ADR 0139). The roster
+  # gives the times, and the tasks know nothing of it. The function stays
+  # the same while the times do, so a read again keeps the choice of rows
+  # (ADR 0137).
+  defp assign_who(socket) do
+    user_id = socket.assigns.current_user.id
+    {:ok, windows} = Rosters.windows(user_id, socket.assigns.day, options(socket))
+
+    if Map.has_key?(socket.assigns, :for_person) and socket.assigns[:windows] == windows,
+      do: socket,
+      else: assign(socket, windows: windows, for_person: &for_person(&1, &2, user_id, windows))
   end
 
   # The options of the query of the day: the page of today has the tasks of
@@ -162,17 +180,22 @@ defmodule RescordWeb.TasksLive do
 
   # The filter "Who". The value comes from the address or from the form of
   # the filter, and Cinder passes only a value of its options.
-  defp for_person(query, %{value: "me"}, user_id), do: Tasks.for_person(query, user_id)
-  defp for_person(query, %{value: "anybody"}, _user_id), do: Tasks.for_person(query, :anybody)
+  defp for_person(query, %{value: "me"}, user_id, _windows), do: Tasks.for_person(query, user_id)
 
-  defp for_person(query, %{value: value}, _user_id) when is_binary(value) do
+  defp for_person(query, %{value: "shift"}, user_id, windows),
+    do: Tasks.for_person(query, {:mine_or_anybody_within, user_id, windows})
+
+  defp for_person(query, %{value: "anybody"}, _user_id, _windows),
+    do: Tasks.for_person(query, :anybody)
+
+  defp for_person(query, %{value: value}, _user_id, _windows) when is_binary(value) do
     case Ecto.UUID.cast(value) do
       {:ok, id} -> Tasks.for_person(query, id)
       :error -> query
     end
   end
 
-  defp for_person(query, _filter, _user_id), do: query
+  defp for_person(query, _filter, _user_id, _windows), do: query
 
   defp assign_form(socket, fields \\ nil, error \\ nil) do
     fields = fields || %{"date" => Date.to_iso8601(socket.assigns.day), "time" => "08:00"}

@@ -10,6 +10,10 @@ defmodule RescordWeb.OrganisationLive do
   what they can read and can act on, and each row leads to the page where
   they act. Below that, the page leads to each part of the organisation.
 
+  A person who is on a shift now, or whose shift starts within the hour,
+  reads one line at the top, which leads to the tasks of that shift
+  (ADR 0139).
+
   The page reads again when a record of one of its parts changes
   (ADR 0096), so it shows at once what another member did. It also reads
   again each minute: the time alone makes a task overdue, and no write
@@ -20,7 +24,7 @@ defmodule RescordWeb.OrganisationLive do
 
   import RescordWeb.AttentionComponents
 
-  alias Rescord.{Accounts, Attention}
+  alias Rescord.{Accounts, Attention, Rosters}
 
   # The time between two reads of what needs somebody.
   @every :timer.minutes(1)
@@ -58,7 +62,10 @@ defmodule RescordWeb.OrganisationLive do
         now: now
       )
 
-    assign(socket, attention: parts, now: now)
+    {:ok, shift} =
+      Rosters.current(socket.assigns.current_user.id, now, options(socket))
+
+    assign(socket, attention: parts, now: now, shift: shift)
   end
 
   @impl true
@@ -87,6 +94,8 @@ defmodule RescordWeb.OrganisationLive do
         {@organisation.name}
         <:subtitle>{role_words(@role)}</:subtitle>
       </.header>
+
+      <RescordWeb.RosterComponents.on_shift :if={@shift} shift={@shift} organisation={@organisation} />
 
       <.attention
         parts={@attention}

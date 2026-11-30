@@ -315,7 +315,8 @@ defmodule RescordWeb.TaskComponents do
   # The choices of the filter "Who": the person who reads, the tasks that
   # name no member, and each member.
   @doc "The choices of the filter Who, for the collection and for a saved view."
-  def who_options(members), do: [{"Given to me", "me"}, {"Open to anybody", "anybody"} | members]
+  def who_options(members),
+    do: [{"Given to me", "me"}, {"My shift", "shift"}, {"Open to anybody", "anybody"} | members]
 
   # Whether a task is of a day before the day of the page: it then shows
   # its day with its time.

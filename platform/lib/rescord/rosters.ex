@@ -215,6 +215,166 @@ defmodule Rescord.Rosters do
   end
 
   @doc """
+  The users on a shift at the instant `instant`: each user with a sign-up
+  whose occurrence covers it, from its start up to its end. A user who is
+  no member now is left out.
+
+  It reads as the actor of `opts`. A job reads with `authorize?: false`
+  and no actor.
+  """
+  @spec on_duty(DateTime.t(), keyword) :: {:ok, [Ecto.UUID.t()]} | {:error, term}
+  def on_duty(%DateTime{} = instant, opts) do
+    day = Accounts.local_date(opts[:tenant], instant)
+
+    with {:ok, signed} <- signed(nil, {Date.add(day, -1), day}, opts),
+         {:ok, members} <- Accounts.members(read_options(opts)) do
+      here = MapSet.new(members, & &1.user_id)
+
+      {:ok,
+       for(
+         {signup, occurrence} <- signed,
+         covers?(occurrence, instant),
+         MapSet.member?(here, signup.user_id),
+         uniq: true,
+         do: signup.user_id
+       )}
+    end
+  end
+
+  @doc """
+  The times of the shifts of the user `user_id` on the day `date` of the
+  organisation, in order, each as `{starts, ends}`: each occurrence of a
+  sign-up of the person that is on that day for a part of it, a shift of
+  the night before too. It reads as the actor of `opts`.
+  """
+  @spec windows(Ecto.UUID.t(), Date.t(), keyword) ::
+          {:ok, [{DateTime.t(), DateTime.t()}]} | {:error, term}
+  def windows(user_id, %Date{} = date, opts) when is_binary(user_id) do
+    {from, to} = Accounts.day_range(opts[:tenant], date)
+
+    with {:ok, signed} <- signed(user_id, {Date.add(date, -1), date}, opts) do
+      {:ok,
+       signed
+       |> Enum.map(fn {_signup, occurrence} -> occurrence end)
+       |> Enum.filter(
+         &(DateTime.compare(&1.starts, to) == :lt and DateTime.compare(&1.ends, from) == :gt)
+       )
+       |> Enum.sort_by(&DateTime.to_unix(&1.starts, :microsecond))
+       |> Enum.map(&{&1.starts, &1.ends})}
+    end
+  end
+
+  # A person sees their shift on the first page from this long before it
+  # starts.
+  @soon 3_600
+
+  @doc """
+  The shift of the user `user_id` at `now`: the occurrence of a sign-up of
+  the person that covers `now`, or that starts within the hour, the
+  soonest first, or `nil`. The first page says it at the top. It reads as
+  the actor of `opts`.
+  """
+  @spec current(Ecto.UUID.t(), DateTime.t(), keyword) :: {:ok, occurrence | nil} | {:error, term}
+  def current(user_id, %DateTime{} = now, opts) when is_binary(user_id) do
+    today = Accounts.local_date(opts[:tenant], now)
+    soon = DateTime.add(now, @soon, :second)
+
+    with {:ok, signed} <- signed(user_id, {Date.add(today, -1), Date.add(today, 1)}, opts) do
+      {:ok,
+       signed
+       |> Enum.map(fn {_signup, occurrence} -> occurrence end)
+       |> Enum.filter(
+         &(covers?(&1, now) or
+             (DateTime.compare(&1.starts, now) == :gt and
+                DateTime.compare(&1.starts, soon) != :gt))
+       )
+       |> Enum.min_by(&DateTime.to_unix(&1.starts, :microsecond), fn -> nil end)}
+    end
+  end
+
+  # The days ahead of the part of the first page.
+  @days_ahead 7
+
+  @doc """
+  The occurrences that need somebody (ADR 0065 and ADR 0139): each
+  occurrence of the next 7 days, from `:now` of `opts`, that has not
+  started and has fewer sign-ups than it needs. The ones with nobody come
+  first, and then the others that are short, each the soonest first.
+
+  Returns `%{rows: rows, total: total}`. A row is `%{kind: :shift, record:
+  shift, day: date, starts: instant, ends: instant, count: sign-ups}`.
+  There are at most `:limit` rows, and `total` counts each such
+  occurrence. A role that cannot sign up for a shift gets no row: it can
+  do nothing about one.
+  """
+  @spec attention(term, keyword) :: {:ok, %{rows: [map], total: non_neg_integer}} | {:error, term}
+  def attention(role, opts \\ []) do
+    {now, opts} = Keyword.pop(opts, :now, DateTime.utc_now())
+    {limit, opts} = Keyword.pop(opts, :limit, 8)
+
+    if role_can_signup?(role, :sign_up) do
+      today = Accounts.local_date(opts[:tenant], now)
+      last = Date.add(today, @days_ahead - 1)
+
+      with {:ok, shifts} <- shifts_in_order(opts),
+           {:ok, signups} <-
+             Signup
+             |> Ash.Query.filter(day >= ^today and day <= ^last)
+             |> Ash.Query.select([:shift_id, :day])
+             |> Ash.read(opts) do
+        counts = Enum.frequencies_by(signups, &{&1.shift_id, &1.day})
+
+        short =
+          for occurrence <- occurrences(shifts, {today, last}, opts[:tenant]),
+              DateTime.compare(occurrence.starts, now) == :gt,
+              count = Map.get(counts, {occurrence.shift.id, occurrence.day}, 0),
+              count < occurrence.shift.needed do
+            %{
+              kind: :shift,
+              record: occurrence.shift,
+              day: occurrence.day,
+              starts: occurrence.starts,
+              ends: occurrence.ends,
+              count: count
+            }
+          end
+
+        {nobody, some} = Enum.split_with(short, &(&1.count == 0))
+        {:ok, %{rows: Enum.take(nobody ++ some, limit), total: length(short)}}
+      end
+    else
+      {:ok, %{rows: [], total: 0}}
+    end
+  end
+
+  # The sign-ups of the days from `first` to `last`, of one user or of each
+  # (`nil`), each with its occurrence. A sign-up of a shift that the read
+  # does not find, such as one that was removed, is left out.
+  defp signed(user_id, {first, last}, opts) do
+    query = Ash.Query.filter(Signup, day >= ^first and day <= ^last)
+    query = if user_id, do: Ash.Query.filter(query, user_id == ^user_id), else: query
+    options = read_options(opts)
+
+    with {:ok, signups} <- Ash.read(query, options),
+         ids = signups |> Enum.map(& &1.shift_id) |> Enum.uniq(),
+         {:ok, shifts} <- Shift |> Ash.Query.filter(id in ^ids) |> Ash.read(options) do
+      shifts = Map.new(shifts, &{&1.id, &1})
+
+      {:ok,
+       for signup <- signups, shift = shifts[signup.shift_id], not is_nil(shift) do
+         {signup, occurrence(shift, signup.day, opts[:tenant])}
+       end}
+    end
+  end
+
+  defp read_options(opts), do: Keyword.take(opts, [:actor, :tenant, :authorize?])
+
+  defp covers?(occurrence, instant),
+    do:
+      DateTime.compare(occurrence.starts, instant) != :gt and
+        DateTime.compare(instant, occurrence.ends) == :lt
+
+  @doc """
   Whether a role can run an action of a sign-up at all. A page asks this
   to decide what to show. The policy decides when the action runs.
   """

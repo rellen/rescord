@@ -398,7 +398,8 @@ defmodule RescordWeb.AttentionPagesTest do
              :housing,
              :transfers,
              :privacy,
-             :care
+             :care,
+             :roster
            ]
 
     for fault <- InventoryWords.faults() do

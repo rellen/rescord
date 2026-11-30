@@ -426,4 +426,118 @@ defmodule Rescord.RostersTest do
       assert Enum.map(signups, & &1.day) == [yesterday]
     end
   end
+
+  # A sign-up written as it stands, with no rule: of a day that started, or
+  # of a person who is no member.
+  defp seed!(context, shift, day, user_id) do
+    Ash.Seed.seed!(
+      Rescord.Rosters.Signup,
+      %{shift_id: shift.id, day: day, user_id: user_id},
+      tenant: context.organisation
+    )
+  end
+
+  defp at(context, day, time), do: Accounts.local_instant(context.organisation, day, time)
+
+  describe "who is on" do
+    test "at an instant is each member whose shift covers it, from its start to its end",
+         context do
+      shift = shift!(context)
+      day = Date.add(context.today, 3)
+      seed!(context, shift, day, context.member.id)
+      seed!(context, shift, day, Ash.UUID.generate())
+      seed!(context, shift, Date.add(day, 1), context.administrator.id)
+
+      assert Rosters.on_duty(at(context, day, ~T[07:00:00]), context.options) ==
+               {:ok, [context.member.id]}
+
+      assert Rosters.on_duty(at(context, day, ~T[08:59:00]), context.options) ==
+               {:ok, [context.member.id]}
+
+      assert Rosters.on_duty(at(context, day, ~T[09:00:00]), context.options) == {:ok, []}
+      assert Rosters.on_duty(at(context, day, ~T[06:59:00]), context.options) == {:ok, []}
+    end
+
+    test "through the night is on after midnight too", context do
+      shift =
+        shift!(context, %{name: "Night watch", start_time: ~T[22:00:00], end_time: ~T[06:00:00]})
+
+      day = Date.add(context.today, 3)
+      seed!(context, shift, day, context.member.id)
+
+      assert Rosters.on_duty(at(context, Date.add(day, 1), ~T[05:00:00]), context.options) ==
+               {:ok, [context.member.id]}
+    end
+
+    test "the times of the shifts of a person on a day, the night before too", context do
+      morning = shift!(context)
+
+      night =
+        shift!(context, %{name: "Night watch", start_time: ~T[22:00:00], end_time: ~T[06:00:00]})
+
+      day = Date.add(context.today, 3)
+      seed!(context, night, Date.add(day, -1), context.member.id)
+      seed!(context, morning, day, context.member.id)
+      seed!(context, morning, Date.add(day, 1), context.member.id)
+      seed!(context, night, day, context.administrator.id)
+
+      assert Rosters.windows(context.member.id, day, context.as_member) ==
+               {:ok,
+                [
+                  {at(context, Date.add(day, -1), ~T[22:00:00]), at(context, day, ~T[06:00:00])},
+                  {at(context, day, ~T[07:00:00]), at(context, day, ~T[09:00:00])}
+                ]}
+
+      assert Rosters.windows(context.administrator.id, Date.add(day, 2), context.as_member) ==
+               {:ok, []}
+    end
+
+    test "the shift of a person now is the one that covers now, or that starts within the hour",
+         context do
+      shift = shift!(context)
+      day = Date.add(context.today, 3)
+      seed!(context, shift, day, context.member.id)
+      current = &Rosters.current(context.member.id, at(context, day, &1), context.as_member)
+
+      assert {:ok, %{day: ^day, shift: %{name: "Morning feed"}}} = current.(~T[06:00:00])
+      assert {:ok, %{day: ^day}} = current.(~T[08:00:00])
+      assert current.(~T[05:59:00]) == {:ok, nil}
+      assert current.(~T[09:00:00]) == {:ok, nil}
+    end
+  end
+
+  describe "the shifts that need somebody" do
+    test "are the ones of the next 7 days with too few people, the ones with nobody first",
+         context do
+      tomorrow = Date.add(context.today, 1)
+
+      feed =
+        shift!(context, %{starts_on: tomorrow, ends_on: Date.add(tomorrow, 1), needed: 2})
+
+      full =
+        shift!(context, %{name: "Night watch", starts_on: tomorrow, ends_on: tomorrow, needed: 1})
+
+      {:ok, 1} = Rosters.sign_up(feed, tomorrow, 1, context.as_member)
+      {:ok, 1} = Rosters.sign_up(full, tomorrow, 1, context.as_member)
+      _later = shift!(context, %{name: "Later", starts_on: Date.add(context.today, 7)})
+
+      assert {:ok, %{rows: rows, total: 2}} = Rosters.attention(:member, context.as_member)
+
+      assert Enum.map(rows, &{&1.record.name, &1.day, &1.count}) == [
+               {"Morning feed", Date.add(tomorrow, 1), 0},
+               {"Morning feed", tomorrow, 1}
+             ]
+
+      assert {:ok, %{rows: [_], total: 2}} =
+               Rosters.attention(:member, [limit: 1] ++ context.as_member)
+    end
+
+    test "are none for a role that cannot sign up", context do
+      shift!(context, %{starts_on: Date.add(context.today, 1)})
+      {:ok, role} = Accounts.define_role(%{name: "Members", powers: [:members]}, context.options)
+
+      assert Rosters.attention(role, context.options) == {:ok, %{rows: [], total: 0}}
+      assert {:ok, %{total: 6}} = Rosters.attention(:administrator, context.options)
+    end
+  end
 end

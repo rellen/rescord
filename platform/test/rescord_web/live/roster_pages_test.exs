@@ -220,4 +220,63 @@ defmodule RescordWeb.RosterPagesTest do
     |> click(main() |> link("See the roster"))
     |> assert_path(context.path)
   end
+
+  describe "the first page (ADR 0065)" do
+    test "says to a person on a shift now which one, and leads to the tasks of it", context do
+      # A shift from an hour ago to an hour ahead, so that it covers now.
+      now = Accounts.local_time(context.organisation, DateTime.utc_now())
+      from = DateTime.add(now, -3600)
+      to = DateTime.add(now, 3600)
+
+      shift =
+        start!(context, %{
+          starts_on: Date.add(context.today, -2),
+          start_time: Time.truncate(%{DateTime.to_time(from) | second: 0}, :second),
+          end_time: Time.truncate(%{DateTime.to_time(to) | second: 0}, :second)
+        })
+
+      # A sign-up of a shift that started, as it stands.
+      Ash.Seed.seed!(
+        Rescord.Rosters.Signup,
+        %{shift_id: shift.id, day: DateTime.to_date(from), user_id: context.member.id},
+        tenant: context.organisation
+      )
+
+      org = context.organisation.short_name
+
+      context.member
+      |> visit_as(~p"/o/#{org}")
+      |> click(main() |> link(~r/^You are on Morning feed, /))
+      |> assert_path(~p"/o/#{org}/tasks", query_params: %{who: "shift"})
+
+      context.administrator
+      |> visit_as(~p"/o/#{org}")
+      |> refute_has(main() |> link(~r/^You are on /))
+    end
+
+    test "lists each shift of the next 7 days with too few people, with a link to its card",
+         context do
+      shift = start!(context, %{starts_on: context.tomorrow, ends_on: context.tomorrow})
+      org = context.organisation.short_name
+      attention = main() |> region("Needs attention")
+      part = attention |> region(~r/^Shifts with too few people \d+$/)
+
+      session = visit_as(context.member, ~p"/o/#{org}")
+      assert_has(session, part |> item(~r/^Morning feed\b/), text: "Nobody yet")
+
+      assert href(session, part |> link("Morning feed")) ==
+               "/o/#{org}/roster?week=#{context.week}#occurrence-#{shift.id}-#{context.tomorrow}"
+
+      {:ok, 1} =
+        Rosters.sign_up(shift, context.tomorrow, 1,
+          actor: context.member,
+          tenant: context.organisation
+        )
+
+      {:ok, 1} = Rosters.sign_up(shift, context.tomorrow, 1, context.options)
+
+      visit_as(context.member, ~p"/o/#{org}")
+      |> refute_has(part)
+    end
+  end
 end
