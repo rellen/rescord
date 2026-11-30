@@ -291,6 +291,10 @@ release (ADR 0047).
     comment and passes the check. It builds a small index of the tasks
     whose reminder waits, which holds back a write of a task for a
     moment. It changes no row.
+  - `20261130044631_add_morning_list`, in each organisation: adds the
+    hour of the morning list of a member, and the day on which Rescord
+    last made it, to the choices of notifications (issue 46). Nobody gets
+    a morning list until they turn it on. It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -489,6 +493,14 @@ release (ADR 0047).
 
 ### Added
 
+- The morning list (issue 46, ADR 0143): a person can turn it on in "The
+  morning list" on the page of notifications, with the hour, in the time
+  zone of the organisation, and the devices and ntfy where it also goes.
+  Once a day at that hour, when the first page has something for them, they
+  get one notification "Your morning list is ready." that opens the first
+  page, which marks it as read. It holds no count, says nothing on a day
+  when nothing needs them, and is off for everybody at first. A job at 5
+  past each hour makes the lists.
 - A task and a routine can be urgent (issue 46, ADR 0140): a tick box
   "Urgent" on the form of a new task and of a routine. An urgent task
   comes before the other tasks of its day on the page of the tasks, the

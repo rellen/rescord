@@ -57,6 +57,8 @@ defmodule Rescord.Notifications do
 
     resource Preference do
       define :set_preference, action: :set, args: [:kind, :channels]
+      define :set_morning_list, action: :set_morning, args: [:hour, :channels]
+      define :stop_morning_list, action: :stop_morning
     end
 
     resource PushSubscription do
@@ -124,10 +126,16 @@ defmodule Rescord.Notifications do
     ]
 
     with {:ok, notifications} <- notifications([load: load] ++ opts) do
-      {:ok,
-       Enum.filter(notifications, &(match?(%{comment: %{}}, &1) or match?(%{task: %{}}, &1)))}
+      {:ok, Enum.filter(notifications, &shown?/1)}
     end
   end
+
+  # A notification whose comment or task the actor reads now, and the
+  # morning list, which is about the first page.
+  defp shown?(%{kind: :digest}), do: true
+  defp shown?(%{comment: %{}}), do: true
+  defp shown?(%{task: %{}}), do: true
+  defp shown?(_notification), do: false
 
   @doc """
   Marks as read each new notification of the actor about a record: the
@@ -260,14 +268,98 @@ defmodule Rescord.Notifications do
     rows =
       case Keyword.get(opts, :actor) do
         %{id: user_id} ->
-          Preference |> Ash.Query.filter(user_id == ^user_id) |> Ash.read!(opts)
+          kinds = Notification.channel_kinds()
+
+          Preference
+          |> Ash.Query.filter(user_id == ^user_id and kind in ^kinds)
+          |> Ash.read!(opts)
 
         _nobody ->
           []
       end
 
-    defaults = Map.new(Notification.kinds(), &{&1, Channel.keys()})
+    defaults = Map.new(Notification.channel_kinds(), &{&1, Channel.keys()})
     Enum.reduce(rows, defaults, &Map.put(&2, &1.kind, &1.channels))
+  end
+
+  @doc """
+  The morning list of the actor (ADR 0143): its preference, with the hour
+  and the channels, or `nil` when the actor gets none.
+  """
+  @spec morning_list(keyword) :: Preference.t() | nil
+  def morning_list(opts) do
+    case Keyword.get(opts, :actor) do
+      %{id: user_id} ->
+        Preference
+        |> Ash.Query.filter(user_id == ^user_id and kind == :digest)
+        |> Ash.read_one!(opts)
+
+      _nobody ->
+        nil
+    end
+  end
+
+  @doc """
+  The morning lists of an organisation that the job makes now (ADR 0143):
+  each one whose hour has come on `today`, a day of the organisation, and
+  that the job did not make on that day yet. It reads with no policy.
+  """
+  @spec morning_lists_for_job(term, Date.t(), 0..23) :: [Preference.t()]
+  def morning_lists_for_job(tenant, %Date{} = today, hour) when hour in 0..23 do
+    Preference
+    |> Ash.Query.filter(
+      kind == :digest and hour <= ^hour and (is_nil(last_sent_on) or last_sent_on < ^today)
+    )
+    |> Ash.read!(tenant: tenant, authorize?: false)
+  end
+
+  @doc """
+  Records that the job made the morning list of `today`, and makes the
+  notification `:digest` when `notify?`, in one transaction (ADR 0143). A
+  list that another run made first makes none, so two runs at once send
+  once.
+  """
+  @spec morning_list_made_for_job(Preference.t(), Date.t(), boolean, term) ::
+          {:ok, Preference.t()} | {:error, term}
+  def morning_list_made_for_job(%Preference{} = preference, %Date{} = today, notify?, tenant) do
+    opts = Rescord.Correlation.start(tenant: tenant, authorize?: false)
+
+    Ash.transact(
+      [Preference, Notification],
+      fn ->
+        with {:ok, marked} <-
+               preference
+               |> Ash.Changeset.for_update(:mark_sent, %{on: today}, opts)
+               |> Ash.update() do
+          if notify? do
+            Notification
+            |> Ash.Changeset.for_create(
+              :make,
+              %{user_id: preference.user_id, kind: :digest},
+              opts
+            )
+            |> Ash.create!()
+          end
+
+          {:ok, marked}
+        end
+      end,
+      tenant: tenant
+    )
+  end
+
+  @doc "Marks each new morning list of the actor as read: the person opened the first page."
+  @spec mark_morning_read(keyword) :: :ok
+  def mark_morning_read(opts) do
+    case Keyword.get(opts, :actor) do
+      %{id: user_id} ->
+        Notification
+        |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at) and kind == :digest)
+        |> mark(opts)
+
+      _nobody ->
+        :ok
+    end
   end
 
   @doc "The channels of one kind of notification of a person, for the job."

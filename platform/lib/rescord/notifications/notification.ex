@@ -31,7 +31,10 @@ defmodule Rescord.Notifications.Notification do
 
   @type t :: %__MODULE__{}
 
-  @kinds [:told, :comment, :due]
+  @kinds [:told, :comment, :due, :digest]
+  # The kinds whose channels a person chooses in "What goes where". The
+  # morning list has its own form, and no row is no morning list.
+  @channel_kinds [:told, :comment, :due]
 
   postgres do
     table "notifications"
@@ -219,4 +222,8 @@ defmodule Rescord.Notifications.Notification do
   @doc "The kinds of notification."
   @spec kinds() :: [atom]
   def kinds, do: @kinds
+
+  @doc "The kinds of notification whose channels a person chooses: all but the morning list."
+  @spec channel_kinds() :: [atom]
+  def channel_kinds, do: @channel_kinds
 end

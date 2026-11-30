@@ -244,6 +244,16 @@ defmodule Rescord.Accounts do
   def role_in(_user, _member), do: nil
 
   @doc """
+  The role of the user `user_id` in an organisation, for a job that reads
+  as that person, such as the morning list (ADR 0143): `:root`, the role
+  of their member, or `nil` with no member. It reads with no policy.
+  """
+  @spec role_for_job(Ash.Resource.record(), Ash.Resource.record()) ::
+          :root | Ash.Resource.record() | nil
+  def role_for_job(%User{} = user, %Organisation{} = organisation),
+    do: role_in(user, member_of(user, organisation))
+
+  @doc """
   Whether a role can run an action on the members: at all, or on one member
   of the organisation `tenant`. A page asks this to decide what to show. The
   policy decides when the action runs.

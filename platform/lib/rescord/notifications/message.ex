@@ -7,7 +7,9 @@ defmodule Rescord.Notifications.Message do
   and a topic of ntfy is open to anybody who knows its name.
 
   `config :rescord, :notifications_page_url` names the function of the web
-  layer that gives the address, as the sign-in link does.
+  layer that gives the address, as the sign-in link does. The morning list
+  (ADR 0143) opens the first page of the organisation, which
+  `config :rescord, :organisation_page_url` names.
   """
 
   @enforce_keys [:title, :body, :url, :tag]
@@ -18,7 +20,11 @@ defmodule Rescord.Notifications.Message do
   @doc "The message of a notification in an organisation."
   @spec for(map, map) :: t
   def for(%{kind: kind, id: id}, %{name: name, short_name: short_name}) do
-    {module, function} = Application.fetch_env!(:rescord, :notifications_page_url)
+    {module, function} =
+      Application.fetch_env!(
+        :rescord,
+        if(kind == :digest, do: :organisation_page_url, else: :notifications_page_url)
+      )
 
     %__MODULE__{
       title: name,
@@ -33,6 +39,7 @@ defmodule Rescord.Notifications.Message do
   def sentence(:told), do: "Somebody told you about a comment."
   def sentence(:comment), do: "A new comment on a record that you follow."
   def sentence(:due), do: "A task of yours is due soon."
+  def sentence(:digest), do: "Your morning list is ready."
 
   @doc "The message as the JSON that the service worker of Rescord reads."
   @spec json(t) :: String.t()

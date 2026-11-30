@@ -2,6 +2,7 @@
 
 Status: accepted (the answers are from the maintainer, 16 November 2026)
 Amended by ADR 0142: a task can remind its members before its time.
+Amended by ADR 0143: a person can get a morning list of what needs them.
 
 ## Context
 

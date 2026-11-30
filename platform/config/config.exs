@@ -61,6 +61,8 @@ config :rescord, Oban,
       {"7 * * * *", Rescord.Tasks.Workers.GenerateTasks},
       # The reminders of the tasks that are due, each 5 minutes (ADR 0142).
       {"*/5 * * * *", Rescord.Notifications.Workers.Remind},
+      # The morning lists whose hour has come, at minute 5 of each hour (ADR 0143).
+      {"5 * * * *", Rescord.MorningList.Worker},
       # The usage counts: the old ones go, and in the mode `send` the full
       # days leave for the address of the operator (ADR 0098).
       {"23 * * * *", Rescord.Usage.Workers.Send},
@@ -310,6 +312,7 @@ config :rescord, :privacy_notice_url, {RescordWeb.PrivacyLink, :notice}
 # The same, for the address of the page of notifications of an
 # organisation, which a notification on a device opens (issue 29).
 config :rescord, :notifications_page_url, {RescordWeb.NotificationLink, :page}
+config :rescord, :organisation_page_url, {RescordWeb.NotificationLink, :organisation}
 config :rescord, :health_page_url, {RescordWeb.NotificationLink, :health}
 config :rescord, :faults_page_url, {RescordWeb.NotificationLink, :faults}
 

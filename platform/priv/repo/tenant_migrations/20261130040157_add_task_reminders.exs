@@ -7,8 +7,9 @@ defmodule Rescord.Repo.TenantMigrations.AddTaskReminders do
   new column takes null, and each notification that is there names a
   comment and passes the check, so the migration changes no row.
 
-  `down` deletes the reminders first: a notification with no comment
-  cannot stay when `comment_id` takes null no more.
+  `down` deletes the reminders and their preferences first: a
+  notification with no comment cannot stay when `comment_id` takes null no
+  more, and the release before knows no kind `due`.
   """
 
   use Ecto.Migration
@@ -55,6 +56,10 @@ defmodule Rescord.Repo.TenantMigrations.AddTaskReminders do
 
   def down do
     execute("DELETE FROM \"#{prefix()}\".\"notifications\" WHERE comment_id IS NULL")
+
+    execute(
+      "DELETE FROM \"#{prefix()}\".\"notification_preferences\" WHERE kind = 'due'"
+    )
 
     drop_if_exists index(:notifications, [:task_id])
 

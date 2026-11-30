@@ -23,7 +23,9 @@ defmodule Rescord.Notifications.Grants do
       {Notification, :mine, :own},
       {Notification, :mark_read, :own},
       {Preference, :read, :own},
-      {Preference, :set, :all}
+      {Preference, :set, :all},
+      {Preference, :set_morning, :all},
+      {Preference, :stop_morning, :own}
     ]
   end
 

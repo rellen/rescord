@@ -20,6 +20,7 @@ defmodule RescordWeb.NotificationsLive do
     * "ntfy": a topic of the person's own, with its address, a new address,
       and a stop.
     * "What goes where": the channels of each kind of notification.
+    * "The morning list": its hour and its channels, or none (ADR 0143).
     * "Keyboard shortcuts": the letter shortcuts of the person on or off
       (issue 40, WCAG 2.1.4).
 
@@ -31,6 +32,7 @@ defmodule RescordWeb.NotificationsLive do
   use RescordWeb, :live_view
 
   import RescordWeb.DeviceComponents
+  import RescordWeb.NotificationComponents
 
   alias Rescord.{Comments, Notifications, Transfers}
   alias RescordWeb.{CommentWords, DeviceEvents, Markdown, ResidentWords}
@@ -60,8 +62,21 @@ defmodule RescordWeb.NotificationsLive do
       devices: Notifications.devices(opts),
       ntfy: Notifications.ntfy_topic(opts),
       ntfy_address: Notifications.ntfy_address(opts),
-      preferences: Notifications.preferences(opts)
+      preferences: Notifications.preferences(opts),
+      morning: Notifications.morning_list(opts)
     )
+  end
+
+  # The morning list (ADR 0143): a link to the first page.
+  defp row(%{kind: :digest} = notification, socket) do
+    %{
+      notification: notification,
+      comment: nil,
+      task: nil,
+      kind: :digest,
+      name: "Your morning list",
+      href: ~p"/o/#{socket.assigns.organisation.short_name}"
+    }
   end
 
   # The reminder of a task (ADR 0142): its title, and a link to its page.
@@ -105,6 +120,7 @@ defmodule RescordWeb.NotificationsLive do
     %{
       notification: notification,
       comment: comment,
+      task: nil,
       kind: kind,
       name: name || CommentWords.record(kind),
       href: path <> "#comment-#{comment.id}"
@@ -144,7 +160,7 @@ defmodule RescordWeb.NotificationsLive do
     offered = offered(socket.assigns.offer)
 
     results =
-      for kind <- Rescord.Notifications.Notification.kinds() do
+      for kind <- Rescord.Notifications.Notification.channel_kinds() do
         picked = List.wrap(chosen[Atom.to_string(kind)])
         # A channel that the server does not offer keeps what it was.
         kept = Enum.reject(socket.assigns.preferences[kind], &(&1 in offered))
@@ -159,6 +175,50 @@ defmodule RescordWeb.NotificationsLive do
       {:error, error} ->
         problems = for {_field, words} <- Notifications.problems(error), do: words
         {:noreply, assign(socket, problems: problems)}
+    end
+  end
+
+  # The morning list of the person (ADR 0143). The hour is one of the list
+  # of the form, and a channel one that the server offers: no atom is made
+  # from what the browser sent.
+  def handle_event("save-morning", %{"morning" => %{} = fields}, socket) do
+    offered = offered(socket.assigns.offer)
+    picked = List.wrap(fields["channels"])
+    channels = Enum.filter(offered, &(Atom.to_string(&1) in picked))
+
+    with hour when is_integer(hour) <- hour(fields["hour"]),
+         {:ok, _morning} <- Notifications.set_morning_list(hour, channels, options(socket)) do
+      {:noreply,
+       socket
+       |> assign(problems: [])
+       |> put_flash(:info, "The morning list is saved.")
+       |> read()}
+    else
+      {:error, error} ->
+        {:noreply, assign(socket, problems: Rescord.Accounts.error_messages(error))}
+
+      _no_hour ->
+        {:noreply, assign(socket, problems: ["Choose the hour of the morning list"])}
+    end
+  end
+
+  def handle_event("stop-morning", _params, socket) do
+    case socket.assigns.morning do
+      nil ->
+        {:noreply, socket}
+
+      morning ->
+        case Notifications.stop_morning_list(morning, options(socket)) do
+          :ok ->
+            {:noreply,
+             socket
+             |> assign(problems: [])
+             |> put_flash(:info, "The morning list is stopped.")
+             |> read()}
+
+          {:error, error} ->
+            {:noreply, assign(socket, problems: Rescord.Accounts.error_messages(error))}
+        end
     end
   end
 
@@ -186,6 +246,12 @@ defmodule RescordWeb.NotificationsLive do
   end
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp hour(text) when is_binary(text) do
+    Enum.find(0..23, &(Integer.to_string(&1) == text))
+  end
+
+  defp hour(_other), do: nil
 
   defp offered(offer) do
     for {key, on} <- [web_push: offer.web_push, ntfy: offer.ntfy], on, do: key
@@ -238,7 +304,10 @@ defmodule RescordWeb.NotificationsLive do
               <.link navigate={row.href}>{row.name}</.link>
               <.state :if={is_nil(row.notification.read_at)} kind="info">New</.state>
             </p>
-            <small :if={row.comment == nil}>
+            <small :if={row.kind == :digest}>
+              What needs you on the first page, on {since(@organisation, row.notification.inserted_at)}.
+            </small>
+            <small :if={row.task}>
               Your task is due on {CommentWords.instant(@organisation, row.task.due_at)}.
             </small>
             <blockquote :if={row.comment}><Markdown.markdown text={row.comment.body} /></blockquote>
@@ -276,7 +345,7 @@ defmodule RescordWeb.NotificationsLive do
         <h2 id="where-heading">What goes where</h2>
         <form id="preferences-form" phx-submit="save-preferences">
           <fieldset
-            :for={kind <- Rescord.Notifications.Notification.kinds()}
+            :for={kind <- Rescord.Notifications.Notification.channel_kinds()}
             id={"preferences-#{kind}"}
           >
             <legend>{CommentWords.kind(kind)}</legend>
@@ -295,6 +364,8 @@ defmodule RescordWeb.NotificationsLive do
           <footer><button type="submit">Save</button></footer>
         </form>
       </section>
+
+      <.morning_list morning={@morning} channels={@channels} organisation={@organisation} />
 
       <section aria-labelledby="shortcuts-setting-heading">
         <h2 id="shortcuts-setting-heading">Keyboard shortcuts</h2>

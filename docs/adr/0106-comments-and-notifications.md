@@ -4,6 +4,7 @@ Status: accepted (the maintainer, 28 November 2026). Issue 29 holds the
 design, its mockups and the judgement calls; the maintainer answered each
 of them, as the section "What the maintainer chose" says.
 Amended by ADR 0142: a notification can be the reminder of a task.
+Amended by ADR 0143: a notification can be the morning list, about no record.
 
 ## Context
 

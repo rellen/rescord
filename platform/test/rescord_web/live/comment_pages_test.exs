@@ -341,6 +341,46 @@ defmodule RescordWeb.CommentPagesTest do
       assert {:ok, %{}} = Tasks.task(task.id, context.admin)
     end
 
+    test "the morning list is off at first, turns on, comes, opens the first page and stops (ADR 0143)",
+         context do
+      path = ~p"/o/#{context.short}/notifications"
+      morning = main() |> region("The morning list")
+
+      session =
+        context.conn
+        |> visit(path)
+        |> refute_has(morning, text: "Your morning list comes at")
+        |> select("At", option: "6:00 am")
+        |> click(morning |> button("Turn the morning list on"))
+        |> assert_has(status(), text: "The morning list is saved.")
+        |> assert_has(morning, text: "Your morning list comes at 6:00 am, in the app.")
+
+      Tasks.plan_task!(
+        %{title: "Clean the hutch", due_at: DateTime.add(DateTime.utc_now(), -60, :minute)},
+        context.admin
+      )
+
+      today = Accounts.today(context.organisation)
+      at = Accounts.local_instant(context.organisation, today, ~T[23:59:00])
+      :ok = Rescord.MorningList.send_due(context.organisation, at)
+
+      session
+      |> visit(path)
+      |> assert_has(newest() |> item(~r/^Your morning list/), state: "info", text: "New")
+      |> click(newest() |> link("Your morning list"))
+      |> assert_has(main() |> heading(level: 1), text: "Wattle Creek")
+
+      assert Notifications.unread_count(as(context, context.sam)) == 0
+
+      context.conn
+      |> visit(path)
+      |> click(morning |> button("Stop the morning list"))
+      |> assert_has(status(), text: "The morning list is stopped.")
+      |> refute_has(morning, text: "Your morning list comes at")
+
+      assert Notifications.morning_list(as(context, context.sam)) == nil
+    end
+
     test "has no channel but the page while the server has none on", context do
       context.conn
       |> visit(~p"/o/#{context.short}/notifications")

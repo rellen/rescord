@@ -28,6 +28,8 @@ defmodule RescordWeb.OrganisationLive do
   @impl true
   def mount(_params, _session, socket) do
     {:ok, members} = Accounts.members([load: [:email]] ++ options(socket))
+    # The first page is what the morning list opens (ADR 0143).
+    :ok = Rescord.Notifications.mark_morning_read(options(socket))
 
     if connected?(socket), do: Process.send_after(self(), :read_again, @every)
 

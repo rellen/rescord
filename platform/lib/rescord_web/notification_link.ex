@@ -15,6 +15,9 @@ defmodule RescordWeb.NotificationLink do
   @doc "The address of the page of notifications of the organisation with this short name."
   def page(short_name) when is_binary(short_name), do: url(~p"/o/#{short_name}/notifications")
 
+  @doc "The address of the first page of the organisation, which the morning list opens (ADR 0143)."
+  def organisation(short_name) when is_binary(short_name), do: url(~p"/o/#{short_name}")
+
   @doc "The address of the page of the sanity checks, which an alert opens (ADR 0114)."
   def health, do: url(~p"/root/health")
 

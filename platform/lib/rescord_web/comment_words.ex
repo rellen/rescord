@@ -52,11 +52,33 @@ defmodule RescordWeb.CommentWords do
   def kind(:told), do: "When somebody tells me about a comment"
   def kind(:comment), do: "A new comment on a record I get notifications for"
   def kind(:due), do: "The reminder of a task of mine"
+  def kind(:digest), do: "My morning list"
 
   @doc "A channel, for the boxes of the channels."
   @spec channel(atom) :: String.t()
   def channel(:web_push), do: "On my devices"
   def channel(:ntfy), do: "On ntfy"
+
+  @doc "An hour of the morning list (ADR 0143), as a time of day: `7:00 am`."
+  @spec hour(0..23) :: String.t()
+  def hour(hour) when hour in 0..23, do: RescordWeb.Locale.time(Time.new!(hour, 0, 0))
+
+  @doc """
+  Where the morning list comes, after its hour: `, in the app and on your
+  devices`.
+  """
+  @spec channels([atom]) :: String.t()
+  def channels(channels) do
+    places =
+      for channel <- [:web_push, :ntfy], channel in channels do
+        case channel do
+          :web_push -> "on your devices"
+          :ntfy -> "on ntfy"
+        end
+      end
+
+    ", " <> RescordWeb.Locale.list(["in the app" | places])
+  end
 
   @doc "A kind of device, which the browser said."
   @spec device(atom) :: String.t()
