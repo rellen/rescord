@@ -12,7 +12,7 @@ defmodule RescordWeb.TimelineLive do
 
   import RescordWeb.TimelineComponents
 
-  alias Rescord.{Accounts, Journal, Locations, Residents}
+  alias Rescord.{Accounts, Locations, Residents, Timeline}
   alias RescordWeb.TimelineWords
 
   @impl true
@@ -21,7 +21,7 @@ defmodule RescordWeb.TimelineLive do
 
     with {:ok, _uuid} <- Ecto.UUID.cast(id),
          {:ok, %{} = resident} <- Residents.resident(id, [load: [:name]] ++ options) do
-      {:ok, events} = Journal.timeline(id, options)
+      {:ok, events} = Timeline.events(id, options)
       {:ok, tree} = Locations.tree(options)
       {:ok, groups} = Residents.groups_with_facts(options)
 

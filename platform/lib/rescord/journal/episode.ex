@@ -42,6 +42,11 @@ defmodule Rescord.Journal.Episode do
 
   postgres do
     table "episodes"
+
+    # The timeline reads the versions of the episodes of a resident (issue 45).
+    custom_indexes do
+      index [:resident_id]
+    end
   end
 
   paper_trail do

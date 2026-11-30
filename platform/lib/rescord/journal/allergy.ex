@@ -26,6 +26,11 @@ defmodule Rescord.Journal.Allergy do
 
   postgres do
     table "allergies"
+
+    # The timeline reads the versions of the allergies of a resident (issue 45).
+    custom_indexes do
+      index [:resident_id]
+    end
   end
 
   paper_trail do

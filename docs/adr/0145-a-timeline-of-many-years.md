@@ -1,0 +1,61 @@
+# ADR 0145: A timeline that a resident of many years can read
+
+Status: accepted. Issue 45 holds the design. The maintainer changed
+judgement call 2 (the tasks of the groups and the location of a resident
+show too, marked, with a choice of the filter that leaves them out) and
+kept the calls 1 and 3 to 10 as written (28 November 2026). It amends
+ADR 0035. Each part lands on `main` alone, and adds its section here.
+
+## Context
+
+A refuge keeps some residents for years. The timeline of ADR 0035 read
+each entry and each version of the resident on each visit, sorted them in
+memory and showed them as one list, so it got slower as the resident got
+older, and one act showed as several lines.
+
+## Decision
+
+### Parts 1 and 3: a bound on each read, and one module
+
+1. **Each domain gives its part with a bound.**
+   `Rescord.Journal.changes/2` (the entries, and the changes of the
+   conditions and the allergies), `Rescord.Residents.changes/2` and
+   `Rescord.Locations.changes/2` take `:after` and `:before` (instants
+   that the events are between), `:limit` (at most how many of the newest
+   of each subject) and `:only` (the subjects to read). The journal also
+   takes `:kinds`, the kinds of entry.
+2. **The versions in a window.** `Rescord.History.versions/2` reads the
+   records whose versions have a change in the window: it orders the
+   versions by the later of their start and their end that is in the
+   window, takes the newest `:limit`, and reads every version of those
+   records, so that `Rescord.History.changes/1` still knows which change
+   started a record. The newest `:limit` changes in the window are changes
+   of those records: each change is the start of a version, or the end of
+   the last one.
+3. **The id of an act.** Each event has the `correlation_id` of the
+   version that made it (ADR 0101), or `nil` for a version from before it
+   and for an end. An entry has the one of its first version, so a
+   correction does not move it.
+4. **One module.** `Rescord.Timeline` is a top-level boundary, as
+   `Rescord.Attention` is (ADR 0065), with deps on the journal, the
+   residents and the locations; the tasks come with part 2.
+   `Rescord.Timeline.events/2` puts the parts together, newest first, with
+   the order of ADR 0035 at one instant, and takes the newest `:limit`.
+   `Journal.timeline/2` is gone. The page of the timeline and Ruby's tool
+   `resident_timeline` call it: Ruby passes `:after` for its day,
+   `:only` and `:kinds` for "medical" and "daily", and `:limit`, so it
+   counts the events that it leaves out up to 40.
+5. **Indexes.** A tenant migration adds `journal_entries (resident_id,
+   happened_at)`, `episodes (resident_id)` and `allergies (resident_id)`.
+   The temporal tables of the stay, the names, the groups and the
+   placements have a GiST index on `(resident_id, valid_at)` already, and
+   `task_subjects (resident_id)` came with issue 43.
+
+The resident still decides, as ADR 0035 says: a person who cannot read it
+gets nothing, and each version is read with no policy after that.
+
+## Consequences
+
+- The page of the timeline reads with no bound until part 5 gives it
+  pages of whole days.
+- Ruby's `more` counts at most 40 events past those that it gives.

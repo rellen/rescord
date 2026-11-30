@@ -217,15 +217,16 @@ defmodule Rescord.Journal do
   ]
 
   @doc """
-  The timeline of a resident (`docs/domain.md`, section 5.6, and ADR 0035):
-  its journal entries together with the changes that Rescord recorded, the
-  newest first.
+  The part of the journal in the timeline of a resident (`docs/domain.md`,
+  section 5.6, ADR 0035 and issue 45): its journal entries, and when each
+  of its conditions and allergies changed, newest first.
+  `Rescord.Timeline` puts them together with the changes of the other
+  domains.
 
-  Each event has `subject`, `kind`, `at`, `record` and `user_id`. A journal
-  entry has the subject `:entry` and the kind `:written`, at the time that
-  the thing happened. Each other event is a change of
-  `Rescord.Residents.changes/2` or of `Rescord.Locations.changes/2`, at the
-  time that Rescord recorded it.
+  Each event has `subject`, `kind`, `at`, `record`, `user_id` and
+  `correlation_id`. A journal entry has the subject `:entry` and the kind
+  `:written`, at the time that the thing happened, and the
+  `correlation_id` of its first version, so a correction does not move it.
 
   An event with the subject `:episode` says that a condition of the
   resident was resolved or was opened again (ADR 0083), or that a later
@@ -237,39 +238,91 @@ defmodule Rescord.Journal do
   An event with the subject `:allergy` says that an allergy or a reaction
   was recorded, or was ruled out (ADR 0133): its kind is `:recorded` or
   `:ruled_out`, and it has the substance in `substance`.
-  """
-  def timeline(resident_id, opts \\ []) do
-    with {:ok, entries} <- entries(resident_id, opts) do
-      written =
-        for entry <- entries do
-          %{
-            subject: :entry,
-            kind: :written,
-            at: entry.happened_at,
-            record: entry,
-            user_id: entry.author_id
-          }
-        end
 
+  The window: `:after` and `:before` are instants that the events are
+  between, `:limit` at most how many of the newest of each subject it
+  reads, `:only` the subjects to read (`:entry`, `:episode`, `:allergy`),
+  and `:kinds` the kinds of entry to read.
+  """
+  def changes(resident_id, opts \\ []) do
+    {window, opts} = Keyword.split(opts, [:after, :before, :limit])
+    {only, opts} = Keyword.pop(opts, :only)
+    {kinds, opts} = Keyword.pop(opts, :kinds)
+    wants? = &(is_nil(only) or &1 in only)
+
+    with {:ok, written} <-
+           if(wants?.(:entry), do: written(resident_id, kinds, window, opts), else: {:ok, []}) do
       changes =
-        Rescord.Residents.changes(resident_id, opts) ++
-          Rescord.Locations.changes(resident_id, opts) ++
-          episode_changes(resident_id, opts) ++ allergy_changes(resident_id, opts)
+        if(wants?.(:episode), do: episode_changes(resident_id, window, opts), else: []) ++
+          if(wants?.(:allergy), do: allergy_changes(resident_id, window, opts), else: [])
 
       {:ok,
        Enum.sort_by(
-         written ++ changes,
-         &{DateTime.to_unix(&1.at, :microsecond),
-          Enum.find_index(@order, fn s -> s == &1.subject end)},
+         written ++ Enum.filter(changes, &Rescord.History.in_window?(&1.at, window)),
+         &{DateTime.to_unix(&1.at, :microsecond), order(&1.subject)},
          :desc
        )}
     end
   end
 
+  defp order(subject), do: Enum.find_index(@order, &(&1 == subject))
+
+  # The entries in the window, the newest first, each with the id of the
+  # act of its first version.
+  defp written(resident_id, kinds, window, opts) do
+    query =
+      JournalEntry
+      |> Ash.Query.filter(resident_id == ^resident_id)
+      |> then(&if(kinds, do: Ash.Query.filter(&1, kind in ^kinds), else: &1))
+      |> then(
+        &if(window[:after], do: Ash.Query.filter(&1, happened_at > ^window[:after]), else: &1)
+      )
+      |> then(
+        &if(window[:before], do: Ash.Query.filter(&1, happened_at < ^window[:before]), else: &1)
+      )
+      |> then(&if(window[:limit], do: Ash.Query.limit(&1, window[:limit]), else: &1))
+
+    with {:ok, entries} <-
+           query
+           |> Ash.Query.sort(happened_at: :desc, id: :desc)
+           |> Ash.Query.load(@facts)
+           |> Ash.read(opts) do
+      first = first_correlations(Enum.map(entries, & &1.id), opts)
+
+      {:ok,
+       for entry <- entries do
+         %{
+           subject: :entry,
+           kind: :written,
+           at: entry.happened_at,
+           record: entry,
+           user_id: entry.author_id,
+           correlation_id: Map.get(first, entry.id)
+         }
+       end}
+    end
+  end
+
+  # The id of the act of the first version of each entry. The entries were
+  # read as the actor, so their versions are read with no policy.
+  defp first_correlations([], _opts), do: %{}
+
+  defp first_correlations(ids, opts) do
+    JournalEntry
+    |> AshPaperTrail.Resource.Info.version_resource()
+    |> Ash.Query.filter(id in ^ids)
+    |> Ash.Query.select([:id, :valid_at, :correlation_id])
+    |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+    |> Enum.group_by(& &1.id)
+    |> Map.new(fn {id, versions} ->
+      {id, Enum.min_by(versions, & &1.valid_at.lower, DateTime).correlation_id}
+    end)
+  end
+
   # When each condition of a resident was resolved and was opened again,
   # from the versions of its episodes. The policy of the versions refuses
   # each actor (ADR 0063), so the resident decides.
-  defp episode_changes(resident_id, opts) do
+  defp episode_changes(resident_id, window, opts) do
     with {:ok, %{id: ^resident_id}} <- Rescord.Residents.resident(resident_id, opts),
          {:ok, conditions} <- Rescord.Lists.values(:condition, opts) do
       labels = Map.new(conditions, &{&1.id, to_string(&1.label)})
@@ -277,7 +330,7 @@ defmodule Rescord.Journal do
       Episode
       |> AshPaperTrail.Resource.Info.version_resource()
       |> Ash.Query.filter(resident_id == ^resident_id)
-      |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+      |> Rescord.History.versions([tenant: opts[:tenant]] ++ window)
       |> Enum.group_by(& &1.id)
       |> Enum.flat_map(fn {_id, versions} ->
         versions
@@ -301,7 +354,7 @@ defmodule Rescord.Journal do
   # When each allergy of a resident was recorded and was ruled out, from
   # its versions (ADR 0133). The resident and its allergies decide, as the
   # actor reads them: an allergy that was removed as a mistake says nothing.
-  defp allergy_changes(resident_id, opts) do
+  defp allergy_changes(resident_id, window, opts) do
     with {:ok, %{id: ^resident_id}} <- Rescord.Residents.resident(resident_id, opts),
          {:ok, allergies} <- allergies_of(resident_id, opts) do
       ids = Enum.map(allergies, & &1.id)
@@ -309,7 +362,7 @@ defmodule Rescord.Journal do
       Rescord.Journal.Allergy
       |> AshPaperTrail.Resource.Info.version_resource()
       |> Ash.Query.filter(resident_id == ^resident_id and id in ^ids)
-      |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+      |> Rescord.History.versions([tenant: opts[:tenant]] ++ window)
       |> Enum.group_by(& &1.id)
       |> Enum.flat_map(fn {_id, versions} ->
         [first | _rest] = versions = Enum.sort_by(versions, & &1.valid_at.lower, DateTime)
@@ -336,6 +389,7 @@ defmodule Rescord.Journal do
       at: version.valid_at.lower,
       record: version,
       user_id: Map.get(version, :user_id),
+      correlation_id: Map.get(version, :correlation_id),
       substance: version.substance
     }
   end
@@ -357,6 +411,7 @@ defmodule Rescord.Journal do
       at: version.valid_at.lower,
       record: version,
       user_id: Map.get(version, :user_id),
+      correlation_id: Map.get(version, :correlation_id),
       condition: Map.get(labels, version.condition_id)
     }
   end

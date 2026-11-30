@@ -31,6 +31,11 @@ defmodule Rescord.Journal.JournalEntry do
 
   postgres do
     table "journal_entries"
+
+    # The timeline reads the newest entries of a resident (issue 45).
+    custom_indexes do
+      index [:resident_id, :happened_at]
+    end
   end
 
   paper_trail do

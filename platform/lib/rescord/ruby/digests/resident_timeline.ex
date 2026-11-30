@@ -3,21 +3,21 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
   The tool `resident_timeline` of Ruby: what happened to one resident, the
   newest first (ADR 0069, jobs 4, 8 and 9).
 
-  It calls `Rescord.Journal.timeline/2` as the member, the function of the
-  page of the resident, so the policy and the events are those of the
+  It calls `Rescord.Timeline.events/2` as the member, the function of the
+  page of the timeline, so the policy and the events are those of the
   page: the journal entries, and the changes that Rescord recorded (the
   name, the arrival, the departure, an absence, a place, a group, the end
   of a condition). It reads the names of the places and of the groups
   that the events name, and nothing else.
 
   The result is JSON text with at most 40 events, and how many more there
-  are. Each event has when, the kind, the facts of the kind, the note as
+  are, up to 40: the read has a bound (issue 45). Each event has when, the kind, the facts of the kind, the note as
   `note_text`, and who wrote it as "you" or "another member": it names no
   member. The words that a person wrote are under keys that end in
   `_text`, cut at a length.
   """
 
-  alias Rescord.{Journal, Locations, Residents}
+  alias Rescord.{Accounts, Journal, Locations, Residents, Timeline}
   alias Rescord.Ruby.Digests.{Pick, Shape}
 
   @name "resident_timeline"
@@ -77,13 +77,12 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
          {:ok, since} <- since(arguments["since"]),
          {:ok, limit} <- limit(arguments["limit"]),
          {:ok, resident} <- Pick.resident(arguments["resident"], options),
-         {:ok, events} <- Journal.timeline(resident.id, options) do
+         {:ok, kept} <-
+           Timeline.events(
+             resident.id,
+             options ++ window(kinds, since, tenant) ++ [limit: limit + @most]
+           ) do
       names = names(options)
-
-      kept =
-        events
-        |> Enum.filter(&kind?(&1, kinds))
-        |> Enum.filter(&since?(&1, since, tenant))
 
       {:ok,
        Jason.encode!(%{
@@ -116,20 +115,21 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
   defp limit(number) when is_integer(number) and number in 1..@most, do: {:ok, number}
   defp limit(_other), do: {:error, "limit: give a whole number from 1 to #{@most}"}
 
-  defp kind?(_event, "all"), do: true
+  # What the read takes: "medical" and "daily" keep only the entries of
+  # their kinds, and a day keeps what happened on it or after, in the time
+  # zone of the organisation.
+  defp window(kinds, since, tenant), do: kinds(kinds) ++ since(since, tenant)
 
-  defp kind?(%{subject: :entry, record: entry}, "medical"),
-    do: Journal.EntryKind.medical?(entry.kind)
+  defp kinds("all"), do: []
+  defp kinds("medical"), do: [only: [:entry], kinds: Journal.EntryKind.medical()]
 
-  defp kind?(%{subject: :entry, record: entry}, "daily"),
-    do: not Journal.EntryKind.medical?(entry.kind)
+  defp kinds("daily"),
+    do: [only: [:entry], kinds: Journal.EntryKind.values() -- Journal.EntryKind.medical()]
 
-  defp kind?(_change, _kinds), do: false
+  defp since(nil, _tenant), do: []
 
-  defp since?(_event, nil, _tenant), do: true
-
-  defp since?(event, since, tenant),
-    do: Date.compare(Rescord.Accounts.local_date(tenant, event.at), since) != :lt
+  defp since(day, tenant),
+    do: [after: DateTime.add(Accounts.local_instant(tenant, day, ~T[00:00:00]), -1, :microsecond)]
 
   # The places and the groups by id, for the events that name them.
   defp names(options) do

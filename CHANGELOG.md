@@ -295,6 +295,12 @@ release (ADR 0047).
     hour of the morning list of a member, and the day on which Rescord
     last made it, to the choices of notifications (issue 46). Nobody gets
     a morning list until they turn it on. It changes no row.
+  - `20261130081841_add_timeline_indexes`, in each organisation: adds an
+    index on the entries of a resident by their time, and on the resident
+    of the episodes and of the allergies, for the timeline (issue 45). It
+    changes no row. Each index takes a `SHARE` lock on its table until the
+    migration of the organisation commits, before the server answers, so
+    the start after the upgrade takes a little longer on a large journal.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -1238,6 +1244,13 @@ release (ADR 0047).
 
 ### Changed
 
+- The timeline of a resident reads with a bound (issue 45, ADR 0145):
+  each domain reads only the newest events before an instant, and Ruby's
+  tool `resident_timeline` reads only what it gives and up to 40 more, so
+  it no longer slows down as a resident gets older. New indexes on the
+  journal entries, the episodes and the allergies of a resident serve it.
+  The page of the timeline shows the same events as before, and still
+  reads them all until it gets pages.
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.

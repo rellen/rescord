@@ -223,7 +223,7 @@ defmodule Rescord.AllergiesTest do
     :ok =
       Journal.remove_allergy(mistake, actor: context.administrator, tenant: context.organisation)
 
-    {:ok, events} = Journal.timeline(context.biscuit.id, context.options)
+    {:ok, events} = Rescord.Timeline.events(context.biscuit.id, context.options)
     events = for %{subject: :allergy} = event <- events, do: {event.kind, event.substance}
 
     assert events == [{:ruled_out, "Chicken"}, {:recorded, "Chicken"}]

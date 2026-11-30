@@ -39,7 +39,7 @@ defmodule Rescord.TimelineTest do
   # The events of the timeline, the oldest first, each as its subject and
   # its kind.
   defp events(context, options \\ nil) do
-    {:ok, timeline} = Journal.timeline(context.fern.id, options || context.options)
+    {:ok, timeline} = Rescord.Timeline.events(context.fern.id, options || context.options)
     timeline |> Enum.reverse() |> Enum.map(&{&1.subject, &1.kind})
   end
 
@@ -49,7 +49,7 @@ defmodule Rescord.TimelineTest do
   test "a new resident has its name and its arrival, in that order", context do
     assert events(context) == [name: :started, arrival: :started]
 
-    {:ok, [arrival, name]} = Journal.timeline(context.fern.id, context.options)
+    {:ok, [arrival, name]} = Rescord.Timeline.events(context.fern.id, context.options)
     assert name.record.name == "Fern"
     assert name.user_id == context.member.id
     assert arrival.record.kind == :surrender
@@ -103,7 +103,7 @@ defmodule Rescord.TimelineTest do
              departure: :ended
            ]
 
-    {:ok, timeline} = Journal.timeline(context.fern.id, context.options)
+    {:ok, timeline} = Rescord.Timeline.events(context.fern.id, context.options)
     by = fn subject, kind -> Enum.find(timeline, &(&1.subject == subject and &1.kind == kind)) end
 
     # A move names its location and the member who made it.
@@ -151,17 +151,87 @@ defmodule Rescord.TimelineTest do
              entry: :written
            ]
 
-    {:ok, [newest | _] = timeline} = Journal.timeline(context.fern.id, context.options)
+    {:ok, [newest | _] = timeline} = Rescord.Timeline.events(context.fern.id, context.options)
     assert newest.record.note == "Ate well"
     assert newest.user_id == context.member.id
     assert List.last(timeline).record.note == "Arrived in a carrier"
+  end
+
+  test "reads a window: the newest events before an instant, after one, of some subjects (issue 45)",
+       context do
+    fern = {:resident, context.fern.id}
+
+    # Years of entries, and changes that Rescord recorded now.
+    for days <- [3, 400, 800, 1200] do
+      {:ok, _} =
+        Journal.write_entry(
+          %{
+            resident_id: context.fern.id,
+            kind: if(days == 400, do: :dose, else: :general),
+            note: "#{days} days ago",
+            happened_at: DateTime.add(DateTime.utc_now(), -days, :day)
+          },
+          context.options
+        )
+    end
+
+    for location <- [context.east, context.west, context.east] do
+      pause()
+      {:ok, _} = Locations.settle(fern, location.id, context.options)
+    end
+
+    pause()
+
+    {:ok, absence} =
+      Residents.start_absence(
+        %{resident_id: context.fern.id, reason: "At the clinic"},
+        context.options
+      )
+
+    pause()
+    :ok = Residents.finish_absence(absence, context.options)
+
+    {:ok, all} = Rescord.Timeline.events(context.fern.id, context.options)
+    assert length(all) == 11
+    key = &Enum.map(&1, fn event -> {event.subject, event.kind, event.at} end)
+
+    # For each instant, the newest 3 before it are those of the whole read.
+    for event <- all, limit <- [1, 3] do
+      {:ok, window} =
+        Rescord.Timeline.events(
+          context.fern.id,
+          context.options ++ [before: event.at, limit: limit]
+        )
+
+      assert key.(window) ==
+               key.(all |> Enum.filter(&DateTime.before?(&1.at, event.at)) |> Enum.take(limit))
+    end
+
+    # After an instant, and only some subjects or kinds.
+    since = DateTime.add(DateTime.utc_now(), -500, :day)
+    {:ok, recent} = Rescord.Timeline.events(context.fern.id, context.options ++ [after: since])
+    assert key.(recent) == key.(Enum.filter(all, &DateTime.after?(&1.at, since)))
+
+    {:ok, moves} =
+      Rescord.Timeline.events(context.fern.id, context.options ++ [only: [:placement]])
+
+    assert Enum.map(moves, & &1.kind) == [:changed, :changed, :started]
+
+    {:ok, [dose]} =
+      Rescord.Timeline.events(
+        context.fern.id,
+        context.options ++ [only: [:entry], kinds: [:dose]]
+      )
+
+    assert dose.record.note == "400 days ago"
+    assert is_binary(dose.correlation_id)
   end
 
   test "has a new name as a change", context do
     pause()
     {:ok, _} = Residents.revise_resident(context.fern, %{name: "Fernanda"}, context.options)
 
-    {:ok, [renamed | _]} = Journal.timeline(context.fern.id, context.options)
+    {:ok, [renamed | _]} = Rescord.Timeline.events(context.fern.id, context.options)
     assert {renamed.subject, renamed.kind, renamed.record.name} == {:name, :changed, "Fernanda"}
   end
 
@@ -195,7 +265,7 @@ defmodule Rescord.TimelineTest do
     for actor <- [outsider, nil] do
       options = [actor: actor, tenant: context.organisation]
 
-      assert {:ok, []} = Journal.timeline(context.fern.id, options)
+      assert {:ok, []} = Rescord.Timeline.events(context.fern.id, options)
       assert Residents.changes(context.fern.id, options) == []
       assert Locations.changes(context.fern.id, options) == []
     end

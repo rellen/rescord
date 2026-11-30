@@ -519,7 +519,7 @@ defmodule Rescord.EpisodesTest do
       {:ok, resolved} = Journal.resolve_episode(context.episode, %{}, context.options)
       {:ok, _open} = Journal.reopen_episode(resolved, context.options)
 
-      {:ok, events} = Journal.timeline(context.biscuit.id, context.options)
+      {:ok, events} = Rescord.Timeline.events(context.biscuit.id, context.options)
 
       assert [
                %{kind: :reopened, condition: "Bumblefoot", user_id: user_id},
@@ -804,7 +804,7 @@ defmodule Rescord.EpisodesTest do
       diagnose!(context, context.uri, %{certainty: :suspected})
       diagnose!(context, context.uri, %{certainty: :ruled_out})
 
-      {:ok, events} = Journal.timeline(context.biscuit.id, context.options)
+      {:ok, events} = Rescord.Timeline.events(context.biscuit.id, context.options)
 
       kinds =
         for %{subject: :episode, kind: kind, condition: condition} <- events,

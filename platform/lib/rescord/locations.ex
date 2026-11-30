@@ -407,22 +407,35 @@ defmodule Rescord.Locations do
   one is a change of `Rescord.History` with the `subject` `:placement`.
   The placements of the groups of the resident are not here.
 
+  It takes the window of `Rescord.Residents.changes/2`: `:after`,
+  `:before`, `:limit` and `:only`.
+
   Returns `[]` when the actor can read no such resident: the policy of the
   versions refuses each actor (ADR 0063), so the resident decides.
   """
   def changes(resident_id, opts \\ []) do
+    {window, opts} = Keyword.split(opts, [:after, :before, :limit])
+    {only, opts} = Keyword.pop(opts, :only)
+
     case Residents.resident(resident_id, opts) do
       {:ok, %{id: ^resident_id}} ->
-        Placement
-        |> AshPaperTrail.Resource.Info.version_resource()
-        |> Ash.Query.filter(resident_id == ^resident_id)
-        |> Ash.read!(tenant: opts[:tenant], authorize?: false)
-        |> Rescord.History.changes()
-        |> Enum.map(&Map.put(&1, :subject, :placement))
+        if is_nil(only) or :placement in only,
+          do: placement_changes(resident_id, window, opts),
+          else: []
 
       _no_resident ->
         []
     end
+  end
+
+  defp placement_changes(resident_id, window, opts) do
+    Placement
+    |> AshPaperTrail.Resource.Info.version_resource()
+    |> Ash.Query.filter(resident_id == ^resident_id)
+    |> Rescord.History.versions([tenant: opts[:tenant]] ++ window)
+    |> Rescord.History.changes()
+    |> Enum.filter(&Rescord.History.in_window?(&1.at, window))
+    |> Enum.map(&Map.put(&1, :subject, :placement))
   end
 
   @doc """

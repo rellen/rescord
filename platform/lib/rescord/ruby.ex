@@ -96,6 +96,7 @@ defmodule Rescord.Ruby do
       Rescord.Locations,
       Rescord.Residents,
       Rescord.Tasks,
+      Rescord.Timeline,
       Rescord.Vault
     ]
 

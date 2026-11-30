@@ -188,17 +188,28 @@ defmodule Rescord.Residents do
   one is a change of `Rescord.History` with a `subject`: `:name`,
   `:arrival`, `:departure`, `:absence` or `:group_member`.
 
+  The window of the timeline (issue 45): `:after` and `:before` are
+  instants that the changes are between, `:limit` at most how many of the
+  newest of each subject it reads, and `:only` the subjects to read. Each
+  change has the `correlation_id` of the version that made it, or `nil`.
+
   Returns `[]` when the actor can read no such resident: the policy of the
   versions refuses each actor (ADR 0063), so the resident decides.
   """
   def changes(resident_id, opts \\ []) do
-    subjects = [
-      name: ResidentName,
-      arrival: Arrival,
-      departure: Departure,
-      absence: Absence,
-      group_member: GroupMember
-    ]
+    {window, opts} = Keyword.split(opts, [:after, :before, :limit])
+    {only, opts} = Keyword.pop(opts, :only)
+
+    subjects =
+      for {subject, _resource} = pair <- [
+            name: ResidentName,
+            arrival: Arrival,
+            departure: Departure,
+            absence: Absence,
+            group_member: GroupMember
+          ],
+          is_nil(only) or subject in only,
+          do: pair
 
     case resident(resident_id, opts) do
       {:ok, %Resident{}} ->
@@ -207,8 +218,9 @@ defmodule Rescord.Residents do
               resource
               |> AshPaperTrail.Resource.Info.version_resource()
               |> Ash.Query.filter(resident_id == ^resident_id)
-              |> Ash.read!(tenant: opts[:tenant], authorize?: false)
-              |> Rescord.History.changes() do
+              |> Rescord.History.versions([tenant: opts[:tenant]] ++ window)
+              |> Rescord.History.changes(),
+            Rescord.History.in_window?(change.at, window) do
           Map.put(change, :subject, subject)
         end
         |> Enum.sort_by(& &1.at, DateTime)
