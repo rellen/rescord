@@ -5,6 +5,11 @@ defmodule Rescord.Rosters.Changes.DropSignups do
   transaction. Only the occurrences that start after now: the ones that
   started say who came.
 
+  Then it emits `:shift_changed` (`Rescord.Rosters.Signals`) with each
+  person that it took off, and, when the start or the end time changed,
+  each person on a day after now too. A change that touches nobody emits
+  nothing. The notifications listen, so this domain makes none itself.
+
   ## Options
 
     * `all?` - `true` takes each person off each day after now, for the
@@ -29,32 +34,60 @@ defmodule Rescord.Rosters.Changes.DropSignups do
         authorize?: false
       ]
 
-      drop(before, shift, opts[:all?] == true, changeset.tenant, internal)
-      |> case do
-        :ok -> {:ok, shift}
-        {:error, error} -> {:error, error}
+      with {:ok, dropped, kept} <-
+             drop(before, shift, opts[:all?] == true, changeset.tenant, internal),
+           :ok <- tell(changeset, shift, told(before, shift, dropped, kept)) do
+        {:ok, shift}
       end
     end)
+  end
+
+  # The people that the change took off, and the people that it kept on a
+  # day after now when their times moved.
+  defp told(before, shift, dropped, kept) do
+    moved? = before.start_time != shift.start_time or before.end_time != shift.end_time
+    people = if moved?, do: dropped ++ kept, else: dropped
+    people |> Enum.map(& &1.user_id) |> Enum.uniq()
+  end
+
+  defp tell(_changeset, _shift, []), do: :ok
+
+  defp tell(changeset, shift, user_ids) do
+    Ash.Signals.emit(
+      changeset,
+      Rescord.Rosters.Signals,
+      :shift_changed,
+      %{shift_id: shift.id, user_ids: user_ids},
+      actor: nil
+    )
   end
 
   defp drop(before, shift, all?, tenant, internal) do
     yesterday = tenant |> Rescord.Accounts.today() |> Date.add(-1)
     now = DateTime.utc_now()
 
-    Signup
-    |> Ash.Query.filter(shift_id == ^shift.id and day >= ^yesterday)
-    |> Ash.read!(Keyword.delete(internal, :context))
-    |> Enum.filter(fn signup ->
-      {starts, _ends} = Rosters.span(before, signup.day, tenant)
+    ahead =
+      Signup
+      |> Ash.Query.filter(shift_id == ^shift.id and day >= ^yesterday)
+      |> Ash.read!(Keyword.delete(internal, :context))
+      |> Enum.filter(fn signup ->
+        {starts, _ends} = Rosters.span(before, signup.day, tenant)
+        DateTime.compare(starts, now) == :gt
+      end)
 
-      DateTime.compare(starts, now) == :gt and
-        (all? or not Rosters.day_of?(shift, signup.day))
-    end)
+    {dropped, kept} =
+      Enum.split_with(ahead, &(all? or not Rosters.day_of?(shift, &1.day)))
+
+    dropped
     |> Enum.reduce_while(:ok, fn signup, :ok ->
       case signup |> Ash.Changeset.for_destroy(:drop, %{}, internal) |> Ash.destroy() do
         :ok -> {:cont, :ok}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
+    |> case do
+      :ok -> {:ok, dropped, kept}
+      {:error, error} -> {:error, error}
+    end
   end
 end

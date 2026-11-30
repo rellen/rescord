@@ -334,7 +334,8 @@ defmodule Rescord.NotificationsTest do
       assert Notifications.preferences(as(context, context.kim)) == %{
                told: [],
                comment: [:web_push, :ntfy],
-               due: [:web_push, :ntfy]
+               due: [:web_push, :ntfy],
+               roster: [:web_push, :ntfy]
              }
     end
   end

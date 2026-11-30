@@ -21,6 +21,11 @@ defmodule Rescord.Rosters.Shift do
   has, and `remove` off each day after now (`DropSignups`). The days that
   started keep their sign-ups: they say who came.
 
+  Each person whom a change takes off a day, and each person on a day
+  after now when a change moves the start or the end time, hears of it:
+  `DropSignups` emits `:shift_changed` (`Rescord.Rosters.Signals`), and
+  the notifications make one `:roster` for each.
+
   ## How many
 
   `needed` says how many people the shift needs, from 1 to 20. More people
@@ -77,12 +82,14 @@ defmodule Rescord.Rosters.Shift do
       require_atomic? false
       change ShapeShift
       change DropSignups
+      emit Rescord.Rosters.Signals, :shift_changed, dynamic?: true
     end
 
     destroy :remove do
       description "Takes a shift off the roster, and each person off its occurrences that have not started"
       require_atomic? false
       change {DropSignups, all?: true}
+      emit Rescord.Rosters.Signals, :shift_changed, dynamic?: true
     end
   end
 

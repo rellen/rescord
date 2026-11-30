@@ -93,6 +93,19 @@ defmodule RescordWeb.NotificationsLive do
     }
   end
 
+  # A shift that changed (ADR 0139): its name, and a link to the roster. A
+  # shift that was removed has no name to read.
+  defp row(%{kind: :roster, shift: shift} = notification, socket) do
+    %{
+      notification: notification,
+      comment: nil,
+      task: nil,
+      kind: :roster,
+      name: if(match?(%{name: _}, shift), do: shift.name, else: "A shift that was removed"),
+      href: ~p"/o/#{socket.assigns.organisation.short_name}/roster"
+    }
+  end
+
   # A notification with what the page shows of its record.
   defp row(notification, socket) do
     comment = notification.comment
@@ -292,7 +305,7 @@ defmodule RescordWeb.NotificationsLive do
       <section aria-labelledby="list-heading">
         <h2 id="list-heading">The newest</h2>
         <p :if={@notifications == []}>
-          You have no notification yet. One comes here when a member tells you about a comment, when somebody comments on a record where you pressed Get notifications for this, and when a task of yours with a reminder is near its time.
+          You have no notification yet. One comes here when a member tells you about a comment, when somebody comments on a record where you pressed Get notifications for this, when a task of yours with a reminder is near its time, and when a shift that you signed up for changes.
         </p>
         <ul :if={@notifications != []}>
           <li
@@ -304,6 +317,12 @@ defmodule RescordWeb.NotificationsLive do
               <.link navigate={row.href}>{row.name}</.link>
               <.state :if={is_nil(row.notification.read_at)} kind="info">New</.state>
             </p>
+            <small :if={row.kind == :roster}>
+              A shift that you signed up for changed, on {since(
+                @organisation,
+                row.notification.inserted_at
+              )}. The roster has it as it is now.
+            </small>
             <small :if={row.kind == :digest}>
               What needs you on the first page, on {since(@organisation, row.notification.inserted_at)}.
             </small>

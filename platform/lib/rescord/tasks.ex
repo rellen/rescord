@@ -791,13 +791,13 @@ defmodule Rescord.Tasks do
 
   @doc """
   The tasks of an organisation whose reminder is due at `now`, for the job
-  of the reminders (ADR 0142): due, with a lead and no reminder sent, for
-  one member or more, whose time less the lead has come, and whose time is
-  at most 15 minutes ago. It reads with no policy: the job then reads each
-  task as each of its members.
+  of the reminders (ADR 0142): due, with a lead and no reminder sent,
+  whose time less the lead has come, and whose time is at most 15 minutes
+  ago. It reads with no policy: the job then reads each task as each
+  person that it reminds.
 
-  A task for anybody reminds nobody until rosters say who is on
-  (issue 47).
+  A task for anybody is there too: the job asks the roster who is on at
+  its time (ADR 0139). The tasks know nothing of the roster.
   """
   @spec to_remind(term, DateTime.t()) :: [Task.t()]
   def to_remind(tenant, %DateTime{} = now) do
@@ -813,8 +813,7 @@ defmodule Rescord.Tasks do
     |> Ash.Query.sort(due_at: :asc, id: :asc)
     |> Ash.read!(tenant: tenant, authorize?: false)
     |> Enum.filter(fn task ->
-      task.assignee_ids != [] and
-        DateTime.compare(DateTime.add(task.due_at, -task.remind_before, :minute), now) != :gt
+      DateTime.compare(DateTime.add(task.due_at, -task.remind_before, :minute), now) != :gt
     end)
   end
 

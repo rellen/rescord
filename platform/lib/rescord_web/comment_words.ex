@@ -53,6 +53,7 @@ defmodule RescordWeb.CommentWords do
   def kind(:comment), do: "A new comment on a record I get notifications for"
   def kind(:due), do: "The reminder of a task of mine"
   def kind(:digest), do: "My morning list"
+  def kind(:roster), do: "A change to a shift I signed up for"
 
   @doc "A channel, for the boxes of the channels."
   @spec channel(atom) :: String.t()

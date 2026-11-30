@@ -26,6 +26,8 @@ defmodule Rescord.Rosters do
     # A relationship and a signal listener are checked too (ADR 0066).
     check aliases: true
     deps [Rescord, Rescord.Accounts, Rescord.Tasks]
+    # The notifications listen to a change of a shift (ADR 0139).
+    exports [Rescord.Rosters.Signals]
   end
 
   paper_trail do

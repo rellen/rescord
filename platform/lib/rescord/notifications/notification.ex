@@ -2,13 +2,16 @@ defmodule Rescord.Notifications.Notification do
   @moduledoc """
   Something new for one person of the organisation (issue 29, ADR 0106):
   a comment that told them (`:told`), a comment on a record that they
-  follow (`:comment`), or a task of theirs whose reminder is due (`:due`,
-  issue 46, ADR 0142). A check of the database holds the subject to the
-  kind: a comment for `:told` and `:comment`, a task for `:due`, and
-  neither for `:digest`, the morning list of a later part of issue 46.
+  follow (`:comment`), a task of theirs whose reminder is due (`:due`,
+  issue 46, ADR 0142), or a shift that they signed up for that changed
+  (`:roster`, ADR 0139). A check of the database holds the subject to the
+  kind: a comment for `:told` and `:comment`, a task for `:due`, a shift
+  for `:roster`, and none for `:digest`, the morning list (ADR 0143).
 
-  The listener of `:commented` makes the notifications, in the transaction
-  of the comment (`Rescord.Notifications.Actions.NotifyOfComment`). Each one
+  The listener of `:commented` makes the notifications of a comment
+  (`Rescord.Notifications.Actions.NotifyOfComment`), and the listener of
+  `:shift_changed` those of a shift
+  (`Rescord.Notifications.Actions.NotifyOfShift`). Each one
   then starts a job (the trigger `deliver`), which sends it on each channel
   that the person chose and that the server has: a device of Web Push,
   a topic of ntfy (`Rescord.Notifications.Channel`). A channel carries a
@@ -31,10 +34,10 @@ defmodule Rescord.Notifications.Notification do
 
   @type t :: %__MODULE__{}
 
-  @kinds [:told, :comment, :due, :digest]
+  @kinds [:told, :comment, :due, :digest, :roster]
   # The kinds whose channels a person chooses in "What goes where". The
   # morning list has its own form, and no row is no morning list.
-  @channel_kinds [:told, :comment, :due]
+  @channel_kinds [:told, :comment, :due, :roster]
 
   postgres do
     table "notifications"
@@ -42,20 +45,23 @@ defmodule Rescord.Notifications.Notification do
     references do
       reference :comment, on_delete: :delete
       reference :task, on_delete: :delete
+      reference :shift, on_delete: :delete
     end
 
     custom_indexes do
       index [:user_id, :id]
       index [:comment_id]
       index [:task_id]
+      index [:shift_id]
     end
 
     check_constraints do
       check_constraint :kind, "notifications_subject_of_kind",
         check: """
-        (kind IN ('told', 'comment') AND comment_id IS NOT NULL AND task_id IS NULL)
-        OR (kind = 'due' AND task_id IS NOT NULL AND comment_id IS NULL)
-        OR (kind = 'digest' AND comment_id IS NULL AND task_id IS NULL)
+        (kind IN ('told', 'comment') AND comment_id IS NOT NULL AND task_id IS NULL AND shift_id IS NULL)
+        OR (kind = 'due' AND task_id IS NOT NULL AND comment_id IS NULL AND shift_id IS NULL)
+        OR (kind = 'roster' AND shift_id IS NOT NULL AND comment_id IS NULL AND task_id IS NULL)
+        OR (kind = 'digest' AND comment_id IS NULL AND task_id IS NULL AND shift_id IS NULL)
         """,
         message: "does not fit what the notification is about"
     end
@@ -90,8 +96,8 @@ defmodule Rescord.Notifications.Notification do
     end
 
     create :make do
-      description "A notification for one person. Only the listener of `:commented` and the job of the reminders run it"
-      accept [:user_id, :kind, :comment_id, :task_id]
+      description "A notification for one person. Only the listeners of `:commented` and `:shift_changed`, and the jobs of the reminders and the morning list, run it"
+      accept [:user_id, :kind, :comment_id, :task_id, :shift_id]
       change run_oban_trigger(:deliver)
     end
 
@@ -126,6 +132,17 @@ defmodule Rescord.Notifications.Notification do
 
       run Rescord.Notifications.Actions.NotifyOfComment
     end
+
+    action :notify_of_shift do
+      description "Makes the notifications of a shift that changed (ADR 0139). The listener of `:shift_changed` runs it"
+
+      # Not the struct as the type, as `:notify_of_comment` says.
+      argument :signal, :struct,
+        allow_nil?: false,
+        constraints: [instance_of: Rescord.Rosters.Signals.ShiftChanged]
+
+      run Rescord.Notifications.Actions.NotifyOfShift
+    end
   end
 
   policies do
@@ -138,6 +155,8 @@ defmodule Rescord.Notifications.Notification do
     policy always() do
       # The comment was the decision: the listener makes the notifications.
       authorize_if signal_in(Rescord.Comments.Signals, :commented)
+      # The change of the shift was the decision (ADR 0139).
+      authorize_if signal_in(Rescord.Rosters.Signals, :shift_changed)
       # The erasure of the person on request is the decision (ADR 0105).
       authorize_if signal_in(Rescord.Accounts.Signals, :member_erased)
       authorize_if Rescord.Accounts.Checks.Granted
@@ -200,6 +219,11 @@ defmodule Rescord.Notifications.Notification do
       public? true
       description "The task of `:due`"
     end
+
+    belongs_to :shift, Rescord.Rosters.Shift do
+      public? true
+      description "The shift of `:roster` (ADR 0139)"
+    end
   end
 
   # A new comment makes its notifications in a job, after the transaction
@@ -215,6 +239,12 @@ defmodule Rescord.Notifications.Notification do
 
     from Rescord.Comments.Signals do
       on :commented, :notify_of_comment,
+        delivery: {AshOban.Signals, queue: :default, max_attempts: 5}
+    end
+
+    # A shift that changed tells its people in a job too (ADR 0139).
+    from Rescord.Rosters.Signals do
+      on :shift_changed, :notify_of_shift,
         delivery: {AshOban.Signals, queue: :default, max_attempts: 5}
     end
   end

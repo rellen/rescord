@@ -22,7 +22,7 @@ defmodule Rescord.Notifications do
   require Ash.Query
 
   alias Rescord.Comments.Subject
-  alias Rescord.Tasks
+  alias Rescord.{Rosters, Tasks}
 
   alias Rescord.Notifications.{
     Channel,
@@ -37,7 +37,15 @@ defmodule Rescord.Notifications do
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
     check aliases: true
-    deps [Rescord, Rescord.Accounts, Rescord.Comments, Rescord.Tasks, Rescord.Vault]
+    # The roster says who is on for a task for anybody (ADR 0139).
+    deps [
+      Rescord,
+      Rescord.Accounts,
+      Rescord.Comments,
+      Rescord.Tasks,
+      Rescord.Rosters,
+      Rescord.Vault
+    ]
 
     exports [
       Rescord.Notifications.Message,
@@ -122,7 +130,8 @@ defmodule Rescord.Notifications do
         expense: [:description],
         journal_entry: [:resident_id, resident: [:name]]
       ],
-      task: [:title, :due_at]
+      task: [:title, :due_at],
+      shift: [:name]
     ]
 
     with {:ok, notifications} <- notifications([load: load] ++ opts) do
@@ -133,6 +142,9 @@ defmodule Rescord.Notifications do
   # A notification whose comment or task the actor reads now, and the
   # morning list, which is about the first page.
   defp shown?(%{kind: :digest}), do: true
+  # A shift that was removed is not there to read, and the notification
+  # says so (ADR 0139).
+  defp shown?(%{kind: :roster}), do: true
   defp shown?(%{comment: %{}}), do: true
   defp shown?(%{task: %{}}), do: true
   defp shown?(_notification), do: false
@@ -153,6 +165,23 @@ defmodule Rescord.Notifications do
         else
           query |> Ash.Query.filter(^column == ^id) |> mark(opts)
         end
+
+      _nobody ->
+        :ok
+    end
+  end
+
+  @doc """
+  Marks each new notification `:roster` of the actor as read: the person
+  opened the roster (ADR 0139).
+  """
+  @spec mark_roster_read(keyword) :: :ok
+  def mark_roster_read(opts) do
+    case Keyword.get(opts, :actor) do
+      %{id: user_id} ->
+        Notification
+        |> Ash.Query.filter(user_id == ^user_id and kind == :roster and is_nil(read_at))
+        |> mark(opts)
 
       _nobody ->
         :ok
@@ -191,7 +220,9 @@ defmodule Rescord.Notifications do
   `now` (ADR 0142): for each task of `Rescord.Tasks.to_remind/2`, in one
   transaction, it marks the task and makes a notification `:due` for each
   member that the task names who is a member now and can read the task as
-  themselves. Its job then sends it. A task whose mark another run made
+  themselves. A task for anybody reminds each member on a shift at its
+  time (`Rescord.Rosters.on_duty/2`, ADR 0139), and nobody when nobody is
+  on: that shift is on the first page already. Its job then sends it. A task whose mark another run made
   first makes none, so two runs at once send once. The job each 5 minutes
   runs it, with no person.
   """
@@ -208,7 +239,7 @@ defmodule Rescord.Notifications do
       [Tasks.Task, Notification],
       fn ->
         with {:ok, _marked} <- Tasks.mark_reminded_for_job(task, opts) do
-          for user_id <- task.assignee_ids, reads_task?(user_id, task, tenant) do
+          for user_id <- reminded(task, tenant), reads_task?(user_id, task, tenant) do
             Notification
             |> Ash.Changeset.for_create(
               :make,
@@ -223,6 +254,15 @@ defmodule Rescord.Notifications do
       end,
       tenant: tenant
     )
+  end
+
+  # Whom a task reminds: its members, or, for a task for anybody, whoever
+  # is on at its time.
+  defp reminded(%{assignee_ids: [_ | _] = ids}, _tenant), do: ids
+
+  defp reminded(task, tenant) do
+    {:ok, ids} = Rosters.on_duty(task.due_at, tenant: tenant, authorize?: false)
+    ids
   end
 
   defp reads_task?(user_id, task, tenant) do

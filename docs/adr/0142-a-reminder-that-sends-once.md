@@ -1,5 +1,8 @@
 # ADR 0142: A reminder that sends once
 
+Amended by ADR 0139: a task for anybody with a lead reminds each member on
+a shift of the roster at its time, and nobody when nobody is on.
+
 Status: accepted. Part 3 of issue 46 (a notification of a task, then the
 reminder: parts 7 to 10 of the design). It amends ADR 0032 (a task
 gets a reminder) and ADR 0106 (a notification can be about a task). The

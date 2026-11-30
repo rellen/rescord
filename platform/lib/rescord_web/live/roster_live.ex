@@ -30,6 +30,7 @@ defmodule RescordWeb.RosterLive do
 
     {:ok,
      socket
+     |> mark_read()
      |> LiveChanges.listen([Rosters, Accounts], &read_again/1)
      |> assign(
        page_title: "Roster",
@@ -40,6 +41,21 @@ defmodule RescordWeb.RosterLive do
        can_put_on?: Rosters.role_can_signup?(role, :put_on),
        can_take_off?: Rosters.role_can_signup?(role, :take_off)
      )}
+  end
+
+  # The person has the roster in front of them, so a notification of a
+  # shift that changed is read (ADR 0139). The count of the header follows.
+  defp mark_read(socket) do
+    if connected?(socket) do
+      opts = [actor: socket.assigns.current_user, tenant: socket.assigns.organisation]
+      :ok = Rescord.Notifications.mark_roster_read(opts)
+
+      if Map.has_key?(socket.assigns, :inbox),
+        do: assign(socket, :inbox, Rescord.Notifications.unread_count(opts)),
+        else: socket
+    else
+      socket
+    end
   end
 
   @impl true

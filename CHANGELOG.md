@@ -329,6 +329,12 @@ release (ADR 0047).
     adds the part "Shifts" to the calendar feeds (issue 47, ADR 0139).
     Each feed that is there gets "No shifts", so it holds what it held
     before. No other value of a row changes.
+  - `20261130141600_add_the_roster_notification`, in each organisation:
+    adds a shift as what a notification is about, for the new
+    notification "A shift that you signed up for changed" (issue 47,
+    ADR 0139), with its index, and the check of what a notification is
+    about with the new kind. Each notification that is there passes the
+    check. It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -575,7 +581,8 @@ release (ADR 0047).
   15 minutes, an hour or a day before. Each member whom the task is for
   gets one notification, in the app and on the devices and ntfy that they
   chose for "The reminder of a task of mine" on the page of
-  notifications. A task for anybody reminds nobody yet. A job each 5
+  notifications. A task for anybody reminds whoever is on a shift of the
+  roster at its time (issue 47). A job each 5
   minutes sends the reminders, and a task more than 15 minutes past its
   time when the job runs sends none, so a server that was stopped for
   longer does not send old ones. A change of the time of a task makes it
@@ -707,6 +714,14 @@ release (ADR 0047).
   many are on". Each is an event with its start and its end, which says
   how many people are on and never who. A feed has no shifts at first,
   and a feed that is there keeps what it holds.
+- The reminder of a task for anybody goes to whoever is on (issue 47,
+  ADR 0139, ADR 0142): each member on a shift of the roster at the time
+  of the task, and nobody when nobody is on.
+- A new notification, "A shift that you signed up for changed" (issue 47,
+  ADR 0139): a person gets it when a change of a shift takes them off a
+  day, moves the times of a day they are on, or removes the shift. It
+  links to the roster, which marks it as read, and has its own row in
+  "What goes where".
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

@@ -3,7 +3,7 @@
 Status: accepted. The design is issue 47. The maintainer kept each
 judgement call of the issue as written, and confirmed call 6: each role
 sees who is on a shift (28 November 2026). It adds to ADR 0033, ADR 0040,
-ADR 0065, ADR 0074 and ADR 0097.
+ADR 0065, ADR 0074, ADR 0097 and ADR 0142.
 
 ## Context
 
@@ -94,6 +94,31 @@ no hours worked, no availability, no swaps.
     "Shift: Morning feed", "1 of 2 on" and where, and never names a
     member; the note of the shift is there only with `with_notes`.
 
+13. **Whoever is on gets the reminder** (ADR 0142). `Tasks.to_remind/2`
+    gives a task for anybody with a lead too, and
+    `Notifications.remind/2` sends its reminder `:due` to each member on
+    a shift at the time of the task (`Rosters.on_duty/2`, with no
+    policy), each read as that person. With nobody on it goes to nobody,
+    and the task is marked all the same: that shift is on the first page
+    already. A task that names members reminds them, as before.
+14. **A shift that changed tells its people.** `DropSignups` emits
+    `:shift_changed` (`Rescord.Rosters.Signals`) with the shift and the
+    people: each person whom a change or a removal takes off a day after
+    now, and, when the start or the end time moves, each person on a day
+    after now. `Rescord.Notifications` listens in a job after the commit
+    and makes one notification `:roster`, "A shift that you signed up for
+    changed.", for each who is a member then, with the shift as its
+    subject (`Notification.shift_id`, held to the kind by the check of
+    the database). One person gets one, however many days it took. The
+    page of notifications links it to the roster, which marks it as
+    read; a shift that was removed shows as "A shift that was removed".
+    A person chooses its channels in "What goes where".
+15. **Boundary.** The roster makes no notification itself:
+    `Rescord.Notifications` uses `Rescord.Rosters` for the people on
+    shift, so the roster emits a signal and the notifications listen, as
+    they do for the comments. `Rescord.Rosters` uses only `Rescord`,
+    `Rescord.Accounts` and `Rescord.Tasks`, and exports its signals.
+
 ## Consequences
 
 - `Rescord.RostersTest` holds the rules of a shift, its occurrences and
@@ -106,7 +131,9 @@ no hours worked, no availability, no swaps.
 - `Rescord.CalendarsTest` and `RescordWeb.CalendarFeedControllerTest`
   hold the shifts of a feed, and `Rescord.Calendars.ICalendarTest` the
   end of an event.
-- A change of a shift tells nobody yet. The notification `:roster` ("A
-  shift that you signed up for changed"), and the reminders of a task for
-  anybody to whoever is on, wait for the reminders of the tasks
-  (issue 46).
+- `Rescord.Notifications.RosterTest` holds the reminder for whoever is
+  on and the notification `:roster`, and `RescordWeb.CommentPagesTest`
+  its row on the page of notifications.
+- The move of a shift that keeps its times, such as a new location or a
+  new note, tells nobody. A shift does not remind before it starts: that
+  is a later kind on the same job (issue 47, "Not in this issue").

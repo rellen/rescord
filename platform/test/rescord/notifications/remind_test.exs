@@ -2,8 +2,9 @@ defmodule Rescord.Notifications.RemindTest do
   @moduledoc """
   Holds the reminder of a task (issue 46, ADR 0142): a task with a lead
   reminds each of its members once, when its time less the lead has come,
-  and not more than 15 minutes late; a task for anybody, or with no lead,
-  reminds nobody; a change of its time or a reopen makes it remind again;
+  and not more than 15 minutes late; a task for anybody with nobody on a
+  shift, or with no lead, reminds nobody (`Rescord.Notifications.RosterTest`
+  holds whoever is on); a change of its time or a reopen makes it remind again;
   a routine and a plan give their lead to their tasks; and the reminder is
   a notification of the person, about the task, which the task page marks
   as read.

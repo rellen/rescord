@@ -17,7 +17,7 @@ defmodule RescordWeb.CommentPagesTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Accounts, Comments, Notifications, Tasks}
+  alias Rescord.{Accounts, Comments, Notifications, Rosters, Tasks}
 
   setup %{conn: conn} do
     root = root!()
@@ -341,6 +341,39 @@ defmodule RescordWeb.CommentPagesTest do
       assert {:ok, %{}} = Tasks.task(task.id, context.admin)
     end
 
+    test "a shift that changed links to the roster, which marks it as read (ADR 0139)",
+         context do
+      today = Accounts.today(context.organisation)
+
+      shift =
+        Rosters.start_shift!(
+          %{
+            name: "Morning feed",
+            pattern: :daily,
+            starts_on: today,
+            start_time: ~T[07:00:00],
+            end_time: ~T[09:00:00]
+          },
+          context.admin
+        )
+
+      {:ok, 1} = Rosters.sign_up(shift, Date.add(today, 1), 1, as(context, context.sam))
+      Rosters.revise_shift!(shift, %{ends_on: today}, context.admin)
+      work!()
+
+      context.conn
+      |> visit(~p"/o/#{context.short}/notifications")
+      |> assert_has(newest() |> item(~r/^Morning feed/), state: "info", text: "New")
+      |> assert_has(newest() |> item(~r/^Morning feed/),
+        text: "A shift that you signed up for changed"
+      )
+      |> click(newest() |> link("Morning feed"))
+      |> assert_path(~p"/o/#{context.short}/roster")
+      |> assert_has(bell("Notifications"))
+
+      assert Notifications.unread_count(as(context, context.sam)) == 0
+    end
+
     test "the morning list is off at first, turns on, comes, opens the first page and stops (ADR 0143)",
          context do
       path = ~p"/o/#{context.short}/notifications"
@@ -431,7 +464,8 @@ defmodule RescordWeb.CommentPagesTest do
       assert Notifications.preferences(as(context, context.sam)) == %{
                told: [:ntfy],
                comment: [],
-               due: [:web_push, :ntfy]
+               due: [:web_push, :ntfy],
+               roster: [:web_push, :ntfy]
              }
     end
 

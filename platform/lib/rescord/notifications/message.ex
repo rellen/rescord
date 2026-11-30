@@ -40,6 +40,7 @@ defmodule Rescord.Notifications.Message do
   def sentence(:comment), do: "A new comment on a record that you follow."
   def sentence(:due), do: "A task of yours is due soon."
   def sentence(:digest), do: "Your morning list is ready."
+  def sentence(:roster), do: "A shift that you signed up for changed."
 
   @doc "The message as the JSON that the service worker of Rescord reads."
   @spec json(t) :: String.t()
