@@ -32,7 +32,9 @@ defmodule RescordWeb.TimelineLive do
     {"stay", "Stay", [only: [:name, :arrival, :departure, :absence]]},
     {"housing", "Housing", [only: [:placement]]},
     {"groups", "Groups", [only: [:group_member]]},
-    {"conditions", "Conditions", [only: [:entry, :episode], kinds: [:diagnosis]]}
+    {"conditions", "Conditions", [only: [:entry, :episode], kinds: [:diagnosis]]},
+    {"tasks", "Tasks", [only: [:task]]},
+    {"own-tasks", "Its own tasks only", [only: [:task], own_tasks: true]}
   ]
 
   @impl true
@@ -79,11 +81,25 @@ defmodule RescordWeb.TimelineLive do
         [from: from, to: to] ++ reads ++ socket.assigns.options
       )
 
+    now = DateTime.utc_now()
+    tasks? = is_nil(reads[:only]) or :task in reads[:only]
+
+    {:ok, coming} =
+      if is_nil(to) and tasks?,
+        do:
+          Timeline.coming(
+            socket.assigns.resident.id,
+            [now: now, own_tasks: reads[:own_tasks] || false] ++ socket.assigns.options
+          ),
+        else: {:ok, []}
+
     {:noreply,
      assign(socket,
        what: what,
        from: from,
        to: to,
+       coming: coming,
+       now: now,
        filtered?: what != "everything" or not is_nil(from) or not is_nil(to),
        choices: for({value, words, _reads} <- @choices, do: {words, value}),
        days: page.days,
@@ -203,8 +219,21 @@ defmodule RescordWeb.TimelineLive do
         <noscript><button type="submit">Filter</button></noscript>
       </form>
 
-      <p :if={@days == [] and not @filtered?}>
-        Nothing yet. The journal entries, and the changes to the stay, the location and the groups of the resident, show here.
+      <section :if={@coming != []} id="coming" aria-labelledby="coming-heading" data-future>
+        <h2 id="coming-heading">Due and coming</h2>
+        <ol aria-labelledby="coming-heading">
+          <.coming_task
+            :for={row <- @coming}
+            :key={row.task.id}
+            row={row}
+            now={@now}
+            organisation={@organisation}
+          />
+        </ol>
+      </section>
+
+      <p :if={@days == [] and @coming == [] and not @filtered?}>
+        Nothing yet. The journal entries, the tasks and the changes to the stay, the housing and the groups show here.
       </p>
 
       <p :if={@days == [] and @filtered?} id="timeline-nothing">

@@ -1257,7 +1257,11 @@ release (ADR 0047).
   Housing, Groups or Conditions) and the days From and To; "Nothing
   matches the filter." has a link that clears it. Each act is one line: a
   new resident is "Arrival recorded: … · got the name …", with the time
-  and the person of the arrival.
+  and the person of the arrival. The timeline has the tasks too: each task
+  that was done or skipped, also those of the groups and the location of
+  the resident while it was there, marked "for" where they come from, and
+  on the newest page a section "Due and coming" with the overdue tasks and
+  those of the next 7 days. "What" has "Tasks" and "Its own tasks only".
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.

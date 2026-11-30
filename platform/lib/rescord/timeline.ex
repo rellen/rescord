@@ -16,9 +16,16 @@ defmodule Rescord.Timeline do
 
   use Boundary,
     top_level?: true,
-    deps: [Rescord, Rescord.Accounts, Rescord.Journal, Rescord.Locations, Rescord.Residents]
+    deps: [
+      Rescord,
+      Rescord.Accounts,
+      Rescord.Journal,
+      Rescord.Locations,
+      Rescord.Residents,
+      Rescord.Tasks
+    ]
 
-  alias Rescord.{Journal, Locations, Residents}
+  alias Rescord.{Journal, Locations, Residents, Tasks}
 
   # The order of two events at one instant, the newest first: the name of
   # a new resident is before its arrival.
@@ -31,7 +38,8 @@ defmodule Rescord.Timeline do
     :departure,
     :entry,
     :episode,
-    :allergy
+    :allergy,
+    :task
   ]
 
   @doc "The subjects of the events of a timeline."
@@ -47,7 +55,14 @@ defmodule Rescord.Timeline do
     * `:after` and `:before` - instants that the events are between;
     * `:limit` - at most how many events, the newest;
     * `:only` - the subjects to read;
-    * `:kinds` - the kinds of journal entry to read.
+    * `:kinds` - the kinds of journal entry to read;
+    * `:own_tasks` - `true` to leave out the tasks of the groups and of
+      the locations of the resident.
+
+  A task that was done or skipped is an event too (part 2 of issue 45):
+  each task that names the resident, and each task of one of its groups
+  or its locations while it was there, with `via`, the group or the
+  location that brought it, or `nil`.
 
   Each domain reads at most `:limit` events of each of its subjects, so the
   read has a bound however old the resident is. The other options go to
@@ -55,16 +70,105 @@ defmodule Rescord.Timeline do
   """
   @spec events(String.t(), keyword) :: {:ok, [map]} | {:error, term}
   def events(resident_id, opts \\ []) do
+    {own?, opts} = Keyword.pop(opts, :own_tasks, false)
     others = Keyword.delete(opts, :kinds)
 
-    with {:ok, journal} <- Journal.changes(resident_id, opts) do
+    with {:ok, journal} <- Journal.changes(resident_id, opts),
+         {:ok, tasks} <- tasks(resident_id, own?, Keyword.delete(others, :only), opts[:only]) do
       events =
         (journal ++
-           Residents.changes(resident_id, others) ++ Locations.changes(resident_id, others))
+           Residents.changes(resident_id, others) ++
+           Locations.changes(resident_id, others) ++ tasks)
         |> Enum.sort_by(&{DateTime.to_unix(&1.at, :microsecond), order(&1.subject)}, :desc)
 
       {:ok, if(opts[:limit], do: Enum.take(events, opts[:limit]), else: events)}
     end
+  end
+
+  defp tasks(resident_id, own?, opts, only) do
+    if is_nil(only) or :task in only do
+      periods = if own?, do: [], else: periods(resident_id, opts)
+      Tasks.changes(resident_id, [periods: periods] ++ opts)
+    else
+      {:ok, []}
+    end
+  end
+
+  # When the resident was in each of its groups and its locations, from the
+  # first day to the end of the last day, as `Rescord.Tasks.changes/2`
+  # takes them. It reads every version of those: a resident has few.
+  defp periods(resident_id, opts) do
+    tenant = opts[:tenant]
+    reads = Keyword.take(opts, [:actor, :tenant])
+
+    for event <-
+          Residents.changes(resident_id, [only: [:group_member]] ++ reads) ++
+            Locations.changes(resident_id, [only: [:placement]] ++ reads),
+        event.kind != :ended,
+        id = place(event),
+        do:
+          {kind_of_place(event), id, start_of_day(tenant, event.record.valid_at.lower),
+           end_of_day(tenant, event.record.valid_at.upper)}
+  end
+
+  defp place(%{subject: :group_member, record: record}), do: record.group_id
+  defp place(%{subject: :placement, record: record}), do: Map.get(record, :location_id)
+
+  defp kind_of_place(%{subject: :group_member}), do: :group
+  defp kind_of_place(%{subject: :placement}), do: :location
+
+  defp start_of_day(tenant, instant),
+    do: elem(window_of_day(tenant, Rescord.Accounts.local_date(tenant, instant)), 0)
+
+  defp end_of_day(_tenant, nil), do: nil
+
+  defp end_of_day(tenant, instant),
+    do: elem(window_of_day(tenant, Rescord.Accounts.local_date(tenant, instant)), 1)
+
+  @coming_days 7
+  @coming_most 30
+
+  @doc """
+  "Due and coming" (part 7 of issue 45): the overdue tasks of a resident,
+  then its due tasks of the next #{@coming_days} days, at most
+  #{@coming_most}, the nearest first. Its own tasks come first within
+  the limit, then those of its groups and its locations now. Each is
+  `%{task: task, via: via}`. `:now` is the instant, `:own_tasks` as
+  `events/2` takes it.
+  """
+  @spec coming(String.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def coming(resident_id, opts) do
+    {now, opts} = Keyword.pop(opts, :now, DateTime.utc_now())
+    {own?, opts} = Keyword.pop(opts, :own_tasks, false)
+    until = DateTime.add(now, @coming_days, :day)
+    reads = Keyword.take(opts, [:actor, :tenant])
+
+    with {:ok, own} <- Tasks.coming(resident_id, until, [limit: @coming_most] ++ reads),
+         {:ok, all} <-
+           if(own?,
+             do: {:ok, []},
+             else:
+               Tasks.coming(
+                 resident_id,
+                 until,
+                 [limit: @coming_most, periods: periods_now(resident_id, now, reads)] ++ reads
+               )
+           ) do
+      ids = MapSet.new(own, & &1.task.id)
+
+      {:ok,
+       (own ++ Enum.reject(all, &MapSet.member?(ids, &1.task.id)))
+       |> Enum.take(@coming_most)
+       |> Enum.sort_by(&{DateTime.to_unix(&1.task.due_at), &1.task.id})}
+    end
+  end
+
+  # The groups and the locations of the resident now, for the tasks ahead.
+  defp periods_now(resident_id, now, opts) do
+    for {kind, id, from, to} <- periods(resident_id, opts),
+        DateTime.compare(from, now) != :gt,
+        is_nil(to) or DateTime.after?(to, now),
+        do: {kind, id, from, nil}
   end
 
   @page 100

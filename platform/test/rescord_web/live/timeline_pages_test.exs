@@ -212,6 +212,40 @@ defmodule RescordWeb.TimelinePagesTest do
     |> assert_has(events() |> item(~r/Ate well/))
   end
 
+  test "the tasks are lines, and due and coming comes first on the newest page", context do
+    hour = fn hours -> DateTime.add(DateTime.utc_now(), hours, :hour) end
+    admin = [actor: context.root, tenant: context.organisation]
+
+    plan = fn title, hours ->
+      Rescord.Tasks.plan_task!(
+        %{title: title, due_at: hour.(hours), resident_ids: [context.fern.id]},
+        admin
+      )
+    end
+
+    done = plan.("Weigh Fern", -3)
+    {:ok, _} = Rescord.Tasks.complete_task(done, %{}, context.options)
+    overdue = plan.("Clean the hutch", -2)
+    plan.("Trim the claws", 30)
+
+    coming = main() |> region("Due and coming")
+
+    context.conn
+    |> visit(context.path)
+    |> assert_has(coming |> item(~r/Overdue Clean the hutch/))
+    |> assert_has(coming |> item(~r/Coming Trim the claws/))
+    |> assert_has(coming |> link("Clean the hutch"))
+    |> assert_has(events() |> item(~r/The task Weigh Fern is done/))
+    |> select("What", option: "Its own tasks only")
+    |> assert_has(events() |> item(~r/The task Weigh Fern is done/))
+    |> refute_has(events() |> item(~r/got the name Fern/))
+    |> select("What", option: "Journal")
+    |> refute_has(coming)
+    |> click(main() |> link("Clear the filter"))
+    |> click(coming |> link("Clean the hutch"))
+    |> assert_path(~p"/o/#{context.organisation.short_name}/tasks/#{overdue.id}")
+  end
+
   test "the pages of the resident and of its journal link to the timeline", context do
     base = ~p"/o/#{context.organisation.short_name}/residents/#{context.fern.id}"
 
@@ -292,18 +326,7 @@ defmodule RescordWeb.TimelinePagesTest do
     end
 
     test "are there for each subject of the timeline" do
-      assert Enum.sort(TimelineWords.subjects()) ==
-               Enum.sort([
-                 :entry,
-                 :name,
-                 :arrival,
-                 :departure,
-                 :absence,
-                 :placement,
-                 :group_member,
-                 :episode,
-                 :allergy
-               ])
+      assert Enum.sort(TimelineWords.subjects()) == Enum.sort(Rescord.Timeline.subjects())
     end
   end
 end

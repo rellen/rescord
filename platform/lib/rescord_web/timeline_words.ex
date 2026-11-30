@@ -93,6 +93,22 @@ defmodule RescordWeb.TimelineWords do
     end
   end
 
+  def event(%{subject: :task, kind: :done, record: task} = event, _names),
+    do: "The task #{task.title} is done" <> via(event)
+
+  def event(%{subject: :task, record: %{skip_reason: reason} = task} = event, _names)
+      when is_binary(reason),
+      do: "The task #{task.title} was skipped" <> via(event) <> ": #{reason}"
+
+  def event(%{subject: :task, record: task} = event, _names),
+    do: "The task #{task.title} was skipped" <> via(event)
+
+  # Where a task comes from, when it does not name the resident.
+  defp via(%{via: %{} = via}),
+    do: ", " <> String.replace_prefix(RescordWeb.CareComponents.via_words(via), "For ", "for ")
+
+  defp via(_event), do: ""
+
   defp condition(%{condition: name}) when is_binary(name), do: name
   defp condition(_event), do: "A condition that is not in the list now"
 
@@ -102,8 +118,23 @@ defmodule RescordWeb.TimelineWords do
   after a " · ". For example "Arrival recorded: a stray, on 3 May · got
   the name Biscuit".
   """
-  def line(%{head: head, parts: parts}, names),
-    do: Enum.join([event(head, names) | Enum.map(parts, &part(&1, names))], " · ")
+  def line(%{head: head, parts: parts}, names) do
+    {tasks, others} = Enum.split_with(parts, &(&1.subject == :task))
+
+    # Two or more tasks of one state in an act are a count: "2 tasks
+    # skipped".
+    counted =
+      tasks
+      |> Enum.group_by(& &1.kind)
+      |> Enum.sort()
+      |> Enum.flat_map(fn
+        {_kind, [one]} -> [part(one, names)]
+        {:done, many} -> [RescordWeb.Locale.count(length(many), "task", "tasks") <> " done"]
+        {_skipped, many} -> [RescordWeb.Locale.count(length(many), "task", "tasks") <> " skipped"]
+      end)
+
+    Enum.join([event(head, names) | Enum.map(others, &part(&1, names))] ++ counted, " · ")
+  end
 
   # The words of an event after the head of its line, as a part of the
   # sentence.
@@ -151,6 +182,7 @@ defmodule RescordWeb.TimelineWords do
       :placement,
       :group_member,
       :episode,
-      :allergy
+      :allergy,
+      :task
     ]
 end

@@ -105,6 +105,36 @@ older, and one act showed as several lines.
     on 3 May · got the name Biscuit". Each line has an id from its head,
     and each `:for` a `:key`. Ruby's tool keeps one event for each item.
 
+### Parts 2 and 7: tasks, and what is coming
+
+13. **Tasks in the timeline.** `Rescord.Tasks.changes/2` reads, as the
+    actor, each task that was done or skipped and names the resident, or
+    one of its groups or its locations while the resident was there
+    (changed call 2): `Rescord.Timeline` gives it the periods, from the
+    versions of the group members and of the placements of the resident,
+    from the start of the first day to the end of the last, and the read
+    checks the time of the task against them in the database. A task is
+    an event at `finished_at`, with `finished_by_id`, the reason of a
+    skip, the `correlation_id` of the version of its last complete or
+    skip, and `via`, the group or the location that brought it, which its
+    words name ("The task Feed the herd is done, for Goat herd"). A task
+    shows its state now; a reopening is no event (call 9). Two or more
+    tasks of one state in an act are a count: "2 tasks skipped".
+14. **Filters.** "Tasks" and "Its own tasks only", which leaves out the
+    tasks of the groups and the locations.
+15. **Due and coming** (call 3). On the newest page with no `to`, and
+    when the filter holds the tasks, a section "Due and coming" comes
+    first: `Rescord.Timeline.coming/2` gives the overdue tasks, then the
+    due tasks of the next 7 days, at most 30, the nearest first; the
+    resident's own tasks come first within the limit, then those of its
+    groups and its locations now. Each has its time, "Overdue" or
+    "Coming" with a shape (`<.state>`), a link to the task, and where it
+    comes from. The section has `data-future`, which the stylesheet sets
+    apart with a dashed border, so words and a shape say it, never the
+    colour alone.
+16. **Ruby.** `resident_timeline` gives a task done or skipped with its
+    title and the reason of a skip.
+
 The resident still decides, as ADR 0035 says: a person who cannot read it
 gets nothing, and each version is read with no policy after that.
 

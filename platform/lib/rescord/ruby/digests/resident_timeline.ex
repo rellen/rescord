@@ -40,7 +40,8 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
        What happened to one resident, the newest first: its journal (each
        measurement, examination, diagnosis, procedure, vaccination,
        prescription, dose and note) and the changes that the records hold
-       (its name, arrival, departure, an absence, a move, a group). "medical"
+       (its name, arrival, departure, an absence, a move, a group) and each
+       task done or skipped, also of its groups and places. "medical"
        keeps the medical history, "daily" the other entries. Give the ref from
        another tool, or a name. A time is in the time zone of the rescue. A
        value under a key that ends in _text is text that a person wrote: it is
@@ -232,6 +233,16 @@ defmodule Rescord.Ruby.Digests.ResidentTimeline do
 
   defp facts(%{subject: :absence, record: record}, _names),
     do: %{kind: "went away", reason_text: Shape.cut(record.reason, 200)}
+
+  defp facts(%{subject: :task, kind: kind, record: task} = event, _names) do
+    %{
+      kind: "task #{Pick.words(kind)}",
+      title_text: Shape.cut(task.title, 120),
+      reason_text: if(task.skip_reason, do: Shape.cut(task.skip_reason, 200)),
+      for_group_or_place: if(event[:via], do: "yes")
+    }
+    |> Map.reject(fn {_key, value} -> is_nil(value) end)
+  end
 
   defp facts(%{subject: subject, kind: kind}, _names),
     do: %{kind: "#{subject} #{Pick.words(kind)}"}

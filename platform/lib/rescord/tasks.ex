@@ -12,6 +12,7 @@ defmodule Rescord.Tasks do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain, AshAi]
 
+  require Ash.Expr
   require Ash.Query
   require Rescord.Log
 
@@ -226,6 +227,126 @@ defmodule Rescord.Tasks do
     else
       Enum.find_value(task.subjects, &(&1.group || &1.location))
     end
+  end
+
+  @doc """
+  The tasks of a resident in its timeline (issue 45): each task that was
+  done or skipped, as an event at `finished_at`, the newest first, read as
+  the actor.
+
+  A task that names the resident comes, and a task of one of its groups or
+  of one of its locations while the resident was there: `:periods` lists
+  them, each as `{:group | :location, id, from, to}`, instants that the
+  day of the task is between (`to` may be `nil`). Each event has
+  `subject: :task`, the state as its `kind`, the task as its `record`,
+  `finished_by_id` as its `user_id`, the `correlation_id` of the version
+  that its last action wrote, and `via`: `nil`, or the group or the
+  location that brought it. The window: `:after`, `:before` and `:limit`,
+  as `Rescord.Residents.changes/2` takes them.
+  """
+  @spec changes(Ecto.UUID.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def changes(resident_id, opts \\ []) do
+    {window, opts} = Keyword.split(opts, [:after, :before, :limit])
+    {periods, opts} = Keyword.pop(opts, :periods, [])
+
+    Task
+    |> of_resident_in(resident_id, periods)
+    |> Ash.Query.filter(state in [:done, :skipped] and not is_nil(finished_at))
+    |> then(
+      &if(window[:after], do: Ash.Query.filter(&1, finished_at > ^window[:after]), else: &1)
+    )
+    |> then(
+      &if(window[:before], do: Ash.Query.filter(&1, finished_at < ^window[:before]), else: &1)
+    )
+    |> then(&if(window[:limit], do: Ash.Query.limit(&1, window[:limit]), else: &1))
+    |> Ash.Query.sort(finished_at: :desc, id: :desc)
+    |> Ash.Query.load(@facts)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, tasks} ->
+        acts = last_acts(Enum.map(tasks, & &1.id), opts)
+
+        {:ok,
+         for task <- tasks do
+           %{
+             subject: :task,
+             kind: task.state,
+             at: task.finished_at,
+             record: task,
+             user_id: task.finished_by_id,
+             correlation_id: Map.get(acts, task.id),
+             via: via(task, resident_id)
+           }
+         end}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  @doc """
+  The due tasks of a resident whose time is before `until`, the nearest
+  first, at most `:limit` (issue 45): the overdue ones and those to come.
+  `:periods` as `changes/2` takes them. Each is `%{task: task, via: via}`,
+  as `of_resident/3` gives them.
+  """
+  @spec coming(Ecto.UUID.t(), DateTime.t(), keyword) :: {:ok, [map]} | {:error, term}
+  def coming(resident_id, %DateTime{} = until, opts \\ []) do
+    {limit, opts} = Keyword.pop(opts, :limit, 30)
+    {periods, opts} = Keyword.pop(opts, :periods, [])
+
+    Task
+    |> of_resident_in(resident_id, periods)
+    |> Ash.Query.filter(state == :due and due_at < ^until)
+    |> Ash.Query.sort(due_at: :asc, rank: :asc, id: :asc)
+    |> Ash.Query.limit(limit)
+    |> Ash.Query.load(@facts)
+    |> Ash.read(opts)
+    |> case do
+      {:ok, tasks} -> {:ok, for(task <- tasks, do: %{task: task, via: via(task, resident_id)})}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @far_future ~U[9999-12-31 23:59:59Z]
+
+  # The tasks that name a resident, or one of its groups or locations in a
+  # period that holds the time of the task.
+  defp of_resident_in(query, resident_id, periods) do
+    condition =
+      Enum.reduce(periods, Ash.Expr.expr(resident_id == ^resident_id), fn
+        {:group, id, from, to}, acc ->
+          Ash.Expr.expr(
+            ^acc or
+              (group_id == ^id and parent(due_at) >= ^from and
+                 parent(due_at) < ^(to || @far_future))
+          )
+
+        {:location, id, from, to}, acc ->
+          Ash.Expr.expr(
+            ^acc or
+              (location_id == ^id and parent(due_at) >= ^from and
+                 parent(due_at) < ^(to || @far_future))
+          )
+      end)
+
+    Ash.Query.filter(query, exists(subjects, ^condition))
+  end
+
+  # The id of the act of the last complete or skip of each task: its
+  # version, read with no policy after the actor read the task.
+  defp last_acts([], _opts), do: %{}
+
+  defp last_acts(ids, opts) do
+    Task
+    |> AshPaperTrail.Resource.Info.version_resource()
+    |> Ash.Query.filter(
+      version_source_id in ^ids and
+        version_action_name in [:complete, :skip, :skip_left_alone]
+    )
+    |> Ash.Query.sort(version_inserted_at: :asc)
+    |> Ash.read!(tenant: opts[:tenant], authorize?: false)
+    |> Map.new(&{&1.version_source_id, &1.correlation_id})
   end
 
   @doc "The tasks that are due and whose time is before `now`, the oldest first."

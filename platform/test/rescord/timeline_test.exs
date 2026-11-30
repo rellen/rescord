@@ -288,6 +288,81 @@ defmodule Rescord.TimelineTest do
     assert hd(events).head.record.note == "Entry 101"
   end
 
+  describe "tasks" do
+    setup context do
+      fern = {:resident, context.fern.id}
+      {:ok, _} = Locations.settle(fern, context.east.id, context.options)
+
+      group =
+        Residents.form_group!(%{name: "Herd", resident_ids: [context.fern.id]}, context.options)
+
+      hour = fn hours -> DateTime.add(DateTime.utc_now(), hours, :hour) end
+
+      plan = fn title, hours, subjects ->
+        Rescord.Tasks.plan_task!(
+          Map.merge(%{title: title, due_at: hour.(hours)}, subjects),
+          context.admin
+        )
+      end
+
+      {:ok, group: group, hour: hour, plan: plan}
+    end
+
+    defp titles(events),
+      do: for(event <- events, do: {event.record.title, event.kind, event.via && event.via.id})
+
+    test "a task done or skipped is an event: its own, and those of its groups and its locations while it was there",
+         context do
+      own = context.plan.("Weigh Fern", 1, %{resident_ids: [context.fern.id]})
+      herd = context.plan.("Feed the herd", 1, %{group_ids: [context.group.id]})
+      old = context.plan.("Feed the herd long ago", -24 * 400, %{group_ids: [context.group.id]})
+      east = context.plan.("Sweep East 1", 1, %{location_ids: [context.east.id]})
+      west = context.plan.("Sweep West 1", 1, %{location_ids: [context.west.id]})
+
+      for task <- [own, herd, old, west],
+          do: {:ok, _} = Rescord.Tasks.complete_task(task, %{}, context.options)
+
+      {:ok, _} = Rescord.Tasks.skip_task(east, %{skip_reason: "Wet floor"}, context.options)
+
+      {:ok, events} = Rescord.Timeline.events(context.fern.id, context.options ++ [only: [:task]])
+
+      assert Enum.sort(titles(events)) == [
+               {"Feed the herd", :done, context.group.id},
+               {"Sweep East 1", :skipped, context.east.id},
+               {"Weigh Fern", :done, nil}
+             ]
+
+      assert Enum.all?(
+               events,
+               &(&1.user_id == context.member.id and is_binary(&1.correlation_id))
+             )
+
+      {:ok, own_only} =
+        Rescord.Timeline.events(
+          context.fern.id,
+          context.options ++ [only: [:task], own_tasks: true]
+        )
+
+      assert titles(own_only) == [{"Weigh Fern", :done, nil}]
+    end
+
+    test "due and coming: the overdue, then the next 7 days, nearest first, its own first within 30",
+         context do
+      context.plan.("Overdue", -2, %{resident_ids: [context.fern.id]})
+      context.plan.("Tomorrow", 24, %{resident_ids: [context.fern.id]})
+      context.plan.("Herd in two days", 48, %{group_ids: [context.group.id]})
+      context.plan.("Too far", 24 * 10, %{resident_ids: [context.fern.id]})
+      context.plan.("Of another", 24, %{location_ids: [context.west.id]})
+
+      {:ok, coming} = Rescord.Timeline.coming(context.fern.id, context.options)
+      assert Enum.map(coming, & &1.task.title) == ["Overdue", "Tomorrow", "Herd in two days"]
+      assert List.last(coming).via.id == context.group.id
+
+      {:ok, own} = Rescord.Timeline.coming(context.fern.id, context.options ++ [own_tasks: true])
+      assert Enum.map(own, & &1.task.title) == ["Overdue", "Tomorrow"]
+    end
+  end
+
   describe "lines" do
     # An event at a second, by a person, of an act.
     defp at(subject, second, user, act \\ nil, kind \\ :started) do

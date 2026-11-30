@@ -67,6 +67,35 @@ defmodule RescordWeb.TimelineComponents do
     """
   end
 
+  @doc """
+  A task of "Due and coming" (part 7 of issue 45): its time, "Overdue" or
+  "Coming" in words and a shape, a link to the task, and where it comes
+  from when it does not name the resident.
+  """
+  attr :row, :map, required: true, doc: "`%{task: task, via: via}`"
+  attr :now, DateTime, required: true
+  attr :organisation, :any, required: true
+
+  def coming_task(assigns) do
+    assigns = assign(assigns, :overdue?, DateTime.before?(assigns.row.task.due_at, assigns.now))
+
+    ~H"""
+    <li id={"coming-#{@row.task.id}"}>
+      <time datetime={DateTime.to_iso8601(@row.task.due_at)}>
+        {when_words(@organisation, @row.task.due_at)}
+      </time>
+      <p>
+        <.state :if={@overdue?} kind="alert">Overdue</.state>
+        <.state :if={!@overdue?} kind="info">Coming</.state>
+        <.link navigate={~p"/o/#{@organisation.short_name}/tasks/#{@row.task.id}"}>
+          {@row.task.title}
+        </.link>
+      </p>
+      <small :if={@row.via}>{RescordWeb.CareComponents.via_words(@row.via)}</small>
+    </li>
+    """
+  end
+
   # The id of a line, from its head: its subject, its kind, its record and
   # its instant, so that the focus stays when the page reads again.
   defp line_id(%{head: head}) do
@@ -90,6 +119,8 @@ defmodule RescordWeb.TimelineComponents do
   defp shape(%{subject: :allergy, kind: :ruled_out}), do: "no-symbol"
   defp shape(%{subject: :allergy}), do: "exclamation-triangle"
   defp shape(%{subject: :group_member}), do: Icons.section(:groups)
+  defp shape(%{subject: :task, kind: :done}), do: "check"
+  defp shape(%{subject: :task}), do: "forward"
   defp shape(_event), do: nil
 
   def when_words(organisation, instant),
