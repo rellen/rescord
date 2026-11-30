@@ -529,7 +529,6 @@ release (ADR 0047).
   later change of a plan changes no plan that a member applied. The
   members whose role has the power to keep the routines keep the plans,
   and each member who plans tasks applies one.
-  normal.
 - For a person who changes Rescord: the quick checks of a push
   (ADR 0144). `scripts/check-before-push.sh` checks the format, the
   compile with no warning, the dependencies that nothing uses, the

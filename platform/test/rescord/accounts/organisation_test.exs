@@ -726,7 +726,8 @@ defmodule Rescord.Accounts.OrganisationTest do
 
       # What is of one person stays theirs, for an administrator too
       # (ADR 0106): the follows, the notifications and the preferences of a
-      # person, and the change of a comment, which only its writer makes.
+      # person, the stop of their morning list (ADR 0143), and the change of a
+      # comment, which only its writer makes.
       of_one_person = [
         {Rescord.Comments.Follow, :read},
         {Rescord.Comments.Follow, :unfollow},
@@ -734,7 +735,8 @@ defmodule Rescord.Accounts.OrganisationTest do
         {Rescord.Notifications.Notification, :read},
         {Rescord.Notifications.Notification, :mine},
         {Rescord.Notifications.Notification, :mark_read},
-        {Rescord.Notifications.Preference, :read}
+        {Rescord.Notifications.Preference, :read},
+        {Rescord.Notifications.Preference, :stop_morning}
       ]
 
       for {resource, action, scope} <- Grants.grants(:member),
