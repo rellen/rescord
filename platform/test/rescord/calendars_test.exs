@@ -14,7 +14,7 @@ defmodule Rescord.CalendarsTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Accounts, Calendars, Inventory, Locations, Residents, Tasks}
+  alias Rescord.{Accounts, Calendars, Inventory, Locations, Residents, Rosters, Tasks}
   alias Rescord.Calendars.{Feed, Token}
 
   setup do
@@ -127,6 +127,14 @@ defmodule Rescord.CalendarsTest do
                )
 
       assert {:error, %Ash.Error.Invalid{}} = Calendars.subscribe(%{tasks: :all}, context.options)
+
+      assert {:ok, %{shifts: :mine}} =
+               Calendars.subscribe(
+                 %{name: "Roster", tasks: :none, shifts: :mine},
+                 context.options
+               )
+
+      assert {:ok, %{shifts: :none}} = Calendars.subscribe(%{name: "Tasks"}, context.options)
     end
 
     test "is one of 10 at most for a member", context do
@@ -497,6 +505,67 @@ defmodule Rescord.CalendarsTest do
       other = organisation!(context.root, "Banksia Rise")
       {_, stranger} = member!(other, :administrator, context.root)
       assert entries!(context, feed, stranger) == []
+    end
+
+    test "holds the shifts that the feed names, each with its start, its end and a count",
+         context do
+      tomorrow = Date.add(context.today, 1)
+
+      feed =
+        Rosters.start_shift!(
+          %{
+            name: "Morning feed",
+            pattern: :daily,
+            starts_on: tomorrow,
+            ends_on: Date.add(tomorrow, 1),
+            start_time: ~T[07:00:00],
+            end_time: ~T[09:00:00],
+            needed: 2
+          },
+          context.admin
+        )
+
+      night =
+        Rosters.start_shift!(
+          %{
+            name: "Night watch",
+            pattern: :daily,
+            starts_on: tomorrow,
+            ends_on: tomorrow,
+            start_time: ~T[22:00:00],
+            end_time: ~T[06:00:00]
+          },
+          context.admin
+        )
+
+      {:ok, 1} = Rosters.sign_up(feed, tomorrow, 1, context.options)
+      {:ok, 1} = Rosters.sign_up(feed, tomorrow, 1, context.admin)
+      {:ok, 1} = Rosters.sign_up(night, tomorrow, 1, context.admin)
+
+      shifts = fn choice ->
+        feed = feed!(context, %{name: "Feed #{choice}", tasks: :none, shifts: choice})
+
+        for %{kind: :shift} = entry <- entries!(context, feed),
+            do: {entry.record.name, entry.day, entry.count}
+      end
+
+      assert shifts.(:mine) == [{"Morning feed", tomorrow, 2}]
+
+      assert shifts.(:all) == [
+               {"Morning feed", tomorrow, 2},
+               {"Night watch", tomorrow, 1},
+               {"Morning feed", Date.add(tomorrow, 1), 0}
+             ]
+
+      # The night ends on the next day.
+      all = feed!(context, %{name: "Each", tasks: :none, shifts: :all})
+      watch = Enum.find(entries!(context, all), &(&1.record.name == "Night watch"))
+      assert watch.at == at(context, 1, "22:00")
+      assert watch.ends == at(context, 2, "06:00")
+
+      # A feed of tasks holds no shift.
+      tasks = feed!(context, %{name: "Tasks", tasks: :all})
+      assert entries!(context, tasks) == []
     end
   end
 end

@@ -15,7 +15,7 @@ defmodule RescordWeb.CalendarFeedControllerTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Accounts, Calendars, Inventory, Locations, Residents, Tasks}
+  alias Rescord.{Accounts, Calendars, Inventory, Locations, Residents, Rosters, Tasks}
   alias RescordWeb.CalendarFeedController
 
   setup %{conn: conn} do
@@ -61,6 +61,8 @@ defmodule RescordWeb.CalendarFeedControllerTest do
 
     instant
   end
+
+  defp utc(instant), do: Calendar.strftime(instant, "%Y%m%dT%H%M%SZ")
 
   # The lines of a calendar, with each fold put back together.
   defp lines(body) do
@@ -247,6 +249,47 @@ defmodule RescordWeb.CalendarFeedControllerTest do
       assert "DTSTART;VALUE=DATE:#{Calendar.strftime(expires_on, "%Y%m%d")}" in expiry
       assert "URL:#{home}/inventory/#{hay.id}" in expiry
       assert Enum.any?(expiry, &(&1 =~ "In stock: 10 bag"))
+    end
+
+    test "gets the shifts that the feed names, with how many are on and never who", context do
+      tomorrow = Date.add(context.today, 1)
+
+      shift =
+        Rosters.start_shift!(
+          %{
+            name: "Morning feed",
+            pattern: :daily,
+            starts_on: tomorrow,
+            ends_on: tomorrow,
+            start_time: ~T[07:00:00],
+            end_time: ~T[09:30:00],
+            location: "The kennels",
+            needed: 2
+          },
+          context.admin
+        )
+
+      {:ok, 1} = Rosters.sign_up(shift, tomorrow, 1, context.options)
+
+      {_feed, tasks_only} = feed!(context)
+      refute response(get(context.conn, feed_path(context, tasks_only)), 200) =~ "Morning feed"
+
+      {_feed, token} = feed!(context, %{name: "Roster", tasks: :none, shifts: :mine})
+      body = response(get(context.conn, feed_path(context, token)), 200)
+      home = "#{RescordWeb.Endpoint.url()}/o/#{context.organisation.short_name}"
+      monday = Date.add(tomorrow, 1 - Date.day_of_week(tomorrow))
+      day = Calendar.strftime(tomorrow, "%Y%m%d")
+
+      lines = event(body, "Shift: Morning feed")
+      assert "UID:shift-#{shift.id}-#{day}@#{RescordWeb.Endpoint.host()}" in lines
+      assert ("DTSTART:" <> utc(at(context, 1, "07:00"))) in lines
+      assert ("DTEND:" <> utc(at(context, 1, "09:30"))) in lines
+      assert "URL:#{home}/roster?week=#{monday}#occurrence-#{shift.id}-#{tomorrow}" in lines
+      assert Enum.any?(lines, &(&1 =~ "1 of 2 on"))
+      assert Enum.any?(lines, &(&1 =~ "Where: The kennels"))
+
+      # An event of a shift never names a member.
+      refute body =~ to_string(context.user.email)
     end
 
     test "gets no body for a calendar that did not change", context do

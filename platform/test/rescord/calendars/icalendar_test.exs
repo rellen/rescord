@@ -74,6 +74,14 @@ defmodule Rescord.Calendars.ICalendarTest do
       refute Enum.any?(lines, &String.starts_with?(&1, "DTEND"))
     end
 
+    test "with an end of its own has its end, and no length" do
+      lines = lines(ICalendar.encode(@calendar, [task(%{ends: ~U[2026-11-30 00:30:00Z]})], @now))
+
+      assert "DTSTART:20261129T223000Z" in lines
+      assert "DTEND:20261130T003000Z" in lines
+      refute Enum.any?(lines, &String.starts_with?(&1, "DURATION"))
+    end
+
     test "of another zone is the same instant in UTC" do
       {:ok, local} = DateTime.new(~D[2026-11-30], ~T[08:30:00], "Australia/Brisbane")
       lines = lines(ICalendar.encode(@calendar, [task(%{starts: local})], @now))

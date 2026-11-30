@@ -1,5 +1,9 @@
 # ADR 0074: A member subscribes to a calendar feed
 
+Amended by ADR 0139: a feed has the part `shifts`, the shifts of the
+roster that the member signed up for or each one, with how many are on
+and never who, each with its own end (`DTEND`). It is off at first.
+
 Status: accepted (the maintainer asked for calendar feeds on 28 November
 2026, and left the design to judgement; the design is issue 3 of the
 repository). It adds to ADR 0020, ADR 0024, ADR 0033, ADR 0040, ADR 0063

@@ -15,7 +15,9 @@ defmodule Rescord.Calendars do
     * `Rescord.Residents.calendar/1` - the days on which residents that
       are away are expected back;
     * `Rescord.Inventory.calendar/1` - the expiry dates of the lots that
-      have stock.
+      have stock;
+    * `Rescord.Rosters.calendar/2` - the shifts of the roster, each with a
+      start and an end (ADR 0139).
 
   Three rules hold.
 
@@ -39,13 +41,22 @@ defmodule Rescord.Calendars do
 
   require Ash.Query
 
-  alias Rescord.{Accounts, Inventory, Residents, Tasks}
+  alias Rescord.{Accounts, Inventory, Residents, Rosters, Tasks}
   alias Rescord.Calendars.{Feed, Token}
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
     check aliases: true
-    deps [Rescord, Rescord.Accounts, Rescord.Tasks, Rescord.Residents, Rescord.Inventory]
+
+    deps [
+      Rescord,
+      Rescord.Accounts,
+      Rescord.Tasks,
+      Rescord.Residents,
+      Rescord.Inventory,
+      Rescord.Rosters
+    ]
+
     # The web layer writes the text of a feed with it.
     exports [Rescord.Calendars.ICalendar]
   end
@@ -74,13 +85,14 @@ defmodule Rescord.Calendars do
 
   @typedoc """
   One dated thing of a calendar: its kind, the record that a person opens,
-  and when it is. A task has the instant `at`, and each other kind has the
-  day `on` of the organisation.
+  and when it is. A task has the instant `at`, a shift the instants `at`
+  and `ends`, and each other kind has the day `on` of the organisation.
   """
   @type entry :: %{
-          required(:kind) => :task | :return | :expiry,
+          required(:kind) => :task | :return | :expiry | :shift,
           required(:record) => Ash.Resource.record(),
           optional(:at) => DateTime.t(),
+          optional(:ends) => DateTime.t(),
           optional(:on) => Date.t(),
           optional(atom) => term
         }
@@ -227,9 +239,10 @@ defmodule Rescord.Calendars do
 
     with {:ok, tasks} <- tasks(feed, [from: from] ++ opts),
          {:ok, returns} <- part(feed.with_returns, &Residents.calendar/1, first_day, opts),
-         {:ok, expiry} <- part(feed.with_expiry, &Inventory.calendar/1, first_day, opts) do
+         {:ok, expiry} <- part(feed.with_expiry, &Inventory.calendar/1, first_day, opts),
+         {:ok, shifts} <- shifts(feed, [from: first_day] ++ opts) do
       entries =
-        (tasks ++ returns ++ expiry)
+        (tasks ++ returns ++ expiry ++ shifts)
         |> Enum.sort_by(&start(&1, organisation), DateTime)
         |> Enum.take(@limit)
 
@@ -240,6 +253,10 @@ defmodule Rescord.Calendars do
   defp tasks(%Feed{tasks: :none}, _opts), do: {:ok, []}
   defp tasks(%Feed{tasks: :all}, opts), do: Tasks.calendar(:all, opts)
   defp tasks(%Feed{tasks: scope, owner_id: id}, opts), do: Tasks.calendar({scope, id}, opts)
+
+  defp shifts(%Feed{shifts: :all}, opts), do: Rosters.calendar(:all, opts)
+  defp shifts(%Feed{shifts: :mine, owner_id: id}, opts), do: Rosters.calendar({:mine, id}, opts)
+  defp shifts(%Feed{}, _opts), do: {:ok, []}
 
   defp part(true, read, first_day, opts), do: read.([from: first_day] ++ opts)
   defp part(_off, _read, _first_day, _opts), do: {:ok, []}

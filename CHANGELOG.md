@@ -325,6 +325,10 @@ release (ADR 0047).
     the sign-ups of the roster, a person on one day of a shift, and the
     table of their history (issue 47, ADR 0139). Both are empty after the
     upgrade. It changes no row.
+  - `20261130141500_add_shifts_to_calendar_feeds`, in each organisation:
+    adds the part "Shifts" to the calendar feeds (issue 47, ADR 0139).
+    Each feed that is there gets "No shifts", so it holds what it held
+    before. No other value of a row changes.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -698,6 +702,11 @@ release (ADR 0047).
   has a new part, "Shifts with too few people": each shift of the next 7
   days that has fewer people than it needs, the ones with nobody first,
   each with a link to its day on the roster.
+- A calendar feed can hold the shifts of the roster (issue 47,
+  ADR 0139): "The shifts that I signed up for", or "Each shift, with how
+  many are on". Each is an event with its start and its end, which says
+  how many people are on and never who. A feed has no shifts at first,
+  and a feed that is there keeps what it holds.
 - The record of a resident and its cage card have a health summary
   (issue 44, ADR 0135): the ongoing conditions, the medication of the
   day, the allergies and the newest vaccination of each vaccine, each

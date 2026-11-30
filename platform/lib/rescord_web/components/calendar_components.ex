@@ -75,6 +75,13 @@ defmodule RescordWeb.CalendarComponents do
           label="Tasks"
           options={CalendarWords.tasks_options()}
         />
+        <.input
+          field={@form[:shifts]}
+          type="select"
+          label="Shifts of the roster"
+          options={CalendarWords.shifts_options()}
+          hint="Each shift says how many people are on, and never who."
+        />
         <fieldset>
           <legend>Dates</legend>
           <.input

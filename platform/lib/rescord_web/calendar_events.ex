@@ -8,7 +8,8 @@ defmodule RescordWeb.CalendarEvents do
   A feed leaves Rescord: a calendar service keeps a copy of it. So an event
   holds the least that is useful.
 
-    * It never holds the name or the address of a member.
+    * It never holds the name or the address of a member. A shift says
+      how many are on, and never who (ADR 0139).
     * The words that a person wrote (the note of a task, the reason that a
       task was skipped, the reason of an absence) are there only when the
       feed says `with_notes`.
@@ -18,7 +19,7 @@ defmodule RescordWeb.CalendarEvents do
   use RescordWeb, :verified_routes
 
   alias Rescord.{Accounts, Tasks}
-  alias RescordWeb.{InventoryWords, TaskWords}
+  alias RescordWeb.{InventoryWords, RosterWords, TaskWords}
 
   # A task is due at an instant. A calendar draws an event with a length,
   # and this is the least length that each app draws as a block.
@@ -111,6 +112,35 @@ defmodule RescordWeb.CalendarEvents do
       description:
         lines([
           "In stock: #{InventoryWords.quantity(level, item)}",
+          "Open in Rescord: #{link}"
+        ]),
+      url: link,
+      status: :confirmed
+    }
+  end
+
+  defp event(
+         %{kind: :shift, record: shift, day: day, at: at, ends: ends, count: count},
+         feed,
+         organisation,
+         host
+       ) do
+    monday = Date.add(day, 1 - Date.day_of_week(day))
+
+    link =
+      url(~p"/o/#{organisation.short_name}/roster?#{[week: Date.to_iso8601(monday)]}") <>
+        "#occurrence-#{shift.id}-#{day}"
+
+    %{
+      uid: "shift-#{shift.id}-#{Date.to_iso8601(day, :basic)}@#{host}",
+      starts: at,
+      ends: ends,
+      summary: "Shift: #{shift.name}",
+      description:
+        lines([
+          "#{RosterWords.filled(count, shift.needed)} on",
+          shift.location && "Where: #{shift.location}",
+          feed.with_notes && shift.note,
           "Open in Rescord: #{link}"
         ]),
       url: link,

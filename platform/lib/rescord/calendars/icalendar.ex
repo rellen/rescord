@@ -34,6 +34,8 @@ defmodule Rescord.Calendars.ICalendar do
       of the whole day;
     * `minutes` - how long an event at a time is. An event of a day is one
       day;
+    * `ends` - the instant at which an event at a time ends, for one with
+      an end of its own, such as a shift. It comes before `minutes`;
     * `summary` - the line that a calendar shows;
     * `description`, `url`, `categories` - what a person reads when they
       open the event;
@@ -46,6 +48,7 @@ defmodule Rescord.Calendars.ICalendar do
           required(:starts) => DateTime.t() | Date.t(),
           required(:summary) => String.t(),
           optional(:minutes) => pos_integer,
+          optional(:ends) => DateTime.t(),
           optional(:description) => String.t() | nil,
           optional(:url) => String.t() | nil,
           optional(:categories) => [String.t()],
@@ -112,7 +115,7 @@ defmodule Rescord.Calendars.ICalendar do
       "BEGIN:VEVENT",
       "UID:" <> escape(uid),
       "DTSTAMP:" <> stamp,
-      span(starts, event[:minutes]),
+      span(starts, event[:ends] || event[:minutes]),
       "SUMMARY:" <> escape(summary),
       text("DESCRIPTION", event[:description]),
       address(event[:url]),
@@ -125,7 +128,11 @@ defmodule Rescord.Calendars.ICalendar do
     ]
   end
 
-  # An event at a time, with its length. With no length it is an instant.
+  # An event at a time, with its end or its length. With neither it is an
+  # instant.
+  defp span(%DateTime{} = starts, %DateTime{} = ends),
+    do: ["DTSTART:" <> instant(starts), "DTEND:" <> instant(ends)]
+
   defp span(%DateTime{} = starts, minutes) when is_integer(minutes) and minutes > 0,
     do: ["DTSTART:" <> instant(starts), "DURATION:PT#{minutes}M"]
 

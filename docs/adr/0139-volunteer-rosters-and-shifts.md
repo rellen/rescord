@@ -83,6 +83,17 @@ no hours worked, no availability, no swaps.
     role that cannot sign up for a shift does not see the part, since it
     can do nothing about one.
 
+12. **The calendar feed** (ADR 0074). A feed has the part `shifts`:
+    `:mine`, the shifts that the member signed up for, `:all`, each
+    occurrence of each shift, or `:none`, which is the default, so a feed
+    that is there holds what it held. `Rosters.calendar/2` gives an entry
+    of the kind `:shift` with its start, its end and the number of people
+    on, from the first day of the feed up to 26 weeks after today, as far
+    ahead as a person signs up. The limit of a feed holds. `ICalendar`
+    writes `DTEND` for an event with an end of its own. An event says
+    "Shift: Morning feed", "1 of 2 on" and where, and never names a
+    member; the note of the shift is there only with `with_notes`.
+
 ## Consequences
 
 - `Rescord.RostersTest` holds the rules of a shift, its occurrences and
@@ -92,7 +103,9 @@ no hours worked, no availability, no swaps.
   of a domain.
 - `RescordWeb.TaskPagesTest` holds "My shift", and
   `RescordWeb.RosterPagesTest` the line and the part of the first page.
-- The shifts of the calendar feed follow in a step of their own.
+- `Rescord.CalendarsTest` and `RescordWeb.CalendarFeedControllerTest`
+  hold the shifts of a feed, and `Rescord.Calendars.ICalendarTest` the
+  end of an event.
 - A change of a shift tells nobody yet. The notification `:roster` ("A
   shift that you signed up for changed"), and the reminders of a task for
   anybody to whoever is on, wait for the reminders of the tasks

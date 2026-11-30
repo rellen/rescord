@@ -12,6 +12,9 @@ defmodule Rescord.Calendars.Feed do
     * `with_returns` - the days on which residents that are away are
       expected back;
     * `with_expiry` - the expiry dates of the stock;
+    * `shifts` - `:mine`, the shifts that the member signed up for; `:all`,
+      each occurrence of each shift, with how many are on; or `:none`, at
+      first (ADR 0139). An event of a shift never names a member;
     * `with_notes` - also the words that a person wrote: the note of a
       task, the reason of an absence. A calendar service keeps a copy of
       the feed, so this is `false` at first.
@@ -74,7 +77,7 @@ defmodule Rescord.Calendars.Feed do
 
     create :subscribe do
       description "Makes a feed of the member of the actor, with a new token in the metadata `:token`"
-      accept [:name, :tasks, :with_returns, :with_expiry, :with_notes]
+      accept [:name, :tasks, :with_returns, :with_expiry, :shifts, :with_notes]
       validate Validations.HasAPart
       change Changes.NewToken
     end
@@ -154,6 +157,14 @@ defmodule Rescord.Calendars.Feed do
       allow_nil? false
       default false
       public? true
+    end
+
+    attribute :shifts, :atom do
+      allow_nil? false
+      default :none
+      public? true
+      constraints one_of: [:none, :mine, :all]
+      description "The shifts of the roster that the feed holds (ADR 0139)"
     end
 
     attribute :with_notes, :boolean do

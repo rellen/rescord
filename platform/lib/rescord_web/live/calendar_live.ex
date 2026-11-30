@@ -47,7 +47,7 @@ defmodule RescordWeb.CalendarLive do
   end
 
   defp assign_form(socket, fields) do
-    start = %{"name" => socket.assigns.organisation.name, "tasks" => "mine"}
+    start = %{"name" => socket.assigns.organisation.name, "tasks" => "mine", "shifts" => "none"}
     assign(socket, form: typed_form(Map.merge(start, text_fields(fields)), as: :feed))
   end
 
@@ -71,6 +71,7 @@ defmodule RescordWeb.CalendarLive do
     fields = text_fields(fields)
 
     with {:ok, tasks} <- tasks(fields),
+         {:ok, shifts} <- shifts(fields),
          {:ok, feed} <-
            Calendars.subscribe(
              %{
@@ -78,6 +79,7 @@ defmodule RescordWeb.CalendarLive do
                tasks: tasks,
                with_returns: fields["with_returns"] == "true",
                with_expiry: fields["with_expiry"] == "true",
+               shifts: shifts,
                with_notes: fields["with_notes"] == "true"
              },
              options(socket)
@@ -132,6 +134,16 @@ defmodule RescordWeb.CalendarLive do
       :error -> {:error, "Choose which tasks the feed holds."}
     end
   end
+
+  # A form with no choice of the shifts, as before ADR 0139, has none.
+  defp shifts(%{"shifts" => text}) do
+    case CalendarWords.shifts_of(text) do
+      {:ok, shifts} -> {:ok, shifts}
+      :error -> {:error, "Choose which shifts the feed holds."}
+    end
+  end
+
+  defp shifts(_fields), do: {:ok, :none}
 
   # The address of a feed that was revoked reads nothing: the page drops it.
   defp forget_address(%{assigns: %{new: %{id: id}}} = socket, %{id: id}),

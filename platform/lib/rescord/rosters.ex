@@ -347,6 +347,66 @@ defmodule Rescord.Rosters do
     end
   end
 
+  @doc """
+  The occurrences of the shifts for a calendar feed (ADR 0074, ADR 0139),
+  in the order of their starts: `{:mine, user_id}` gives those that the
+  user signed up for, and `:all` each occurrence. Each runs from the day
+  `:from` of `opts` up to 26 weeks after today, as far ahead as a person
+  signs up, and there are `:limit` at most.
+
+  Returns an entry for each: `%{kind: :shift, record: shift, day: date,
+  at: starts, ends: ends, count: sign-ups}`. The count is the number of
+  people on, and an entry names none of them.
+  """
+  @spec calendar(:all | {:mine, String.t()}, keyword) :: {:ok, [map]} | {:error, term}
+  def calendar(scope, opts) do
+    {from, opts} = Keyword.pop!(opts, :from)
+    {limit, opts} = Keyword.pop(opts, :limit, 2_000)
+
+    last =
+      opts[:tenant]
+      |> Accounts.today()
+      |> Date.add(Rescord.Rosters.Validations.DayOfShift.weeks() * 7)
+
+    with {:ok, shifts} <- shifts_in_order(opts),
+         {:ok, signups} <-
+           Signup
+           |> Ash.Query.filter(day >= ^from and day <= ^last)
+           |> Ash.Query.select([:shift_id, :day, :user_id])
+           |> Ash.read(opts) do
+      counts = Enum.frequencies_by(signups, &{&1.shift_id, &1.day})
+
+      entries =
+        for occurrence <- calendar_occurrences(scope, shifts, signups, {from, last}, opts) do
+          %{
+            kind: :shift,
+            record: occurrence.shift,
+            day: occurrence.day,
+            at: occurrence.starts,
+            ends: occurrence.ends,
+            count: Map.get(counts, {occurrence.shift.id, occurrence.day}, 0)
+          }
+        end
+
+      {:ok, Enum.take(entries, limit)}
+    end
+  end
+
+  defp calendar_occurrences(:all, shifts, _signups, range, opts),
+    do: occurrences(shifts, range, opts[:tenant])
+
+  defp calendar_occurrences({:mine, user_id}, shifts, signups, _range, opts) do
+    shifts = Map.new(shifts, &{&1.id, &1})
+
+    for signup <- signups,
+        signup.user_id == user_id,
+        shift = shifts[signup.shift_id],
+        not is_nil(shift) do
+      occurrence(shift, signup.day, opts[:tenant])
+    end
+    |> Enum.sort_by(&{DateTime.to_unix(&1.starts, :microsecond), &1.shift.name, &1.shift.id})
+  end
+
   # The sign-ups of the days from `first` to `last`, of one user or of each
   # (`nil`), each with its occurrence. A sign-up of a shift that the read
   # does not find, such as one that was removed, is left out.

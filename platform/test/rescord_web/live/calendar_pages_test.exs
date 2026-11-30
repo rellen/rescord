@@ -74,12 +74,14 @@ defmodule RescordWeb.CalendarPagesTest do
       # The form starts with the name of the organisation, and with no note.
       assert value(session, make() |> field(@name)) == "Wattle Creek"
       assert value(session, make() |> field("Tasks")) == "The tasks that name me"
+      assert value(session, make() |> field("Shifts of the roster")) == "No shifts"
       refute checked?(session, make() |> field("Include the notes that people wrote"))
 
       session =
         session
         |> fill_in(@name, with: "My phone")
         |> select("Tasks", option: "Each task")
+        |> select("Shifts of the roster", option: "The shifts that I signed up for")
         |> check("The expiry dates of the stock")
         |> click(button("Make the feed"))
 
@@ -102,10 +104,11 @@ defmodule RescordWeb.CalendarPagesTest do
 
       # The feed is in the list, with its parts, and the form is new again.
       assert {:ok, [feed]} = Calendars.feeds_of(context.user, context.options)
-      assert %{name: "My phone", tasks: :all, with_expiry: true, with_notes: false} = feed
+      assert %{name: "My phone", tasks: :all, shifts: :mine, with_expiry: true} = feed
+      refute feed.with_notes
 
       assert_has(session, feed(own(), "My phone"),
-        text: "Each task. The expiry dates of the stock."
+        text: "Each task. The expiry dates of the stock. The shifts that I signed up for."
       )
 
       assert value(session, make() |> field(@name)) == "Wattle Creek"
@@ -143,6 +146,12 @@ defmodule RescordWeb.CalendarPagesTest do
         })
       )
       |> assert_has(make() |> alert(), text: "Choose which tasks the feed holds")
+      |> unwrap(
+        &render_submit(&1, "subscribe", %{
+          "feed" => %{"name" => "Forged", "tasks" => "all", "shifts" => "everybody"}
+        })
+      )
+      |> assert_has(make() |> alert(), text: "Choose which shifts the feed holds")
       |> unwrap(&render_submit(&1, "subscribe", %{"feed" => "not a form"}))
 
       assert {:ok, []} = Calendars.feeds_of(context.user, context.options)
