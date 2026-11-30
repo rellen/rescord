@@ -660,7 +660,7 @@ defmodule RescordWeb.TransferComponents do
         The copy does not say: it came from an earlier version of Rescord.
       </p>
       <p :if={@allergies == []}>None known.</p>
-      <ul :if={is_list(@allergies) and @allergies != []} data-allergies>
+      <ul :if={is_list(@allergies) and @allergies != []}>
         <li :for={allergy <- @allergies}>
           <strong>{allergy["substance"]}</strong>
           <.state :if={allergy["severe"] and allergy["certainty"] != "ruled_out"} kind="alert">

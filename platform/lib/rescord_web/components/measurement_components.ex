@@ -348,7 +348,7 @@ defmodule RescordWeb.MeasurementComponents do
           type="datetime-local"
           label="When it was measured, if not now"
         />
-        <fieldset :for={{resident, index} <- Enum.with_index(@weighed)} data-row>
+        <fieldset :for={{resident, index} <- Enum.with_index(@weighed)}>
           <legend>{resident.name || "A resident with no name"}</legend>
           <.input
             id={"value-#{resident.id}"}

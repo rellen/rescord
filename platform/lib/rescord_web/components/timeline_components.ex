@@ -18,7 +18,7 @@ defmodule RescordWeb.TimelineComponents do
 
   def timeline_event(assigns) do
     ~H"""
-    <li data-subject={@event.subject}>
+    <li>
       <time datetime={DateTime.to_iso8601(@event.at)}>
         {when_words(@organisation, @event.at)}
       </time>

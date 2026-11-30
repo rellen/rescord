@@ -118,7 +118,7 @@ defmodule RescordWeb.ToolComponents do
           <p>
             The journal of {@resident.name} has more than one measurement that can be a body weight.
           </p>
-          <ul data-weights>
+          <ul>
             <li :for={weight <- @weights}>
               <span id={"weight-#{weight.id}"}>{ToolWords.measurement(weight)}</span>
               <button
@@ -349,7 +349,7 @@ defmodule RescordWeb.ToolComponents do
 
   defp dose_working(assigns) do
     ~H"""
-    <p :for={note <- @result.notes} data-note>
+    <p :for={note <- @result.notes}>
       <.state kind="alert">Too small to measure</.state>
       {ToolWords.note(note)}
     </p>

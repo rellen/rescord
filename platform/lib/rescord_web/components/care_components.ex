@@ -108,7 +108,7 @@ defmodule RescordWeb.CareComponents do
         </ul>
       </section>
 
-      <section :if={@now.tasks != [] or @now.finished != []} data-now-tasks>
+      <section :if={@now.tasks != [] or @now.finished != []}>
         <h3 id="now-tasks">Tasks</h3>
         <ul :if={@now.tasks != []} aria-labelledby="now-tasks">
           <.task_row
@@ -138,7 +138,7 @@ defmodule RescordWeb.CareComponents do
         </details>
       </section>
 
-      <section :if={@now.medication != []} data-now-medication>
+      <section :if={@now.medication != []}>
         <h3 id="now-medication">Medication today</h3>
         <ul aria-labelledby="now-medication">
           <li :for={course <- @now.medication} id={"now-medication-#{course.prescription.id}"}>
@@ -185,7 +185,7 @@ defmodule RescordWeb.CareComponents do
       assign(assigns, task: assigns.row.task, phase: Tasks.phase(assigns.row.task, assigns.at))
 
     ~H"""
-    <li id={"now-task-#{@task.id}"} data-item-id={@task.id}>
+    <li id={"now-task-#{@task.id}"}>
       <.link navigate={~p"/o/#{@organisation.short_name}/tasks/#{@task.id}"}>{@task.title}</.link>
       <.state kind={TaskWords.phase_kind(@phase)}>{TaskWords.phase(@phase)}</.state>
       <RescordWeb.TaskComponents.urgent task={@task} />
@@ -445,7 +445,7 @@ defmodule RescordWeb.CareComponents do
 
   def intake(assigns) do
     ~H"""
-    <section id="intake" aria-labelledby="intake-heading" data-intake>
+    <section id="intake" aria-labelledby="intake-heading">
       <h2 id="intake-heading">To finish the intake</h2>
       <p>Rescord works these out from the records. A line goes when it is done.</p>
       <ul aria-labelledby="intake-heading">
