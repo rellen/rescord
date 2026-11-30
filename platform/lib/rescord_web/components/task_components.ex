@@ -123,6 +123,8 @@ defmodule RescordWeb.TaskComponents do
     doc:
       "the allergies of each prescription, from `Rescord.Journal.medication_allergies/1` (ADR 0133)"
 
+  slot :view, doc: "the saved view of the member, above the collection (ADR 0137)"
+
   @doc """
   The tasks of a day, as a collection of Cinder (ADR 0097): a search on the
   title, filters on the state, the kind and the person, and pages. Each row
@@ -140,6 +142,7 @@ defmodule RescordWeb.TaskComponents do
       <p :if={@day == @today}>
         The overdue tasks of earlier days come first, each with its day.
       </p>
+      {render_slot(@view)}
       <Cinder.collection
         id="tasks"
         query={@query}
@@ -311,7 +314,8 @@ defmodule RescordWeb.TaskComponents do
 
   # The choices of the filter "Who": the person who reads, the tasks that
   # name no member, and each member.
-  defp who_options(members), do: [{"Given to me", "me"}, {"Open to anybody", "anybody"} | members]
+  @doc "The choices of the filter Who, for the collection and for a saved view."
+  def who_options(members), do: [{"Given to me", "me"}, {"Open to anybody", "anybody"} | members]
 
   # Whether a task is of a day before the day of the page: it then shows
   # its day with its time.

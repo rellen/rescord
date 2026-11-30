@@ -20,13 +20,26 @@ defmodule RescordWeb.ResidentsLive do
   with the box of each row, and acts on them in the bar of the chosen
   residents (issue 49, ADR 0137): put them in a group, and move them to a
   location. `RescordWeb.Choice` holds the choice.
+
+  Each member can keep a view of the list, which it opens with when the
+  address has no filter (`RescordWeb.SavedViews`, ADR 0137). Its hook is
+  declared before `use Cinder.UrlSync`, so that it runs first.
   """
 
   use RescordWeb, :live_view
+
+  on_mount {RescordWeb.SavedViews, :residents}
   use Cinder.UrlSync
 
   alias Rescord.{Accounts, Lists, Locations, Photos, Residents}
-  alias RescordWeb.{Choice, PhotoComponents, ResidentComponents, ResidentWords}
+
+  alias RescordWeb.{
+    Choice,
+    PhotoComponents,
+    ResidentComponents,
+    ResidentWords,
+    SavedViewComponents
+  }
 
   @impl true
   def mount(_params, _session, socket) do
@@ -125,6 +138,20 @@ defmodule RescordWeb.ResidentsLive do
       {:error, _error} ->
         %{}
     end
+  end
+
+  # The names of the address that a saved view keeps, in the words of the
+  # filters (ADR 0137).
+  defp view_fields(assigns) do
+    [
+      {"species_id", "Species", assigns.species},
+      {"sex", "Sex", ResidentWords.options(:sex)},
+      {"status", "Status", ResidentWords.options(:status)},
+      {"search", "Search", nil},
+      {"sort", "Sort",
+       [{"Name", "name"}, {"Species", "species_label"}, {"Arrived", "arrived_on"}]},
+      {"page_size", "Residents on a page", nil}
+    ]
   end
 
   # The search of the list: the text is in the name or in the markings of a
@@ -271,7 +298,10 @@ defmodule RescordWeb.ResidentsLive do
 
       <.problems list={@problems} />
 
+      <SavedViewComponents.saved_view view={@saved_view} fields={view_fields(assigns)} />
+
       <section id="residents-list" aria-label="The residents">
+        <SavedViewComponents.your_view applied?={@view_applied?} whole_list={@whole_list} />
         <Cinder.collection
           id="residents"
           query={@residents_query}

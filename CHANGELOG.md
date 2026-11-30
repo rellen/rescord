@@ -507,6 +507,12 @@ release (ADR 0047).
   search, the sort and the size of a page. Nobody else reads it, a root
   user neither. The erasure of a member on request deletes their views,
   and an export of the organisation leaves them out.
+- "My view" above the residents list and the tasks saves the filters of
+  the page as the member's view, says what it holds, and removes it
+  (issue 49, ADR 0137). The list opens with the view when the member
+  comes from the menu or from a link with no filter, and says "This is
+  your view." with a link to the whole list. An address with a filter
+  stays as it is, and the tasks keep their day.
 - The residents list has a box on each row and a bar of the chosen
   residents, for a member who can put a resident in a group or move it
   (issue 49, ADR 0137). "Put in a group" puts each chosen resident in an

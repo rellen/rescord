@@ -409,6 +409,10 @@ in `CHANGELOG.md` names the KF number.
     the parameters have no prefix. A collection that is a part of a page,
     such as the stock history of an item, does not. The page reads none of
     those parameters itself.
+  - A list with a saved view of each member (ADR 0137) declares
+    `on_mount {RescordWeb.SavedViews, :list}` before `use Cinder.UrlSync`,
+    so the hook runs first, and names the list and its parameters in
+    `Rescord.Accounts.SavedView`.
   - Give a collection an `<:empty :let={found}>` slot with two sentences:
     one for `found.filtered?`, and one for a collection with nothing yet.
   - What a row shows is a load of the query, or a thing that the page reads

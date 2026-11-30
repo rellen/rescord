@@ -1,5 +1,9 @@
 # ADR 0084: The state of a collection in the address, and the stock history with Cinder
 
+Amended by ADR 0137: the residents and the tasks open with the saved view
+of the member when the address holds no parameter of the collection and
+no `view`; an address with one is never changed.
+
 Status: accepted (the maintainer chose proposals U1, U2, U3 and M1 of
 ADR 0079 on 28 November 2026, with M2 and M3, which get their own ADR).
 The design is issue 14.

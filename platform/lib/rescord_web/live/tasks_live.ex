@@ -19,17 +19,24 @@ defmodule RescordWeb.TasksLive do
   sees at once that another member took a task or finished it. A task is
   not temporal, so the query reads the present.
 
+  Each member can keep a view of the tasks, which the page opens with when
+  the address has no filter (`RescordWeb.SavedViews`, ADR 0137). Its hook
+  is declared before `use Cinder.UrlSync`, so that it runs first. A view
+  never holds the day.
+
   The page reads only the fields that it knows from what the browser sends,
   and makes no atom from it.
   """
 
   use RescordWeb, :live_view
+
+  on_mount {RescordWeb.SavedViews, :tasks}
   use Cinder.UrlSync
 
   import RescordWeb.TaskComponents
 
   alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Tasks}
-  alias RescordWeb.{Choice, TaskWords}
+  alias RescordWeb.{Choice, SavedViewComponents, TaskWords}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -129,6 +136,19 @@ defmodule RescordWeb.TasksLive do
   # none of the parameters of Cinder: it gives them back in the links to
   # another day, so the search and the filters stay.
   defp query_of(uri) when is_binary(uri), do: URI.decode_query(URI.parse(uri).query || "")
+
+  # The names of the address that a saved view keeps, in the words of the
+  # filters (ADR 0137).
+  defp view_fields(assigns) do
+    [
+      {"who", "Who", who_options(assigns.members)},
+      {"kind_id", "Kind", assigns.all_kinds},
+      {"priority", "Priority", TaskWords.priority_options()},
+      {"state", "State", TaskWords.state_options()},
+      {"search", "Search", nil},
+      {"page_size", "Tasks on a page", nil}
+    ]
+  end
 
   # Each kind of task of the organisation, as the choices of the filter. A
   # kind that an administrator retired is one of them: a task can still
@@ -438,7 +458,12 @@ defmodule RescordWeb.TasksLive do
         chosen={@chosen}
         drafts={@drafts}
         allergies={@allergies}
-      />
+      >
+        <:view>
+          <SavedViewComponents.saved_view view={@saved_view} fields={view_fields(assigns)} />
+          <SavedViewComponents.your_view applied?={@view_applied?} whole_list={@whole_list} />
+        </:view>
+      </.tasks>
     </Layouts.app>
     """
   end

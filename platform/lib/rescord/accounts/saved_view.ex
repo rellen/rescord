@@ -31,7 +31,7 @@ defmodule Rescord.Accounts.SavedView do
   # the list, the search, the sort and the size of a page.
   @names %{
     residents: ~w(species_id sex status search sort page_size),
-    tasks: ~w(who kind_id state search sort page_size)
+    tasks: ~w(who kind_id priority state search page_size)
   }
 
   @doc "The lists that have a view."
@@ -41,6 +41,23 @@ defmodule Rescord.Accounts.SavedView do
   @doc "The names of the address that a view of `list` keeps."
   @spec names(atom) :: [String.t()]
   def names(list), do: Map.get(@names, list, [])
+
+  @doc """
+  The parameters of `params` that a view of `list` keeps: the names of
+  `names/1`, each with a value that is text and not blank.
+  """
+  @spec keep(atom, map) :: %{String.t() => String.t()}
+  def keep(list, params) when is_map(params) do
+    names = names(list)
+
+    for {name, value} <- params,
+        is_binary(name),
+        name in names,
+        is_binary(value),
+        String.trim(value) != "",
+        into: %{},
+        do: {name, value}
+  end
 
   postgres do
     table "saved_views"

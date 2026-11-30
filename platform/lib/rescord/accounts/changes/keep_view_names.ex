@@ -15,7 +15,6 @@ defmodule Rescord.Accounts.Changes.KeepViewNames do
   def change(changeset, _opts, _context) do
     list = Ash.Changeset.get_attribute(changeset, :list)
     params = Ash.Changeset.get_attribute(changeset, :params) || %{}
-    names = Rescord.Accounts.SavedView.names(list)
 
     cond do
       not is_map(params) ->
@@ -36,16 +35,11 @@ defmodule Rescord.Accounts.Changes.KeepViewNames do
         )
 
       true ->
-        kept =
-          for {name, value} <- params,
-              is_binary(name),
-              name in names,
-              is_binary(value),
-              String.trim(value) != "",
-              into: %{},
-              do: {name, value}
-
-        Ash.Changeset.force_change_attribute(changeset, :params, kept)
+        Ash.Changeset.force_change_attribute(
+          changeset,
+          :params,
+          Rescord.Accounts.SavedView.keep(list, params)
+        )
     end
   end
 end

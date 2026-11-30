@@ -198,7 +198,18 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_has(main() |> region("Chosen residents"), text: "1 resident chosen")
       |> problems("a resident chosen")
 
-    found = errors ++ menu ++ filter ++ notice ++ shortcuts ++ chosen ++ resident
+    # My view, saved and open, with the line of the view (ADR 0137).
+    view =
+      session
+      |> visit("#{home}/residents?sex=female")
+      |> assert_connected()
+      |> click("#saved-view > summary")
+      |> click_button("Save this view")
+      |> assert_has(main(), text: "This is your view.")
+      |> click("#forget-view > summary")
+      |> problems("a saved view")
+
+    found = errors ++ menu ++ filter ++ notice ++ shortcuts ++ chosen ++ resident ++ view
     assert found == [], Enum.join(found, "\n\n")
   end
 
