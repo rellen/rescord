@@ -73,6 +73,7 @@ defmodule RescordWeb.PlanPagesTest do
       |> fill_in("Day of step 2", with: "28")
       |> fill_in("Time of step 2", with: "09:30")
       |> check("Step 2 is urgent")
+      |> select("Remind of step 2", option: "A day before")
       |> click(button("Add the plan"))
       |> assert_has(status(), text: "The plan Kitten vaccines is added.")
       |> assert_has(plan("Kitten vaccines") |> list("The steps of Kitten vaccines"),
@@ -82,10 +83,11 @@ defmodule RescordWeb.PlanPagesTest do
 
       assert {:ok, [plan]} = Tasks.plans(context.options)
 
-      assert Enum.map(plan.steps, &{&1.title, &1.day, &1.days, &1.priority}) == [
-               {"First vaccine", 0, 1, :normal},
-               {"Booster", 28, 1, :urgent}
-             ]
+      assert Enum.map(plan.steps, &{&1.title, &1.day, &1.days, &1.priority, &1.remind_before}) ==
+               [
+                 {"First vaccine", 0, 1, :normal, nil},
+                 {"Booster", 28, 1, :urgent, 1440}
+               ]
     end
 
     test "gives the form one more step, and says what was wrong with what was typed",

@@ -210,6 +210,10 @@ defmodule RescordWeb.TaskLive do
         <dd :if={@task.kind}>{@task.kind.label}</dd>
         <dt :if={@task.routine_id}>Routine</dt>
         <dd :if={@task.routine_id}>From a routine</dd>
+        <dt :if={@task.plan_run_id}>Plan</dt>
+        <dd :if={@task.plan_run_id}>From a plan of care</dd>
+        <dt :if={@task.remind_before}>Reminder</dt>
+        <dd :if={@task.remind_before}>{TaskWords.remind(@task.remind_before)}</dd>
         <dt :if={@task.note}>Note</dt>
         <dd :if={@task.note}>{@task.note}</dd>
         <dt :if={@task.skip_reason}>Why it was skipped</dt>

@@ -315,6 +315,32 @@ defmodule RescordWeb.CommentPagesTest do
       assert_has(session, bell("Notifications"))
     end
 
+    test "a reminder of a task links to the task, whose page marks it as read (ADR 0142)",
+         context do
+      task =
+        Tasks.plan_task!(
+          %{
+            title: "Check the wound of Hazel",
+            due_at: DateTime.add(DateTime.utc_now(), 10, :minute),
+            remind_before: 15,
+            assignee_ids: [context.sam.id]
+          },
+          context.admin
+        )
+
+      :ok = Notifications.remind(context.organisation, DateTime.utc_now())
+
+      context.conn
+      |> visit(~p"/o/#{context.short}/notifications")
+      |> assert_has(newest() |> item(~r/^Check the wound of Hazel/), state: "info", text: "New")
+      |> assert_has(newest() |> item(~r/^Check the wound of Hazel/), text: "Your task is due on")
+      |> click(newest() |> link("Check the wound of Hazel"))
+      |> assert_has(main() |> heading(level: 1), text: "Check the wound of Hazel")
+
+      assert Notifications.unread_count(as(context, context.sam)) == 0
+      assert {:ok, %{}} = Tasks.task(task.id, context.admin)
+    end
+
     test "has no channel but the page while the server has none on", context do
       context.conn
       |> visit(~p"/o/#{context.short}/notifications")
@@ -364,7 +390,8 @@ defmodule RescordWeb.CommentPagesTest do
 
       assert Notifications.preferences(as(context, context.sam)) == %{
                told: [:ntfy],
-               comment: []
+               comment: [],
+               due: [:web_push, :ntfy]
              }
     end
 

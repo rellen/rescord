@@ -75,6 +75,7 @@ defmodule Rescord.Tasks.Changes.ApplyPlan do
           title: step.title,
           kind_id: step.kind_id,
           priority: step.priority,
+          remind_before: step.remind_before,
           due_at: due_at,
           assignee_ids: assignee_ids,
           resident_ids: [run.resident_id]

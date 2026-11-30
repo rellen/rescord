@@ -53,7 +53,7 @@ defmodule Rescord.Notifications.Preference do
     attribute :kind, :atom do
       allow_nil? false
       public? true
-      constraints one_of: [:told, :comment]
+      constraints one_of: [:told, :comment, :due]
     end
 
     attribute :channels, {:array, :atom} do

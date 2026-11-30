@@ -59,6 +59,8 @@ config :rescord, Oban,
   cron: [
     crontab: [
       {"7 * * * *", Rescord.Tasks.Workers.GenerateTasks},
+      # The reminders of the tasks that are due, each 5 minutes (ADR 0142).
+      {"*/5 * * * *", Rescord.Notifications.Workers.Remind},
       # The usage counts: the old ones go, and in the mode `send` the full
       # days leave for the address of the operator (ADR 0098).
       {"23 * * * *", Rescord.Usage.Workers.Send},

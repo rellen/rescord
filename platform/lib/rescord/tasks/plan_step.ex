@@ -13,6 +13,10 @@ defmodule Rescord.Tasks.PlanStep do
 
   use Ash.Resource, data_layer: :embedded
 
+  validations do
+    validate one_of(:remind_before, Rescord.Tasks.Lead.values()), where: [present(:remind_before)]
+  end
+
   attributes do
     attribute :title, :string do
       allow_nil? false
@@ -41,6 +45,12 @@ defmodule Rescord.Tasks.PlanStep do
       public? true
       constraints min: 1, max: 30
       description "The number of days in a row with a task"
+    end
+
+    attribute :remind_before, :integer do
+      public? true
+
+      description "How many minutes before its time a task reminds its members: 0, 15, 60 or 1440. None reminds nobody (ADR 0142)"
     end
 
     attribute :priority, Rescord.Tasks.Priority do

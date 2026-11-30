@@ -63,6 +63,14 @@ defmodule RescordWeb.TaskComponents do
           label="Urgent"
           hint="An urgent task comes before the other tasks of its day, on this page and on the first page."
         />
+        <.input
+          field={@form[:remind_before]}
+          type="select"
+          label="Remind"
+          prompt="No reminder"
+          options={TaskWords.remind_options()}
+          hint="Each member whom the task is for gets a notification at that time. A task for anybody reminds nobody."
+        />
         <.members_field form={@form} name="task" members={@members} />
         <.input field={@form[:note]} type="text" label="Note" maxlength="1000" />
         <footer><.button type="submit">Plan the task</.button></footer>

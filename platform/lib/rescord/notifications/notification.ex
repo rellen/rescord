@@ -1,8 +1,11 @@
 defmodule Rescord.Notifications.Notification do
   @moduledoc """
   Something new for one person of the organisation (issue 29, ADR 0106):
-  a comment that told them (`:told`), or a comment on a record that they
-  follow (`:comment`).
+  a comment that told them (`:told`), a comment on a record that they
+  follow (`:comment`), or a task of theirs whose reminder is due (`:due`,
+  issue 46, ADR 0142). A check of the database holds the subject to the
+  kind: a comment for `:told` and `:comment`, a task for `:due`, and
+  neither for `:digest`, the morning list of a later part of issue 46.
 
   The listener of `:commented` makes the notifications, in the transaction
   of the comment (`Rescord.Notifications.Actions.NotifyOfComment`). Each one
@@ -28,18 +31,30 @@ defmodule Rescord.Notifications.Notification do
 
   @type t :: %__MODULE__{}
 
-  @kinds [:told, :comment]
+  @kinds [:told, :comment, :due]
 
   postgres do
     table "notifications"
 
     references do
       reference :comment, on_delete: :delete
+      reference :task, on_delete: :delete
     end
 
     custom_indexes do
       index [:user_id, :id]
       index [:comment_id]
+      index [:task_id]
+    end
+
+    check_constraints do
+      check_constraint :kind, "notifications_subject_of_kind",
+        check: """
+        (kind IN ('told', 'comment') AND comment_id IS NOT NULL AND task_id IS NULL)
+        OR (kind = 'due' AND task_id IS NOT NULL AND comment_id IS NULL)
+        OR (kind = 'digest' AND comment_id IS NULL AND task_id IS NULL)
+        """,
+        message: "does not fit what the notification is about"
     end
   end
 
@@ -72,8 +87,8 @@ defmodule Rescord.Notifications.Notification do
     end
 
     create :make do
-      description "A notification for one person. Only the listener of `:commented` runs it"
-      accept [:user_id, :kind, :comment_id]
+      description "A notification for one person. Only the listener of `:commented` and the job of the reminders run it"
+      accept [:user_id, :kind, :comment_id, :task_id]
       change run_oban_trigger(:deliver)
     end
 
@@ -174,8 +189,13 @@ defmodule Rescord.Notifications.Notification do
 
   relationships do
     belongs_to :comment, Rescord.Comments.Comment do
-      allow_nil? false
       public? true
+      description "The comment of `:told` and `:comment`"
+    end
+
+    belongs_to :task, Rescord.Tasks.Task do
+      public? true
+      description "The task of `:due`"
     end
   end
 

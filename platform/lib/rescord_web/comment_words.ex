@@ -51,6 +51,7 @@ defmodule RescordWeb.CommentWords do
   @spec kind(atom) :: String.t()
   def kind(:told), do: "When somebody tells me about a comment"
   def kind(:comment), do: "A new comment on a record I get notifications for"
+  def kind(:due), do: "The reminder of a task of mine"
 
   @doc "A channel, for the boxes of the channels."
   @spec channel(atom) :: String.t()

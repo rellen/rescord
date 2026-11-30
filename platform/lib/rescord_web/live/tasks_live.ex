@@ -176,6 +176,7 @@ defmodule RescordWeb.TasksLive do
                note: non_blank(fields["note"]),
                due_at: due_at,
                priority: if(fields["urgent"] == "true", do: :urgent, else: :normal),
+               remind_before: non_blank(fields["remind_before"]),
                kind_id: non_blank(fields["kind_id"]),
                assignee_ids: members(fields),
                resident_ids: List.wrap(non_blank(fields["resident_id"])),

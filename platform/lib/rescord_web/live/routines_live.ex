@@ -150,6 +150,7 @@ defmodule RescordWeb.RoutinesLive do
       "title" => routine.title,
       "note" => routine.note,
       "urgent" => to_string(routine.priority == :urgent),
+      "remind_before" => routine.remind_before && to_string(routine.remind_before),
       "kind_id" => routine.kind_id,
       "assignee_ids" => routine.assignee_ids,
       "count_from" => to_string(routine.count_from),
@@ -182,6 +183,7 @@ defmodule RescordWeb.RoutinesLive do
       title: non_blank(fields["title"]),
       note: non_blank(fields["note"]),
       priority: if(fields["urgent"] == "true", do: :urgent, else: :normal),
+      remind_before: non_blank(fields["remind_before"]),
       kind_id: non_blank(fields["kind_id"]),
       assignee_ids:
         fields["assignee_ids"]

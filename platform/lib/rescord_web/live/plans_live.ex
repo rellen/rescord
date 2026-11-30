@@ -22,7 +22,7 @@ defmodule RescordWeb.PlansLive do
   # The steps of a plan at most, as `Rescord.Tasks.Plan` holds them.
   @most_steps 40
   # The fields of a step that the page reads.
-  @step_fields ~w(title day time days kind_id urgent)
+  @step_fields ~w(title day time days kind_id urgent remind_before)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -89,7 +89,8 @@ defmodule RescordWeb.PlansLive do
            "time" => Calendar.strftime(step.time, "%H:%M"),
            "days" => Integer.to_string(step.days),
            "kind_id" => step.kind_id,
-           "urgent" => to_string(step.priority == :urgent)
+           "urgent" => to_string(step.priority == :urgent),
+           "remind_before" => step.remind_before && to_string(step.remind_before)
          }}
       end)
 
@@ -149,7 +150,8 @@ defmodule RescordWeb.PlansLive do
           time: time(step["time"]),
           days: non_blank(step["days"]) || 1,
           kind_id: non_blank(step["kind_id"]),
-          priority: if(step["urgent"] == "true", do: :urgent, else: :normal)
+          priority: if(step["urgent"] == "true", do: :urgent, else: :normal),
+          remind_before: non_blank(step["remind_before"])
         }
       end)
 

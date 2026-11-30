@@ -22,6 +22,7 @@ defmodule Rescord.Notifications do
   require Ash.Query
 
   alias Rescord.Comments.Subject
+  alias Rescord.Tasks
 
   alias Rescord.Notifications.{
     Channel,
@@ -36,7 +37,7 @@ defmodule Rescord.Notifications do
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
     check aliases: true
-    deps [Rescord, Rescord.Accounts, Rescord.Comments, Rescord.Vault]
+    deps [Rescord, Rescord.Accounts, Rescord.Comments, Rescord.Tasks, Rescord.Vault]
 
     exports [
       Rescord.Notifications.Message,
@@ -107,8 +108,8 @@ defmodule Rescord.Notifications do
 
   @doc """
   The newest notifications of the actor, each with its comment and the
-  record of the comment, read as the actor. A notification whose comment
-  the actor cannot read now is left out.
+  record of the comment, or with its task, read as the actor. A
+  notification whose comment or task the actor cannot read now is left out.
   """
   @spec notifications_with_records(keyword) :: {:ok, [Notification.t()]} | {:error, term}
   def notifications_with_records(opts) do
@@ -118,27 +119,32 @@ defmodule Rescord.Notifications do
         task: [:title],
         expense: [:description],
         journal_entry: [:resident_id, resident: [:name]]
-      ]
+      ],
+      task: [:title, :due_at]
     ]
 
     with {:ok, notifications} <- notifications([load: load] ++ opts) do
-      {:ok, Enum.filter(notifications, &match?(%{comment: %{}}, &1))}
+      {:ok,
+       Enum.filter(notifications, &(match?(%{comment: %{}}, &1) or match?(%{task: %{}}, &1)))}
     end
   end
 
   @doc """
   Marks as read each new notification of the actor about a record: the
-  person opened the record.
+  person opened the record. For a task, its reminder too (ADR 0142).
   """
   @spec mark_read_on(Subject.t(), keyword) :: :ok
   def mark_read_on({kind, id}, opts) do
     case Keyword.get(opts, :actor) do
       %{id: user_id} ->
         column = Ash.Expr.ref([:comment], Subject.column(kind))
+        query = Ash.Query.filter(Notification, user_id == ^user_id and is_nil(read_at))
 
-        Notification
-        |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at) and ^column == ^id)
-        |> mark(opts)
+        if kind == :task do
+          query |> Ash.Query.filter(^column == ^id or task_id == ^id) |> mark(opts)
+        else
+          query |> Ash.Query.filter(^column == ^id) |> mark(opts)
+        end
 
       _nobody ->
         :ok
@@ -170,6 +176,55 @@ defmodule Rescord.Notifications do
     end
 
     :ok
+  end
+
+  @doc """
+  Sends the reminders of the tasks of an organisation that are due at
+  `now` (ADR 0142): for each task of `Rescord.Tasks.to_remind/2`, in one
+  transaction, it marks the task and makes a notification `:due` for each
+  member that the task names who is a member now and can read the task as
+  themselves. Its job then sends it. A task whose mark another run made
+  first makes none, so two runs at once send once. The job each 5 minutes
+  runs it, with no person.
+  """
+  @spec remind(Ash.Resource.record() | String.t(), DateTime.t()) :: :ok
+  def remind(tenant, %DateTime{} = now) do
+    for task <- Tasks.to_remind(tenant, now), do: remind_of(task, tenant)
+    :ok
+  end
+
+  defp remind_of(task, tenant) do
+    opts = Rescord.Correlation.start(tenant: tenant, authorize?: false)
+
+    Ash.transact(
+      [Tasks.Task, Notification],
+      fn ->
+        with {:ok, _marked} <- Tasks.mark_reminded_for_job(task, opts) do
+          for user_id <- task.assignee_ids, reads_task?(user_id, task, tenant) do
+            Notification
+            |> Ash.Changeset.for_create(
+              :make,
+              %{user_id: user_id, kind: :due, task_id: task.id},
+              opts
+            )
+            |> Ash.create!()
+          end
+
+          {:ok, task}
+        end
+      end,
+      tenant: tenant
+    )
+  end
+
+  defp reads_task?(user_id, task, tenant) do
+    with %Rescord.Accounts.User{} = user <- Rescord.Accounts.user_for_job(user_id),
+         true <- Rescord.Accounts.member_for_job(user_id, tenant),
+         {:ok, %{}} <- Tasks.task(task.id, actor: user, tenant: tenant) do
+      true
+    else
+      _no -> false
+    end
   end
 
   @doc """

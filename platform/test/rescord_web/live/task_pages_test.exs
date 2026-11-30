@@ -449,6 +449,23 @@ defmodule RescordWeb.TaskPagesTest do
       |> assert_has(main(), text: "Urgent")
     end
 
+    test "with a reminder reminds its members, and says so on its page (ADR 0142)", context do
+      context.conn
+      |> visit(context.path)
+      |> fill_in("What to do", with: "Check the wound")
+      |> fill_in("Day", with: Date.to_iso8601(context.today))
+      |> fill_in("Time", with: "11:00")
+      |> select("Remind", option: "15 minutes before")
+      |> click_button("Plan the task")
+
+      {:ok, [task]} = Tasks.day(context.today, context.options)
+      assert task.remind_before == 15
+
+      context.conn
+      |> visit(context.path <> "/#{task.id}")
+      |> assert_has(main(), text: "Reminder 15 minutes before")
+    end
+
     test "reads a field that is not text, from a forged event, as no value", context do
       context.conn
       |> visit(context.path)
@@ -574,6 +591,13 @@ defmodule RescordWeb.TaskPagesTest do
 
     for priority <- RescordWeb.TaskWords.priorities(),
         do: assert(is_binary(RescordWeb.TaskWords.priority(priority)))
+  end
+
+  test "each lead of a reminder has words (ADR 0142)" do
+    assert RescordWeb.TaskWords.leads() == Rescord.Tasks.leads()
+
+    for lead <- RescordWeb.TaskWords.leads(),
+        do: assert(is_binary(RescordWeb.TaskWords.remind(lead)))
   end
 
   test "each phase of a task has a word and a kind of state" do

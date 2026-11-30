@@ -1,6 +1,7 @@
 # ADR 0032: Tasks
 
 Status: accepted (the answers are from the maintainer, 16 November 2026)
+Amended by ADR 0142: a task can remind its members before its time.
 
 ## Context
 

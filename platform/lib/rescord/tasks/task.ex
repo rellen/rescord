@@ -60,6 +60,10 @@ defmodule Rescord.Tasks.Task do
       index [:due_at]
       index [:routine_id]
       index [:plan_run_id]
+      # The reminders that wait, for the job each 5 minutes (ADR 0142).
+      index [:due_at],
+        name: "tasks_to_remind_index",
+        where: "state = 'due' AND remind_before IS NOT NULL AND reminded_at IS NULL"
     end
   end
 
@@ -90,6 +94,7 @@ defmodule Rescord.Tasks.Task do
         :note,
         :due_at,
         :priority,
+        :remind_before,
         :kind_id,
         :assignee_ids,
         :prescription_id,
@@ -109,6 +114,7 @@ defmodule Rescord.Tasks.Task do
         :title,
         :due_at,
         :priority,
+        :remind_before,
         :kind_id,
         :assignee_ids,
         :plan_run_id
@@ -126,6 +132,7 @@ defmodule Rescord.Tasks.Task do
         :note,
         :due_at,
         :priority,
+        :remind_before,
         :kind_id,
         :assignee_ids,
         :prescription_id,
@@ -139,7 +146,10 @@ defmodule Rescord.Tasks.Task do
     end
 
     update :revise do
-      accept [:title, :note, :due_at, :priority, :kind_id]
+      accept [:title, :note, :due_at, :priority, :remind_before, :kind_id]
+      # A task reminds again only after its time or its lead moved.
+      change set_attribute(:reminded_at, nil), where: [changing(:due_at)]
+      change set_attribute(:reminded_at, nil), where: [changing(:remind_before)]
     end
 
     update :take do
@@ -197,6 +207,14 @@ defmodule Rescord.Tasks.Task do
       change set_attribute(:finished_at, nil)
       change set_attribute(:finished_by_id, nil)
       change set_attribute(:skip_reason, nil)
+      change set_attribute(:reminded_at, nil)
+    end
+
+    update :mark_reminded do
+      description "The reminder of the task is sent. Only the job of the reminders runs this, and no role has a grant for it"
+      accept []
+      change filter(expr(is_nil(reminded_at)))
+      change set_attribute(:reminded_at, &DateTime.utc_now/0)
     end
 
     read :open_for_member do
@@ -233,6 +251,10 @@ defmodule Rescord.Tasks.Task do
     end
   end
 
+  validations do
+    validate one_of(:remind_before, Rescord.Tasks.Lead.values()), where: [present(:remind_before)]
+  end
+
   attributes do
     uuid_primary_key :id
 
@@ -250,6 +272,19 @@ defmodule Rescord.Tasks.Task do
     attribute :due_at, :utc_datetime do
       allow_nil? false
       public? true
+    end
+
+    attribute :remind_before, :integer do
+      public? true
+
+      description "How many minutes before its time a task reminds its members: 0, 15, 60 or 1440. None reminds nobody (ADR 0142)"
+    end
+
+    attribute :reminded_at, :utc_datetime_usec do
+      public? true
+      writable? false
+
+      description "When the reminder of the task was sent. A change of its time or its lead, or a reopen, empties it"
     end
 
     attribute :priority, Tasks.Priority do

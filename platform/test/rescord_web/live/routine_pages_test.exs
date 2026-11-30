@@ -173,6 +173,20 @@ defmodule RescordWeb.RoutinePagesTest do
       assert task.priority == :normal
     end
 
+    test "with a reminder gives it to its tasks (ADR 0142)", context do
+      context.conn
+      |> visit(context.path)
+      |> fill_in("What to do", with: "Feed")
+      |> fill_in("Time", with: "07:30")
+      |> fill_in("First day", with: Date.to_iso8601(context.tomorrow))
+      |> select("Remind", option: "An hour before")
+      |> click(button("Start the routine"))
+      |> assert_has(routine("Feed"))
+
+      {:ok, [task]} = Tasks.day(context.tomorrow, context.options)
+      assert task.remind_before == 60
+    end
+
     test "asks for the days of the week, or for a number, when the pattern needs one", context do
       session = visit(context.conn, context.path)
       refute has?(session, new_routine() |> field("Monday"))

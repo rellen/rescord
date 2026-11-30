@@ -300,6 +300,14 @@ defmodule RescordWeb.RoutineComponents do
         label="Urgent"
         hint="Each task of the routine is urgent: it comes before the other tasks of its day."
       />
+      <.input
+        field={@form[:remind_before]}
+        type="select"
+        label="Remind"
+        prompt="No reminder"
+        options={TaskWords.remind_options()}
+        hint="Each task of the routine reminds the members whom it is for at that time. A task for anybody reminds nobody."
+      />
       <RescordWeb.TaskComponents.members_field form={@form} name="routine" members={@members} />
       <.input
         field={@form[:days_ahead]}

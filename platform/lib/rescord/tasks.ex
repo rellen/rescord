@@ -633,6 +633,55 @@ defmodule Rescord.Tasks do
   @spec role_can_routine?(atom | nil, atom) :: boolean
   def role_can_routine?(role, action), do: Rescord.Accounts.granted?(role, Routine, action)
 
+  @doc "The leads of a reminder, in minutes (`Rescord.Tasks.Lead`)."
+  @spec leads() :: [non_neg_integer]
+  defdelegate leads, to: Rescord.Tasks.Lead, as: :values
+
+  # How late a task can be and still remind: a task planned in the past
+  # reminds nobody (ADR 0142).
+  @late_minutes 15
+
+  @doc """
+  The tasks of an organisation whose reminder is due at `now`, for the job
+  of the reminders (ADR 0142): due, with a lead and no reminder sent, for
+  one member or more, whose time less the lead has come, and whose time is
+  at most 15 minutes ago. It reads with no policy: the job then reads each
+  task as each of its members.
+
+  A task for anybody reminds nobody until rosters say who is on
+  (issue 47).
+  """
+  @spec to_remind(term, DateTime.t()) :: [Task.t()]
+  def to_remind(tenant, %DateTime{} = now) do
+    now = DateTime.truncate(now, :second)
+    from = DateTime.add(now, -@late_minutes, :minute)
+    until = DateTime.add(now, Enum.max(leads()), :minute)
+
+    Task
+    |> Ash.Query.filter(
+      state == :due and not is_nil(remind_before) and is_nil(reminded_at) and
+        due_at >= ^from and due_at <= ^until
+    )
+    |> Ash.Query.sort(due_at: :asc, id: :asc)
+    |> Ash.read!(tenant: tenant, authorize?: false)
+    |> Enum.filter(fn task ->
+      task.assignee_ids != [] and
+        DateTime.compare(DateTime.add(task.due_at, -task.remind_before, :minute), now) != :gt
+    end)
+  end
+
+  @doc """
+  Marks that the reminder of a task is sent, for the job of the reminders.
+  It refuses a task whose reminder another run sent first
+  (`Ash.Error.Changes.StaleRecord`), so two runs at once send once.
+  """
+  @spec mark_reminded_for_job(Task.t(), keyword) :: {:ok, Task.t()} | {:error, term}
+  def mark_reminded_for_job(%Task{} = task, opts) do
+    task
+    |> Ash.Changeset.for_update(:mark_reminded, %{}, Keyword.put(opts, :authorize?, false))
+    |> Ash.update()
+  end
+
   @doc "Whether a role can run an action of a plan of care at all (ADR 0141)."
   @spec role_can_plan?(atom | nil, atom) :: boolean
   def role_can_plan?(role, action), do: Rescord.Accounts.granted?(role, Plan, action)

@@ -55,13 +55,27 @@ defmodule RescordWeb.NotificationsLive do
 
     assign(socket,
       notifications: Enum.map(notifications, &row(&1, socket)),
-      people: Comments.people(Enum.map(notifications, & &1.comment), opts),
+      people: Comments.people(for(%{comment: %{} = comment} <- notifications, do: comment), opts),
       inbox: Notifications.unread_count(opts),
       devices: Notifications.devices(opts),
       ntfy: Notifications.ntfy_topic(opts),
       ntfy_address: Notifications.ntfy_address(opts),
       preferences: Notifications.preferences(opts)
     )
+  end
+
+  # The reminder of a task (ADR 0142): its title, and a link to its page.
+  defp row(%{kind: :due, task: task} = notification, socket) do
+    short = socket.assigns.organisation.short_name
+
+    %{
+      notification: notification,
+      comment: nil,
+      task: task,
+      kind: :task,
+      name: task.title,
+      href: ~p"/o/#{short}/tasks/#{task.id}"
+    }
   end
 
   # A notification with what the page shows of its record.
@@ -212,7 +226,7 @@ defmodule RescordWeb.NotificationsLive do
       <section aria-labelledby="list-heading">
         <h2 id="list-heading">The newest</h2>
         <p :if={@notifications == []}>
-          You have no notification yet. One comes here when a member tells you about a comment, or when somebody comments on a record where you pressed Get notifications for this.
+          You have no notification yet. One comes here when a member tells you about a comment, when somebody comments on a record where you pressed Get notifications for this, and when a task of yours with a reminder is near its time.
         </p>
         <ul :if={@notifications != []} data-notifications>
           <li
@@ -224,8 +238,11 @@ defmodule RescordWeb.NotificationsLive do
               <.link navigate={row.href}>{row.name}</.link>
               <.state :if={is_nil(row.notification.read_at)} kind="info">New</.state>
             </p>
-            <blockquote><Markdown.markdown text={row.comment.body} /></blockquote>
-            <small>
+            <small :if={row.comment == nil}>
+              Your task is due on {CommentWords.instant(@organisation, row.task.due_at)}.
+            </small>
+            <blockquote :if={row.comment}><Markdown.markdown text={row.comment.body} /></blockquote>
+            <small :if={row.comment}>
               {CommentWords.notification(
                 row.notification.kind,
                 CommentWords.person(@people, row.comment.author_id),

@@ -282,6 +282,15 @@ release (ADR 0047).
     tables, and a column of a task that names the plan it came from, with
     its index (issue 46). The column is empty for each task that is there.
     It changes no row.
+  - `20261130040157_add_task_reminders`, in each organisation: adds the
+    reminder of a task (issue 46): how long before its time a routine and
+    a task remind, when the reminder of a task was sent, and a task as
+    what a notification is about, with a check that a notification names
+    a comment or a task as its kind says. Each task and routine that is
+    there reminds nobody, and each notification that is there names a
+    comment and passes the check. It builds a small index of the tasks
+    whose reminder waits, which holds back a write of a task for a
+    moment. It changes no row.
 - After the upgrade, the new sanity check `open_courses` runs each day
   (ADR 0132). Its first run can list old prescriptions that have no last
   day and began more than 30 days ago, on `/root/health` and in "Care to
@@ -488,6 +497,16 @@ release (ADR 0047).
   priority, and a calendar feed starts an urgent task with "Urgent:" and
   gives it the highest priority. Each task and routine that is there is
   normal.
+- A task can remind its members (issue 46, ADR 0142): "Remind" on the
+  form of a new task, of a routine and of a step of a plan, at its time,
+  15 minutes, an hour or a day before. Each member whom the task is for
+  gets one notification, in the app and on the devices and ntfy that they
+  chose for "The reminder of a task of mine" on the page of
+  notifications. A task for anybody reminds nobody yet. A job each 5
+  minutes sends the reminders, and a task more than 15 minutes past its
+  time when the job runs sends none, so a server that was stopped for
+  longer does not send old ones. A change of the time of a task makes it
+  remind again. The push says only "A task of yours is due soon."
 - Plans of care (issue 46, ADR 0141): a course of tasks with a known
   shape, such as the vaccines of a kitten or the checks after a surgery,
   at `/o/<short name>/plans`, linked from the page of the tasks. Each

@@ -151,6 +151,15 @@ defmodule RescordWeb.PlanComponents do
           label={"Step #{index + 1} is urgent"}
           hint="The task comes before the other tasks of its day."
         />
+        <.input
+          id={"plan-step-#{index}-remind"}
+          name={"plan[steps][#{index}][remind_before]"}
+          value={step_value(@steps, index, "remind_before")}
+          type="select"
+          label={"Remind of step #{index + 1}"}
+          prompt="No reminder"
+          options={TaskWords.remind_options()}
+        />
       </fieldset>
       <p :if={@rows < @most_steps}>
         <.button type="button" phx-click="more_steps">

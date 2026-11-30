@@ -51,6 +51,7 @@ defmodule Rescord.Tasks.Routine do
     :title,
     :note,
     :priority,
+    :remind_before,
     :kind_id,
     :assignee_ids,
     :pattern,
@@ -181,6 +182,10 @@ defmodule Rescord.Tasks.Routine do
     end
   end
 
+  validations do
+    validate one_of(:remind_before, Rescord.Tasks.Lead.values()), where: [present(:remind_before)]
+  end
+
   attributes do
     uuid_primary_key :id
 
@@ -193,6 +198,12 @@ defmodule Rescord.Tasks.Routine do
     attribute :note, :string do
       public? true
       constraints max_length: 1000
+    end
+
+    attribute :remind_before, :integer do
+      public? true
+
+      description "How many minutes before its time a task reminds its members: 0, 15, 60 or 1440. None reminds nobody (ADR 0142)"
     end
 
     attribute :priority, Rescord.Tasks.Priority do

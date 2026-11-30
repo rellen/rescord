@@ -49,6 +49,26 @@ defmodule RescordWeb.TaskWords do
   @doc "The priorities that have words, for the test that holds them."
   def priorities, do: Keyword.keys(@priorities)
 
+  @leads [
+    {0, "At its time"},
+    {15, "15 minutes before"},
+    {60, "An hour before"},
+    {1440, "A day before"}
+  ]
+
+  @doc """
+  When a task reminds its members (ADR 0142): `15 minutes before`, or
+  `nil` for no reminder.
+  """
+  def remind(nil), do: nil
+  def remind(lead), do: @leads |> List.keyfind!(lead, 0) |> elem(1)
+
+  @doc "The leads of a reminder as the options of a form: the words, and the minutes as text."
+  def remind_options, do: for({lead, words} <- @leads, do: {words, Integer.to_string(lead)})
+
+  @doc "The leads that have words, for the test that holds them."
+  def leads, do: Enum.map(@leads, &elem(&1, 0))
+
   @doc "The word for a phase of a task."
   def phase(value), do: @phases |> Keyword.fetch!(value) |> elem(0)
 
