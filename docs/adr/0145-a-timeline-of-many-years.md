@@ -135,9 +135,25 @@ older, and one act showed as several lines.
 16. **Ruby.** `resident_timeline` gives a task done or skipped with its
     title and the reason of a skip.
 
+### Part 8: the page hears a change
+
+17. **Live.** The page listens to the journal, the residents, the
+    locations and the tasks (`RescordWeb.LiveChanges`, ADR 0096), and the
+    newest page, with no `to`, reads its first page and "Due and coming"
+    again, with the names of the places and the groups. An older page
+    reads nothing again: nothing new enters it (call 10). Each `:for` has
+    a `:key`, and each line an id from its head (ADR 0111).
+
 The resident still decides, as ADR 0035 says: a person who cannot read it
 gets nothing, and each version is read with no policy after that.
 
 ## Consequences
 
 - Ruby's `more` counts at most 40 events past those that it gives.
+- An act whose events fall on two days, or two pages, shows as a line on
+  each (call 8). An event from before ADR 0101 in the same second as
+  another act of the same person joins it, though it was not of it.
+- The tasks of a group placement of the resident (a group that lives in
+  a location) do not come; issue 45 leaves the placements of a group out.
+- The page fixtures have no resident with more than 100 events, so the
+  browser tests do not see "Older events"; the page tests do.

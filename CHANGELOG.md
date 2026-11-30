@@ -1262,6 +1262,7 @@ release (ADR 0047).
   the resident while it was there, marked "for" where they come from, and
   on the newest page a section "Due and coming" with the overdue tasks and
   those of the next 7 days. "What" has "Tasks" and "Its own tasks only".
+  The newest page shows a change that another person makes at once.
 - The part "Stock" of the first page of an organisation links to the
   items that need attention ("Each item that needs attention"), and no
   longer to the whole inventory.

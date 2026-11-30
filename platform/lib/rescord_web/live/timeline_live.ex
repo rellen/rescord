@@ -19,7 +19,8 @@ defmodule RescordWeb.TimelineLive do
 
   import RescordWeb.TimelineComponents
 
-  alias Rescord.{Accounts, Locations, Residents, Timeline}
+  alias Rescord.{Accounts, Journal, Locations, Residents, Tasks, Timeline}
+  alias RescordWeb.LiveChanges
   alias RescordWeb.TimelineWords
 
   # The choices of "What": the text in the address, the words, and what
@@ -43,22 +44,15 @@ defmodule RescordWeb.TimelineLive do
 
     with {:ok, _uuid} <- Ecto.UUID.cast(id),
          {:ok, %{} = resident} <- Residents.resident(id, [load: [:name]] ++ options) do
-      {:ok, tree} = Locations.tree(options)
-      {:ok, groups} = Residents.groups_with_facts(options)
-
       {:ok,
-       assign(socket,
+       socket
+       |> LiveChanges.listen([Journal, Residents, Locations, Tasks], &read_again/1)
+       |> assign(
          resident: resident,
          options: options,
          page_title: "Timeline of #{name(resident)}",
          people: Accounts.labels(options),
-         names: %{
-           locations:
-             for({node, _depth} <- Locations.flat(tree), into: %{}) do
-               {node.location.id, node.location.name}
-             end,
-           groups: Map.new(groups, &{&1.id, TimelineWords.group(&1)})
-         }
+         names: names(options)
        )}
     else
       _no_resident ->
@@ -70,7 +64,34 @@ defmodule RescordWeb.TimelineLive do
   end
 
   @impl true
-  def handle_params(params, _uri, socket) do
+  def handle_params(params, _uri, socket), do: {:noreply, read(socket, params)}
+
+  # The newest page reads again after a change of the journal, the
+  # residents, the locations or the tasks (part 8 of issue 45). An older
+  # page does not: nothing new enters it.
+  defp read_again(%{assigns: %{to: nil, params: params}} = socket) do
+    socket
+    |> assign(:names, names(socket.assigns.options))
+    |> read(params)
+  end
+
+  defp read_again(socket), do: socket
+
+  # The names of the locations and of the groups, which the lines name.
+  defp names(options) do
+    {:ok, tree} = Locations.tree(options)
+    {:ok, groups} = Residents.groups_with_facts(options)
+
+    %{
+      locations:
+        for({node, _depth} <- Locations.flat(tree), into: %{}) do
+          {node.location.id, node.location.name}
+        end,
+      groups: Map.new(groups, &{&1.id, TimelineWords.group(&1)})
+    }
+  end
+
+  defp read(socket, params) do
     {what, reads} = choice(params["what"])
     from = day(params["from"])
     to = day(params["to"])
@@ -93,19 +114,19 @@ defmodule RescordWeb.TimelineLive do
           ),
         else: {:ok, []}
 
-    {:noreply,
-     assign(socket,
-       what: what,
-       from: from,
-       to: to,
-       coming: coming,
-       now: now,
-       filtered?: what != "everything" or not is_nil(from) or not is_nil(to),
-       choices: for({value, words, _reads} <- @choices, do: {words, value}),
-       days: page.days,
-       next: page.next,
-       today: Accounts.today(socket.assigns.organisation)
-     )}
+    assign(socket,
+      params: params,
+      what: what,
+      from: from,
+      to: to,
+      coming: coming,
+      now: now,
+      filtered?: what != "everything" or not is_nil(from) or not is_nil(to),
+      choices: for({value, words, _reads} <- @choices, do: {words, value}),
+      days: page.days,
+      next: page.next,
+      today: Accounts.today(socket.assigns.organisation)
+    )
   end
 
   # A choice of the address, or "Everything" for one that is not in the list.

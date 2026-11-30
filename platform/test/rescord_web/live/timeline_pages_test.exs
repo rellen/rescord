@@ -246,6 +246,21 @@ defmodule RescordWeb.TimelinePagesTest do
     |> assert_path(~p"/o/#{context.organisation.short_name}/tasks/#{overdue.id}")
   end
 
+  test "the newest page hears a change of another person", context do
+    session = context.conn |> visit(context.path) |> refute_has(events() |> item(~r/Ate well/))
+
+    {:ok, _} =
+      Journal.write_entry(
+        %{resident_id: context.fern.id, kind: :behaviour, note: "Ate well"},
+        actor: context.root,
+        tenant: context.organisation
+      )
+
+    # The page reads again at once in the tests (the wait is 0).
+    Process.sleep(200)
+    assert_has(session, events() |> item(~r/Ate well/))
+  end
+
   test "the pages of the resident and of its journal link to the timeline", context do
     base = ~p"/o/#{context.organisation.short_name}/residents/#{context.fern.id}"
 
