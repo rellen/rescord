@@ -190,8 +190,8 @@ defmodule RescordWeb.MeasurementPagesTest do
                  "The highest is 915 g, on #{date(context, 0)}. The newest is 915 g."
 
       figure = one(session, card("Weight") |> figure(nil))
-      assert figure |> LazyHTML.query("[data-dots] circle") |> Enum.count() == 5
-      assert figure |> LazyHTML.query("p[data-span]") |> LazyHTML.text() =~ date(context, 23)
+      assert figure |> LazyHTML.query("div > svg > g > circle") |> Enum.count() == 5
+      assert figure |> LazyHTML.query("div > p") |> LazyHTML.text() =~ date(context, 23)
     end
 
     test "has each value of a chart in a table, with its change and a link to its entry",
@@ -742,10 +742,10 @@ defmodule RescordWeb.MeasurementPagesTest do
         |> open("#{context.base}/residents/#{context.biscuit.id}")
         |> assert_has(newest("Weight"), text: "915 g, #{date(context, 0)}")
         |> assert_change(newest("Weight"), "up", "45 g more")
-        |> assert_inside(newest("Weight"), "svg[data-spark][aria-hidden=true]")
+        |> assert_inside(newest("Weight"), "svg[data-chart=spark][aria-hidden=true]")
         # One measurement has no line and no change.
         |> assert_has(newest("Temperature"), text: "38.5, #{date(context, 2)}")
-        |> refute_inside(newest("Temperature"), "svg[data-spark]")
+        |> refute_inside(newest("Temperature"), "svg[data-chart=spark]")
         |> refute_change(newest("Temperature"))
 
       assert href(session, main() |> region("Journal") |> link("Measurements")) == context.path
@@ -802,7 +802,7 @@ defmodule RescordWeb.MeasurementPagesTest do
     defp row_for(name), do: group_record() |> group(name)
 
     defp assert_scale(session, words),
-      do: within(session, main(), &assert_has(&1, "p[data-scale]", text: words))
+      do: within(session, main(), &assert_has(&1, "p", text: words))
 
     test "has a link on the page of the group", context do
       session = open(context.conn, "#{context.base}/groups/#{context.group.id}")
@@ -829,7 +829,7 @@ defmodule RescordWeb.MeasurementPagesTest do
       session
       |> assert_inside(tile("Biscuit"), "strong", "915 g")
       |> assert_change(tile("Biscuit"), "up", "155 g more")
-      |> assert_inside(tile("Biscuit"), "svg[data-spark][aria-hidden=true]")
+      |> assert_inside(tile("Biscuit"), "svg[data-chart=spark][aria-hidden=true]")
       # A member with no measurement of the kind has a tile that says so.
       |> assert_has(tile("Anzac"), text: "No measurement")
       |> refute_inside(tile("Anzac"), "svg")
@@ -853,8 +853,8 @@ defmodule RescordWeb.MeasurementPagesTest do
 
       # The line of a member is in front of the lines of the two others.
       drawn = one(session, tile("Crumpet"))
-      assert drawn |> LazyHTML.query("[data-context]") |> Enum.count() == 2
-      assert drawn |> LazyHTML.query("[data-line]") |> Enum.count() == 1
+      assert drawn |> LazyHTML.query("[data-kind=context]") |> Enum.count() == 2
+      assert drawn |> LazyHTML.query("[data-kind=line]") |> Enum.count() == 1
     end
 
     test "has a member in a unit that does not convert with its value and no chart", context do
@@ -866,10 +866,12 @@ defmodule RescordWeb.MeasurementPagesTest do
         |> open(context.group_path)
         |> assert_inside(tile("Anzac"), "strong", "3 bag")
         |> assert_has(tile("Anzac"), text: "In another unit, so not in a chart")
-        |> refute_inside(tile("Anzac"), "svg[data-spark]")
+        |> refute_inside(tile("Anzac"), "svg[data-chart=spark]")
 
       # The others do not draw it.
-      assert one(session, tile("Biscuit")) |> LazyHTML.query("[data-context]") |> Enum.count() ==
+      assert one(session, tile("Biscuit"))
+             |> LazyHTML.query("[data-kind=context]")
+             |> Enum.count() ==
                2
     end
 
@@ -920,7 +922,7 @@ defmodule RescordWeb.MeasurementPagesTest do
         |> assert_path(context.group_path, query_params: %{kind: kind, range: "30"})
         # Anzac has no point in the range: the tile has the value and no line.
         |> assert_inside(tile("Anzac"), "strong", "500 g")
-        |> refute_inside(tile("Anzac"), "svg[data-spark]")
+        |> refute_inside(tile("Anzac"), "svg[data-chart=spark]")
         |> assert_scale("from #{date(context, 14)} to")
 
       # The link of a tile keeps the range.

@@ -166,7 +166,7 @@ defmodule RescordWeb.HoursInsightsLive do
           The tasks of the last {@weeks} weeks, from {Locale.date(@first)}, by the day and the hour
           in which they were done. The more tasks, the larger the dot.
         </p>
-        <figure data-chart>
+        <figure>
           <.heat_table
             id="done"
             variant="dots"
@@ -184,7 +184,7 @@ defmodule RescordWeb.HoursInsightsLive do
           For each hour, the tasks due in it and done, and how many of them were done more than an
           hour after their time. The larger the share, the stronger the colour.
         </p>
-        <figure data-chart>
+        <figure>
           <.heat_table
             id="late"
             summary={late_summary(@hours.due)}

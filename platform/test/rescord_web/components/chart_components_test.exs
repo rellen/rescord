@@ -14,6 +14,16 @@ defmodule RescordWeb.ChartComponentsTest do
 
   defp count(doc, selector), do: doc |> LazyHTML.query(selector) |> Enum.count()
 
+  # The parts of a line chart, by their place: the plot, its numbers, its
+  # dates, its grid, its dots and its layer of points.
+  @plot "figure[data-chart=line] > div"
+  @ticks "#{@plot} > ol"
+  @span "#{@plot} > p"
+  @grid "#{@plot} > svg > g:first-child"
+  @dots "#{@plot} > svg > g > circle"
+  @newest "#{@plot} > svg > circle"
+  @points "#{@plot} > svg > g[aria-hidden]"
+
   defp points(count) do
     for n <- 1..count do
       %{
@@ -43,7 +53,7 @@ defmodule RescordWeb.ChartComponentsTest do
     test "is one image with a name, and its description is the caption of the figure" do
       doc = points(3) |> chart() |> parse()
 
-      assert attribute(doc, "figure[data-chart] svg[role=img]", "aria-label") ==
+      assert attribute(doc, "figure[data-chart=line] svg[role=img]", "aria-label") ==
                ["Weight of Biscuit, in g"]
 
       assert attribute(doc, "svg[role=img]", "aria-describedby") == ["weight-summary"]
@@ -59,9 +69,9 @@ defmodule RescordWeb.ChartComponentsTest do
     test "hides its axes and its points from a screen reader" do
       doc = points(3) |> chart() |> parse()
 
-      assert attribute(doc, "ol[data-ticks]", "aria-hidden") == ["true"]
-      assert attribute(doc, "p[data-span]", "aria-hidden") == ["true"]
-      assert attribute(doc, "g[data-points]", "aria-hidden") == ["true"]
+      assert attribute(doc, @ticks, "aria-hidden") == ["true"]
+      assert attribute(doc, @span, "aria-hidden") == ["true"]
+      assert attribute(doc, @points, "aria-hidden") == ["true"]
     end
 
     test "has no class, no style and no colour: the stylesheet has the look" do
@@ -77,22 +87,22 @@ defmodule RescordWeb.ChartComponentsTest do
       doc = points(3) |> chart() |> parse()
 
       assert attribute(doc, "svg[role=img]", "viewBox") == []
-      assert attribute(doc, "[data-dots] circle", "cx") == ["0.0%", "50.0%", "100.0%"]
-      assert attribute(doc, "[data-dots] circle", "r") == ["4", "4", "4"]
+      assert attribute(doc, @dots, "cx") == ["0.0%", "50.0%", "100.0%"]
+      assert attribute(doc, @dots, "r") == ["4", "4", "4"]
       # Only the line stretches.
       assert attribute(doc, "svg[role=img] > svg", "preserveAspectRatio") == ["none"]
-      assert [path] = attribute(doc, "path[data-line]", "d")
+      assert [path] = attribute(doc, "path[data-kind=line]", "d")
       assert path =~ ~r/^M0 [\d.]+L50 [\d.]+L100 [\d.]+$/
     end
 
     test "has the numbers of the ticks from the top down, and the two dates" do
       doc = points(3) |> chart() |> parse()
 
-      ticks = doc |> LazyHTML.query("ol[data-ticks] > li") |> Enum.map(&LazyHTML.text/1)
+      ticks = doc |> LazyHTML.query("#{@ticks} > li") |> Enum.map(&LazyHTML.text/1)
       assert ticks == Enum.sort_by(ticks, &String.to_integer/1, :desc)
-      assert count(doc, "[data-grid] line") == length(ticks)
+      assert count(doc, "#{@grid} line") == length(ticks)
 
-      assert doc |> LazyHTML.query("p[data-span] > span") |> Enum.map(&LazyHTML.text/1) ==
+      assert doc |> LazyHTML.query("#{@span} > span") |> Enum.map(&LazyHTML.text/1) ==
                ["2 November 2026", "4 November 2026"]
     end
 
@@ -100,35 +110,35 @@ defmodule RescordWeb.ChartComponentsTest do
       doc = points(3) |> chart(tick: &"#{Decimal.to_string(&1, :normal)} g") |> parse()
 
       assert doc
-             |> LazyHTML.query("ol[data-ticks] > li")
+             |> LazyHTML.query("#{@ticks} > li")
              |> Enum.all?(&(LazyHTML.text(&1) =~ " g"))
     end
 
     test "each point answers a press with its id, and has its words" do
       doc = points(3) |> chart(pick: "pick") |> parse()
 
-      assert attribute(doc, "[data-points] > g", "phx-click") == ["pick", "pick", "pick"]
-      assert attribute(doc, "[data-points] > g", "phx-value-point") == ["p1", "p2", "p3"]
-      assert count(doc, "[data-points] > g > rect") == 3
+      assert attribute(doc, "#{@points} > g", "phx-click") == ["pick", "pick", "pick"]
+      assert attribute(doc, "#{@points} > g", "phx-value-point") == ["p1", "p2", "p3"]
+      assert count(doc, "#{@points} > g > rect") == 3
 
-      assert doc |> LazyHTML.query("[data-points] text") |> Enum.map(&LazyHTML.text/1) ==
+      assert doc |> LazyHTML.query("#{@points} text") |> Enum.map(&LazyHTML.text/1) ==
                ["Day 1: 310 g", "Day 2: 320 g", "Day 3: 330 g"]
 
       # The words of a point at an edge stay in the plot.
-      assert attribute(doc, "[data-points] text", "text-anchor") == ["start", "middle", "end"]
+      assert attribute(doc, "#{@points} text", "text-anchor") == ["start", "middle", "end"]
     end
 
     test "marks the point that the person chose" do
       doc = points(3) |> chart(pick: "pick", selected: "p2") |> parse()
 
-      assert count(doc, "[data-points] > g[data-selected]") == 1
-      assert attribute(doc, "[data-points] > g[data-selected]", "phx-value-point") == ["p2"]
+      assert count(doc, "#{@points} > g[data-selected]") == 1
+      assert attribute(doc, "#{@points} > g[data-selected]", "phx-value-point") == ["p2"]
     end
 
     test "with no event, a point has its words for a pointer and takes no press" do
       doc = points(3) |> chart() |> parse()
 
-      assert count(doc, "[data-points] > g") == 3
+      assert count(doc, "#{@points} > g") == 3
       assert count(doc, "[phx-click]") == 0
       assert count(doc, "[phx-value-point]") == 0
     end
@@ -136,35 +146,35 @@ defmodule RescordWeb.ChartComponentsTest do
     test "with many points, draws the line and the newest dot alone" do
       doc = points(41) |> chart(pick: "pick") |> parse()
 
-      assert count(doc, "[data-dots]") == 0
-      assert count(doc, "circle[data-newest]") == 1
-      assert count(doc, "[data-points] > g") == 41
+      assert count(doc, @dots) == 0
+      assert count(doc, @newest) == 1
+      assert count(doc, "#{@points} > g") == 41
 
       doc = points(40) |> chart() |> parse()
-      assert count(doc, "[data-dots] circle") == 40
-      assert count(doc, "circle[data-newest]") == 0
+      assert count(doc, @dots) == 40
+      assert count(doc, @newest) == 0
     end
 
     test "with very many points, no point answers" do
       doc = points(121) |> chart(pick: "pick") |> parse()
 
-      assert count(doc, "[data-points]") == 0
+      assert count(doc, @points) == 0
       assert count(doc, "[phx-click]") == 0
-      assert count(doc, "path[data-line]") == 1
+      assert count(doc, "path[data-kind=line]") == 1
     end
 
     test "draws other series behind, on the same scale" do
       others = [Enum.map(points(3), &Map.delete(&1, :id)), Enum.take(points(3), 2)]
       doc = points(3) |> chart(context: others) |> parse()
 
-      assert count(doc, "path[data-context]") == 2
+      assert count(doc, "path[data-kind=context]") == 2
       # The series of the chart is the last path, so it is in front.
       assert doc |> LazyHTML.query("svg[role=img] > svg > path") |> Enum.count() == 3
 
       assert doc
              |> LazyHTML.query("svg[role=img] > svg > path")
              |> Enum.at(2)
-             |> LazyHTML.attribute("data-line") == [""]
+             |> LazyHTML.attribute("data-kind") == ["line"]
     end
 
     test "escapes the words that it is given" do
@@ -185,11 +195,11 @@ defmodule RescordWeb.ChartComponentsTest do
     test "is decoration: a screen reader does not see it" do
       doc = render_component(&sparkline/1, points: points(5)) |> parse()
 
-      assert attribute(doc, "svg[data-spark]", "aria-hidden") == ["true"]
-      assert attribute(doc, "svg[data-spark]", "focusable") == ["false"]
-      assert count(doc, "path[data-line]") == 1
+      assert attribute(doc, "svg[data-chart=spark]", "aria-hidden") == ["true"]
+      assert attribute(doc, "svg[data-chart=spark]", "focusable") == ["false"]
+      assert count(doc, "path[data-kind=line]") == 1
       # One dot: the newest value.
-      assert attribute(doc, "svg[data-spark] > circle", "cx") == ["100.0%"]
+      assert attribute(doc, "svg[data-chart=spark] > circle", "cx") == ["100.0%"]
     end
 
     test "has no class, no style and no colour" do
@@ -214,7 +224,7 @@ defmodule RescordWeb.ChartComponentsTest do
       doc = render_component(&sparkline/1, points: points(5), scale: scale) |> parse()
 
       # The fifth of ten days is not at the right edge.
-      assert attribute(doc, "svg[data-spark] > circle", "cx") == ["44.44%"]
+      assert attribute(doc, "svg[data-chart=spark] > circle", "cx") == ["44.44%"]
     end
   end
 
@@ -309,9 +319,9 @@ defmodule RescordWeb.ChartComponentsTest do
         chart(points, step: true, scale: scale, rules: [Decimal.new(400)])
         |> parse()
 
-      [line] = attribute(doc, "path[data-line]", "d")
+      [line] = attribute(doc, "path[data-kind=line]", "d")
       assert line =~ ~r/^M0 [\d.]+H50V[\d.]+H100V[\d.]+$/
-      assert attribute(doc, "line[data-rule]", "y1") == ["0.0%"]
+      assert attribute(doc, "line[data-kind=rule]", "y1") == ["0.0%"]
     end
   end
 
@@ -334,9 +344,9 @@ defmodule RescordWeb.ChartComponentsTest do
 
       assert attribute(doc, "svg[role=img]", "aria-describedby") == ["moves-summary"]
       assert doc |> LazyHTML.query("#moves-summary") |> LazyHTML.text() =~ "3 arrivals"
-      assert count(doc, "rect[data-up]") == 2
-      assert count(doc, "rect[data-down]") == 1
-      assert attribute(doc, "rect[data-down]", "height") == ["50.0%"]
+      assert count(doc, "rect[data-kind=up]") == 2
+      assert count(doc, "rect[data-kind=down]") == 1
+      assert attribute(doc, "rect[data-kind=down]", "height") == ["50.0%"]
     end
   end
 
@@ -373,9 +383,12 @@ defmodule RescordWeb.ChartComponentsTest do
       assert doc |> LazyHTML.query("#stay-1 small") |> LazyHTML.text() == "Stray, 45 days"
       assert attribute(doc, "li svg", "aria-hidden") == ["true", "true"]
       assert attribute(doc, "rect", "width") == ["12.3%", "20.0%"]
-      assert count(doc, "rect[data-open]") == 1
+      assert count(doc, "rect[data-kind=open]") == 1
 
-      assert doc |> LazyHTML.query("svg[data-scale] text") |> LazyHTML.text() |> String.trim() ==
+      assert doc
+             |> LazyHTML.query("figure[data-chart=timeline] > svg text")
+             |> LazyHTML.text()
+             |> String.trim() ==
                "Jul"
     end
   end
@@ -400,7 +413,7 @@ defmodule RescordWeb.ChartComponentsTest do
         )
         |> parse()
 
-      assert attribute(doc, "circle[data-entry]", "cx") == ["10.0%", "60.0%"]
+      assert attribute(doc, "circle[data-kind=entry]", "cx") == ["10.0%", "60.0%"]
     end
   end
 
@@ -430,10 +443,10 @@ defmodule RescordWeb.ChartComponentsTest do
       assert attribute(doc, "svg[role=img]", "aria-label") == ["The spending by category"]
       assert attribute(doc, "svg[role=img]", "aria-describedby") == ["spending-summary"]
       assert doc |> LazyHTML.query("figcaption") |> LazyHTML.text() == "\$400.00 spent."
-      assert count(doc, "rect[data-group]") == 2
+      assert count(doc, "rect[data-part=group]") == 2
       assert count(doc, "rect[data-part=part]") == 1
       assert count(doc, "rect[data-part=rest]") == 1
-      assert attribute(doc, "rect[data-group]", "width") == ["75.0%", "25.0%"]
+      assert attribute(doc, "rect[data-part=group]", "width") == ["75.0%", "25.0%"]
 
       assert doc |> LazyHTML.query("text") |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim())) ==
                ["1", "2"]

@@ -1088,11 +1088,19 @@ section:has(> output) > ol > li {
  * and a word keeps its size at each width. Only the line is in a nested
  * `<svg>` that stretches, and its stroke does not stretch with it.
  *
- *   <figure data-chart>
- *     <div data-plot>
- *       <ol data-ticks>…</ol>          the numbers of the value axis
- *       <svg role="img">…</svg>        the grid, the line, the dots, the points
- *       <p data-span>…</p>             the first and the last date
+ * The root of a chart says its kind: `data-chart="line"`, `"bars"`,
+ * `"timeline"`, `"treemap"` or `"spark"`. A drawn mark that is one of
+ * several kinds has `data-kind`, with the words of its swatch in the key:
+ * `line`, `context`, `ahead`, `rule`, `moment`, `up`, `down`, `open`,
+ * `now`, `given`, `missed` and `entry`.
+ *
+ *   <figure data-chart="line">
+ *     <div>                            the plot
+ *       <ol>…</ol>                     the numbers of the value axis
+ *       <svg role="img">               the grid (the first g), the rules
+ *         …                            and moments, the line, the dots,
+ *       </svg>                         and the points (the g of groups)
+ *       <p>…</p>                       the first and the last date
  *     </div>
  *     <figcaption>…</figcaption>       what the chart shows, in words
  *   </figure>
@@ -1101,13 +1109,10 @@ section:has(> output) > ol > li {
  * series of the others behind it, and the rule colour is the grid. It
  * never uses the colour of a state.
  */
-figure[data-chart] {
-  margin-inline: 0;
-}
 
 /* The numbers take the width that they need, and the plot takes the rest.
    The room above the plot is for the words of a point. */
-[data-plot] {
+figure[data-chart="line"] > div {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.375rem 0.5rem;
@@ -1117,7 +1122,7 @@ figure[data-chart] {
 
 /* A number has no height, so its middle is on its line of the grid: the
    first on the top line, the last on the bottom line. */
-ol[data-ticks] {
+figure[data-chart="line"] > div > ol {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1129,7 +1134,7 @@ ol[data-ticks] {
   list-style: none;
 }
 
-ol[data-ticks] > li {
+figure[data-chart="line"] > div > ol > li {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1138,31 +1143,31 @@ ol[data-ticks] > li {
 }
 
 /* A dot on the edge of the plot is drawn past the edge. */
-[data-plot] > svg {
+figure[data-chart="line"] > div > svg {
   inline-size: 100%;
   block-size: 11rem;
   overflow: visible;
 }
 
-[data-plot] svg svg,
-svg[data-spark] > svg {
+figure[data-chart="line"] > div > svg > svg,
+svg[data-chart="spark"] > svg {
   overflow: visible;
 }
 
-[data-grid] line {
+/* The grid is the first group of the plot. */
+figure[data-chart="line"] > div > svg > g:first-child line {
   stroke: var(--border);
   stroke-width: 1;
 }
 
-path[data-line],
-path[data-context] {
+path:is([data-kind="line"], [data-kind="context"]) {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-path[data-line] {
+path[data-kind="line"] {
   stroke: var(--accent);
   stroke-width: 2;
 }
@@ -1170,7 +1175,7 @@ path[data-line] {
 /* A forecast after the last point (ADR 0123): the lead colour, dashed, as
    it has not happened. A moment, such as the expiry of a lot, is a dotted
    line across the plot. */
-path[data-ahead] {
+path[data-kind="ahead"] {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
@@ -1178,23 +1183,24 @@ path[data-ahead] {
   vector-effect: non-scaling-stroke;
 }
 
-[data-plot] line[data-moment] {
+figure[data-chart="line"] line[data-kind="moment"] {
   stroke: var(--text);
   stroke-width: 1.5;
   stroke-dasharray: 2 3;
 }
 
 /* The series of the others, behind the one that the chart is about. */
-path[data-context] {
+path[data-kind="context"] {
   stroke: var(--field);
   stroke-width: 1.5;
   opacity: 0.4;
 }
 
 /* A dot has a ring of the ground, so it is apart from the line and from
-   the dot beside it. */
-[data-dots] circle,
-circle[data-newest] {
+   the dot beside it. The dots are a group of circles, or the newest point
+   alone when there are too many for a dot each. */
+figure[data-chart="line"] > div > svg > g > circle,
+figure[data-chart="line"] > div > svg > circle {
   fill: var(--accent);
   stroke: var(--surface);
   stroke-width: 2;
@@ -1204,52 +1210,53 @@ circle[data-newest] {
  * A point that answers: the band of the plot that is nearest to it takes
  * the press and the pointer. A rule, a ring and the words of the point
  * show for the point that the person chose, and for the one below a
- * pointer that hovers.
+ * pointer that hovers. The points are the group of groups, one for each.
  */
-[data-points] rect {
+figure[data-chart="line"] > div > svg > g:has(> g) rect {
   fill: transparent;
   pointer-events: all;
 }
 
-[data-points] line {
+figure[data-chart="line"] > div > svg > g:has(> g) line {
   stroke: var(--field);
   stroke-width: 1;
 }
 
-[data-points] circle {
+figure[data-chart="line"] > div > svg > g:has(> g) circle {
   fill: var(--surface);
   stroke: var(--accent);
   stroke-width: 3;
 }
 
-[data-points] text {
+figure[data-chart="line"] > div > svg > g:has(> g) text {
   font-size: 0.8125rem;
   font-weight: 600;
   fill: var(--text);
 }
 
-[data-points] > g > :is(line, circle, text) {
+figure[data-chart="line"] > div > svg > g:has(> g) > g > :is(line, circle, text) {
   visibility: hidden;
   pointer-events: none;
 }
 
-[data-points] > g[data-selected] > :is(line, circle, text) {
+figure[data-chart="line"] > div > svg > g:has(> g) > g[data-selected] > :is(line, circle, text) {
   visibility: visible;
 }
 
 @media (hover: hover) {
-  [data-points] > g:hover > :is(line, circle, text) {
+  figure[data-chart="line"] > div > svg > g:has(> g) > g:hover > :is(line, circle, text) {
     visibility: visible;
   }
 
   /* One point has its words at a time: the one below the pointer. */
-  [data-points]:has(> g:hover) > g[data-selected]:not(:hover) > text {
+  figure[data-chart="line"] > div > svg > g:has(> g:hover) > g[data-selected]:not(:hover) > text {
     visibility: hidden;
   }
 }
 
 /* The first and the last date, below the two ends of the plot. */
-p[data-span] {
+figure[data-chart="line"] > div > p,
+figure[data-chart="bars"] > p {
   display: flex;
   grid-column: 2;
   gap: 1rem;
@@ -1259,6 +1266,7 @@ p[data-span] {
   color: var(--muted);
 }
 
+/* The words of a chart, which a photo's caption does not share. */
 figure[data-chart] > figcaption {
   margin-block-start: 0.75rem;
   font-size: 0.8125rem;
@@ -1267,7 +1275,7 @@ figure[data-chart] > figcaption {
 
 /* A rule across the plot at a value, such as the room of the housing
    (ADR 0118): dashed, so it is apart from the line of the values. */
-[data-plot] line[data-rule] {
+figure[data-chart="line"] line[data-kind="rule"] {
   stroke: var(--field);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
@@ -1276,27 +1284,27 @@ figure[data-chart] > figcaption {
 /* Bars above and below a line (ADR 0118): the count above is the lead
    colour, and the count below the colour of an edge, with the key in
    words beside them. */
-svg[data-bars] {
+figure[data-chart="bars"] > svg {
   display: block;
   inline-size: 100%;
   block-size: 4rem;
   overflow: visible;
 }
 
-svg[data-bars] rect[data-up] {
+figure[data-chart="bars"] > svg rect[data-kind="up"] {
   fill: var(--accent);
 }
 
-svg[data-bars] rect[data-down] {
+figure[data-chart="bars"] > svg rect[data-kind="down"] {
   fill: var(--field);
 }
 
-svg[data-bars] line {
+figure[data-chart="bars"] > svg line {
   stroke: var(--border);
 }
 
 /* A sparkline: the line alone, beside a value that the page writes. */
-svg[data-spark] {
+svg[data-chart="spark"] {
   flex: none;
   inline-size: 4.5rem;
   block-size: 1.5rem;
@@ -1304,7 +1312,7 @@ svg[data-spark] {
   vertical-align: middle;
 }
 
-svg[data-spark] > circle {
+svg[data-chart="spark"] > circle {
   fill: var(--accent);
 }
 
@@ -1316,12 +1324,18 @@ svg[data-spark] > circle {
  * the bars show, so the bars and the scale are decoration. On a phone the
  * name is above its bar; a wider screen puts it beside the bar, and moves
  * the scale over the bars.
+ *
+ *   <figure data-chart="timeline">
+ *     <svg>…</svg>                     the scale: a label for each month
+ *     <ol><li><p>…</p><svg>…</svg></li></ol>
+ *     <figcaption>…</figcaption>
+ *   </figure>
  */
-figure[data-timeline] {
+figure[data-chart="timeline"] {
   --name: 0rem;
 }
 
-figure[data-timeline] > svg[data-scale] {
+figure[data-chart="timeline"] > svg {
   display: block;
   inline-size: calc(100% - var(--name));
   block-size: 1.25rem;
@@ -1329,36 +1343,36 @@ figure[data-timeline] > svg[data-scale] {
   overflow: visible;
 }
 
-figure[data-timeline] > svg[data-scale] text {
+figure[data-chart="timeline"] > svg text {
   font-size: 0.6875rem;
   fill: var(--muted);
 }
 
 /* A phone shows the label of each quarter; a wider screen each month. */
-figure[data-timeline] > svg[data-scale] text[data-minor] {
+figure[data-chart="timeline"] > svg text[data-minor] {
   display: none;
 }
 
 @media (min-width: 40rem) {
-  figure[data-timeline] > svg[data-scale] text[data-minor] {
+  figure[data-chart="timeline"] > svg text[data-minor] {
     display: inline;
   }
 }
 
-figure[data-timeline] > ol {
+figure[data-chart="timeline"] > ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-figure[data-timeline] > ol > li {
+figure[data-chart="timeline"] > ol > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   padding-block: 0.375rem;
   border-block-end: 1px solid var(--border);
 }
 
-figure[data-timeline] > ol > li > p {
+figure[data-chart="timeline"] > ol > li > p {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.5rem;
@@ -1367,28 +1381,28 @@ figure[data-timeline] > ol > li > p {
   line-height: 1.3;
 }
 
-figure[data-timeline] > ol > li > p > small {
+figure[data-chart="timeline"] > ol > li > p > small {
   font-size: 0.75rem;
   color: var(--muted);
 }
 
-figure[data-timeline] > ol > li > svg {
+figure[data-chart="timeline"] > ol > li > svg {
   display: block;
   inline-size: 100%;
   block-size: 1rem;
   overflow: visible;
 }
 
-figure[data-timeline] > ol > li > svg line {
+figure[data-chart="timeline"] > ol > li > svg line {
   stroke: var(--border);
 }
 
-figure[data-timeline] > ol > li > svg rect {
+figure[data-chart="timeline"] > ol > li > svg rect {
   fill: var(--accent);
 }
 
 /* A span that goes on is dashed, and lighter: it has no end yet. */
-figure[data-timeline] > ol > li > svg rect[data-open] {
+figure[data-chart="timeline"] > ol > li > svg rect[data-kind="open"] {
   fill: var(--heat-2);
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -1397,40 +1411,40 @@ figure[data-timeline] > ol > li > svg rect[data-open] {
 
 /* A dose given is a tick across its bar, a dose due and not given a ring,
    and now a dotted line (ADR 0122): shapes, never a colour alone. */
-figure[data-timeline] > ol > li > svg line[data-given] {
+figure[data-chart="timeline"] > ol > li > svg line[data-kind="given"] {
   stroke: var(--text);
   stroke-width: 2;
 }
 
-figure[data-timeline] > ol > li > svg circle[data-missed] {
+figure[data-chart="timeline"] > ol > li > svg circle[data-kind="missed"] {
   fill: var(--surface);
   stroke: var(--text);
   stroke-width: 1.5;
 }
 
 /* A journal entry is a dot (ADR 0128). */
-figure[data-timeline] > ol > li > svg circle[data-entry] {
+figure[data-chart="timeline"] > ol > li > svg circle[data-kind="entry"] {
   fill: var(--accent);
 }
 
-figure[data-timeline] > ol > li > svg line[data-now] {
+figure[data-chart="timeline"] > ol > li > svg line[data-kind="now"] {
   stroke: var(--text);
   stroke-width: 1.5;
   stroke-dasharray: 2 3;
 }
 
 @media (min-width: 40rem) {
-  figure[data-timeline] {
+  figure[data-chart="timeline"] {
     --name: 16.5rem;
   }
 
-  figure[data-timeline] > ol > li {
+  figure[data-chart="timeline"] > ol > li {
     grid-template-columns: 16rem minmax(0, 1fr);
     gap: 0.5rem;
     align-items: center;
   }
 
-  figure[data-timeline] > ol > li > p {
+  figure[data-chart="timeline"] > ol > li > p {
     flex-direction: column;
     align-items: start;
   }
@@ -1439,8 +1453,10 @@ figure[data-timeline] > ol > li > svg line[data-now] {
 /* ----------------------------------------------------------- tree maps */
 
 /* A tree map (ADR 0126) has the shape for which Chart.treemap/3 placed its
-   boxes: 3 wide to 2 high. The ground of the page parts the boxes. */
-figure[data-treemap] > svg {
+   boxes: 3 wide to 2 high. The ground of the page parts the boxes. A box
+   is `data-part="ground"` (the ground of a group), `"part"`, `"rest"`, or
+   `"group"` (the outline of a group, above its parts). */
+figure[data-chart="treemap"] > svg {
   display: block;
   inline-size: 100%;
   max-inline-size: 48rem;
@@ -1448,33 +1464,33 @@ figure[data-treemap] > svg {
   aspect-ratio: 3 / 2;
 }
 
-figure[data-treemap] rect[data-ground],
-figure[data-treemap] rect[data-part="rest"] {
+figure[data-chart="treemap"] rect[data-part="ground"],
+figure[data-chart="treemap"] rect[data-part="rest"] {
   fill: var(--heat-1);
 }
 
-figure[data-treemap] rect[data-part] {
+figure[data-chart="treemap"] rect:is([data-part="part"], [data-part="rest"]) {
   stroke: var(--bg);
   stroke-width: 1.5;
 }
 
-figure[data-treemap] rect[data-part="part"] {
+figure[data-chart="treemap"] rect[data-part="part"] {
   fill: var(--heat-3);
 }
 
-figure[data-treemap] rect[data-group] {
+figure[data-chart="treemap"] rect[data-part="group"] {
   fill: none;
   stroke: var(--bg);
   stroke-width: 4;
 }
 
-figure[data-treemap] circle {
+figure[data-chart="treemap"] circle {
   fill: var(--surface);
   stroke: var(--accent);
   stroke-width: 1.5;
 }
 
-figure[data-treemap] text {
+figure[data-chart="treemap"] text {
   font-size: 0.75rem;
   font-weight: 700;
   fill: var(--text);
@@ -2060,7 +2076,7 @@ dl[data-measures] dd {
  * line of the member is in front of the lines of the others.
  *
  *   <ul data-multiples>
- *     <li><a href="…">Biscuit</a> <strong>1,095 g</strong> <small>…</small> <svg data-spark>…</svg></li>
+ *     <li><a href="…">Biscuit</a> <strong>1,095 g</strong> <small>…</small> <svg data-chart="spark">…</svg></li>
  *   </ul>
  */
 ul[data-multiples] {
@@ -2116,7 +2132,7 @@ ul[data-multiples] small {
   color: var(--muted);
 }
 
-ul[data-multiples] svg[data-spark] {
+ul[data-multiples] svg[data-chart="spark"] {
   inline-size: 100%;
   block-size: 4.5rem;
   margin-block: 0.75rem 0.25rem;

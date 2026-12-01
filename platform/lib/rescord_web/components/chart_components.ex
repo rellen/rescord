@@ -15,7 +15,12 @@ defmodule RescordWeb.ChartComponents do
   The numbers of the value axis and the two dates below the plot are HTML,
   so they take the font of the page. The stylesheet has the look, in the
   section `charts` of `components.css`: the markup has no class, no colour
-  and no `style`.
+  and no `style`. The root of a chart has its kind in `data-chart`
+  (`"line"`, `"bars"`, `"timeline"`, `"treemap"` or `"spark"`), and the
+  stylesheet finds a part of it by its place in that root. A drawn mark
+  that is one of several kinds has its kind in `data-kind`, with the words
+  of its swatch in the key: `"line"`, `"rule"`, `"up"`, `"open"`, `"given"`
+  and so on.
 
   ## What a person who does not see the chart gets
 
@@ -112,18 +117,18 @@ defmodule RescordWeb.ChartComponents do
       )
 
     ~H"""
-    <figure data-chart id={@id}>
-      <div data-plot>
-        <ol data-ticks aria-hidden="true">
+    <figure data-chart="line" id={@id}>
+      <div>
+        <ol aria-hidden="true">
           <li :for={tick <- Enum.reverse(@scale.ticks)}>{@tick.(tick)}</li>
         </ol>
         <svg role="img" aria-label={@title} aria-describedby={"#{@id}-summary"} focusable="false">
-          <g data-grid>
+          <g>
             <line :for={y <- @grid} x1="0" x2="100%" y1={"#{y}%"} y2={"#{y}%"} />
           </g>
           <line
             :for={y <- @rule_places}
-            data-rule
+            data-kind="rule"
             x1="0"
             x2="100%"
             y1={"#{y}%"}
@@ -131,22 +136,22 @@ defmodule RescordWeb.ChartComponents do
           />
           <line
             :for={x <- @moment_places}
-            data-moment
+            data-kind="moment"
             x1={"#{x}%"}
             x2={"#{x}%"}
             y1="0"
             y2="100%"
           />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
-            <path :for={path <- @behind} data-context d={path} />
-            <path data-line d={@line} />
-            <path :if={@ahead_line} data-ahead d={@ahead_line} />
+            <path :for={path <- @behind} data-kind="context" d={path} />
+            <path data-kind="line" d={@line} />
+            <path :if={@ahead_line} data-kind="ahead" d={@ahead_line} />
           </svg>
-          <g :if={@dots?} data-dots>
+          <g :if={@dots?}>
             <circle :for={mark <- @marks} cx={"#{mark.x}%"} cy={"#{mark.y}%"} r="4" />
           </g>
-          <circle :if={!@dots?} data-newest cx={"#{@newest.x}%"} cy={"#{@newest.y}%"} r="4" />
-          <g :if={@answering?} data-points aria-hidden="true">
+          <circle :if={!@dots?} cx={"#{@newest.x}%"} cy={"#{@newest.y}%"} r="4" />
+          <g :if={@answering?} aria-hidden="true">
             <g
               :for={mark <- @marks}
               data-selected={mark.id == @selected}
@@ -160,7 +165,7 @@ defmodule RescordWeb.ChartComponents do
             </g>
           </g>
         </svg>
-        <p data-span aria-hidden="true"><span>{@from}</span><span>{@to}</span></p>
+        <p aria-hidden="true"><span>{@from}</span><span>{@to}</span></p>
       </div>
       <figcaption id={"#{@id}-summary"}>{@summary}</figcaption>
     </figure>
@@ -197,10 +202,10 @@ defmodule RescordWeb.ChartComponents do
       )
 
     ~H"""
-    <svg data-spark aria-hidden="true" focusable="false" {@rest}>
+    <svg data-chart="spark" aria-hidden="true" focusable="false" {@rest}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
-        <path :for={path <- @behind} data-context d={path} />
-        <path :if={@line != ""} data-line d={@line} />
+        <path :for={path <- @behind} data-kind="context" d={path} />
+        <path :if={@line != ""} data-kind="line" d={@line} />
       </svg>
       <circle :if={@newest} cx={"#{@newest.x}%"} cy={"#{@newest.y}%"} r="3" />
     </svg>
@@ -239,18 +244,12 @@ defmodule RescordWeb.ChartComponents do
     assigns = assign(assigns, :bars, Chart.bars(assigns.pairs))
 
     ~H"""
-    <figure data-chart id={@id}>
-      <svg
-        data-bars
-        role="img"
-        aria-label={@title}
-        aria-describedby={"#{@id}-summary"}
-        focusable="false"
-      >
+    <figure data-chart="bars" id={@id}>
+      <svg role="img" aria-label={@title} aria-describedby={"#{@id}-summary"} focusable="false">
         <g :for={bar <- @bars}>
           <rect
             :if={bar.up > 0}
-            data-up
+            data-kind="up"
             x={"#{bar.x}%"}
             y={"#{50 - bar.up}%"}
             width={"#{bar.width}%"}
@@ -258,7 +257,7 @@ defmodule RescordWeb.ChartComponents do
           />
           <rect
             :if={bar.down > 0}
-            data-down
+            data-kind="down"
             x={"#{bar.x}%"}
             y="50%"
             width={"#{bar.width}%"}
@@ -267,7 +266,7 @@ defmodule RescordWeb.ChartComponents do
         </g>
         <line x1="0" x2="100%" y1="50%" y2="50%" />
       </svg>
-      <p data-span aria-hidden="true"><span>{@from}</span><span>{@to}</span></p>
+      <p aria-hidden="true"><span>{@from}</span><span>{@to}</span></p>
       <figcaption id={"#{@id}-summary"}>{@summary}</figcaption>
     </figure>
     """
@@ -308,8 +307,8 @@ defmodule RescordWeb.ChartComponents do
 
   def timeline(assigns) do
     ~H"""
-    <figure data-chart data-timeline>
-      <svg data-scale aria-hidden="true" focusable="false">
+    <figure data-chart="timeline">
+      <svg aria-hidden="true" focusable="false">
         <text :for={tick <- @ticks} x={"#{tick.x}%"} y="75%" data-minor={tick[:minor]}>
           {tick.label}
         </text>
@@ -329,20 +328,20 @@ defmodule RescordWeb.ChartComponents do
               y="20%"
               height="60%"
               rx="3"
-              data-open={bar[:open]}
+              data-kind={bar[:open] && "open"}
             />
-            <line :if={@now} data-now x1={"#{@now}%"} x2={"#{@now}%"} y1="0" y2="100%" />
+            <line :if={@now} data-kind="now" x1={"#{@now}%"} x2={"#{@now}%"} y1="0" y2="100%" />
             <g :for={mark <- row[:marks] || []}>
               <line
                 :if={mark.kind == "given"}
-                data-given
+                data-kind="given"
                 x1={"#{mark.x}%"}
                 x2={"#{mark.x}%"}
                 y1="12%"
                 y2="88%"
               />
-              <circle :if={mark.kind == "missed"} data-missed cx={"#{mark.x}%"} cy="50%" r="4" />
-              <circle :if={mark.kind == "entry"} data-entry cx={"#{mark.x}%"} cy="50%" r="3" />
+              <circle :if={mark.kind == "missed"} data-kind="missed" cx={"#{mark.x}%"} cy="50%" r="4" />
+              <circle :if={mark.kind == "entry"} data-kind="entry" cx={"#{mark.x}%"} cy="50%" r="3" />
             </g>
           </svg>
         </li>
@@ -366,6 +365,10 @@ defmodule RescordWeb.ChartComponents do
     * `"part"`: a part of a group, such as a resident;
     * `"rest"`: what is in a group and no part, such as no resident.
 
+  Each box is a `rect` with its kind in `data-part`. A group is drawn
+  twice: its ground (`data-part="ground"`) below its parts, and its outline
+  (`data-part="group"`) above them.
+
   ## Examples
 
       <.treemap
@@ -388,11 +391,11 @@ defmodule RescordWeb.ChartComponents do
       )
 
     ~H"""
-    <figure data-chart data-treemap id={@id}>
+    <figure data-chart="treemap" id={@id}>
       <svg role="img" aria-label={@title} aria-describedby={"#{@id}-summary"} focusable="false">
         <rect
           :for={box <- @groups}
-          data-ground
+          data-part="ground"
           x={"#{box.x}%"}
           y={"#{box.y}%"}
           width={"#{box.width}%"}
@@ -408,7 +411,7 @@ defmodule RescordWeb.ChartComponents do
         />
         <rect
           :for={box <- @groups}
-          data-group
+          data-part="group"
           x={"#{box.x}%"}
           y={"#{box.y}%"}
           width={"#{box.width}%"}

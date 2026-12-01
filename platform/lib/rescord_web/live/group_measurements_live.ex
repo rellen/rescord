@@ -440,7 +440,7 @@ defmodule RescordWeb.GroupMeasurementsLive do
         path={&page_path(@organisation, @group, @kind.id, &1)}
       />
 
-      <p :if={@unit} data-scale>{scale_words(@scale, @unit, @organisation)}</p>
+      <p :if={@unit}>{scale_words(@scale, @unit, @organisation)}</p>
 
       <.member_tiles
         :if={@kind}

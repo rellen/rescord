@@ -137,7 +137,7 @@ defmodule RescordWeb.ConditionsInsightsLive do
           now. The more new cases of a condition in a week, the stronger the colour. A condition
           starts with a diagnosis in the journal.
         </p>
-        <figure data-chart>
+        <figure>
           <.heat_table
             id="conditions"
             variant="numbers"

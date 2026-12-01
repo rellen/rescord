@@ -291,7 +291,7 @@ defmodule RescordWeb.CareInsightsLive do
           an hour after it, the stronger the colour of its square. A dot is a day with a task
           skipped or overdue.
         </p>
-        <figure data-chart>
+        <figure>
           <.heat_table
             id="calendar"
             summary={@calendar.summary}
@@ -317,7 +317,7 @@ defmodule RescordWeb.CareInsightsLive do
           The tasks that the routines and the members have planned for each day after today. The
           small number is the day of the month.
         </p>
-        <figure data-chart>
+        <figure>
           <.heat_table
             id="coming"
             variant="numbers"

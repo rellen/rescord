@@ -50,6 +50,11 @@ details {
   margin-block: 0 1rem;
 }
 
+/* A figure, a chart or a photo, is as wide as the text around it. */
+figure {
+  margin-inline: 0;
+}
+
 main > :first-child,
 hgroup > :first-child {
   margin-block-start: 0;
