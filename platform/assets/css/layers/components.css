@@ -1995,7 +1995,7 @@ nav[aria-label="Time range"] > a:focus-visible {
 }
 
 /* The cards take as many columns as fit: one on a phone. */
-div:has(> article:has(> h2 + p > strong + span)) {
+div:has(> article > h2 + p > strong + span) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
   gap: 1rem;
@@ -2003,7 +2003,7 @@ div:has(> article:has(> h2 + p > strong + span)) {
   margin-block-end: 1rem;
 }
 
-div:has(> article:has(> h2 + p > strong + span)) > article {
+div:has(> article > h2 + p > strong + span) > article {
   margin: 0;
 }
 
@@ -2446,7 +2446,7 @@ li > data + svg {
 
 /* The heading of a list of counts is small: a section has two or three
    lists. */
-h3:has(+ ul:has(> li > data + svg)) {
+h3:has(+ ul > li > data + svg) {
   margin-block: 1rem 0.5rem;
   font-size: 1rem;
 }

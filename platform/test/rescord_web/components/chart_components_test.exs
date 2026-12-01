@@ -270,7 +270,9 @@ defmodule RescordWeb.ChartComponentsTest do
       assert count(doc, "tbody th[scope=row]") == 2
 
       # The short words show, and the whole words are for a screen reader.
-      assert doc |> LazyHTML.query("thead th > span:not([aria-hidden])") |> Enum.map(&LazyHTML.text/1) ==
+      assert doc
+             |> LazyHTML.query("thead th > span:not([aria-hidden])")
+             |> Enum.map(&LazyHTML.text/1) ==
                ["Day of the week", "Week of 1 June 2026", "Week of 8 June 2026"]
 
       assert attribute(doc, "tbody th > span[aria-hidden]", "aria-hidden") == ["true", "true"]
