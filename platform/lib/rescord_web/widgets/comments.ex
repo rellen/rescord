@@ -291,7 +291,7 @@ defmodule RescordWeb.Widgets.Comments do
       <.problems list={@state.problems} />
 
       <p :if={@state.comments == []}>No comment yet.</p>
-      <ol :if={@state.comments != []} data-comments>
+      <ol :if={@state.comments != []}>
         <li
           :for={comment <- @state.comments}
           :key={comment.id}
@@ -366,7 +366,6 @@ defmodule RescordWeb.Widgets.Comments do
         id={form_id(@state.key)}
         phx-change={event("draft")}
         phx-submit={event("post")}
-        data-comment
       >
         <input type="hidden" name="widget" value={@state.key} />
         <.input
@@ -403,8 +402,8 @@ defmodule RescordWeb.Widgets.Comments do
         </footer>
       </form>
 
-      <p :if={@state.following?} data-follow>
-        You get a notification for each new comment here.
+      <footer :if={@state.following?}>
+        <p>You get a notification for each new comment here.</p>
         <button
           type="button"
           data-variant="secondary"
@@ -413,9 +412,9 @@ defmodule RescordWeb.Widgets.Comments do
         >
           Stop notifications for this
         </button>
-      </p>
-      <p :if={!@state.following? and @state.can_write?} data-follow>
-        You get no notification for this.
+      </footer>
+      <footer :if={!@state.following? and @state.can_write?}>
+        <p>You get no notification for this.</p>
         <button
           type="button"
           data-variant="secondary"
@@ -424,7 +423,7 @@ defmodule RescordWeb.Widgets.Comments do
         >
           Get notifications for this
         </button>
-      </p>
+      </footer>
     </section>
     """
   end

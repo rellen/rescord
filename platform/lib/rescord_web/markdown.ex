@@ -28,13 +28,13 @@ defmodule RescordWeb.Markdown do
 
   @schemes ~w(https http mailto)
 
-  @doc "A comment in its HTML, in a `div` with `data-markdown`."
+  @doc "A comment in its HTML, in a `div`."
   attr :text, :string, required: true
   attr :rest, :global
 
   def markdown(assigns) do
     ~H"""
-    <div data-markdown {@rest}>{to_html(@text)}</div>
+    <div {@rest}>{to_html(@text)}</div>
     """
   end
 

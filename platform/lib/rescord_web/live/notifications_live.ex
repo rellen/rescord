@@ -294,7 +294,7 @@ defmodule RescordWeb.NotificationsLive do
         <p :if={@notifications == []}>
           You have no notification yet. One comes here when a member tells you about a comment, when somebody comments on a record where you pressed Get notifications for this, and when a task of yours with a reminder is near its time.
         </p>
-        <ul :if={@notifications != []} data-notifications>
+        <ul :if={@notifications != []}>
           <li
             :for={row <- @notifications}
             id={"notification-#{row.notification.id}"}
