@@ -2498,14 +2498,14 @@ section:has(> details > pre) > div > :last-child {
 
 /* The link to Ruby is in the bar of a phone, between the name of the site
    and the button of the menu: one press from any place of any page. */
-header > nav > a[data-ruby] {
+header > nav > a[href$="/ruby"] {
   gap: 0.375rem;
   padding-inline: 0.625rem;
   font-weight: 600;
 }
 
 /* The mark of Ruby is a gem in the lead colour. */
-a[data-ruby] > svg,
+header > nav > a[href$="/ruby"] > svg,
 section[data-log] h2 > svg {
   color: var(--accent);
 }
@@ -2513,7 +2513,7 @@ section[data-log] h2 > svg {
 /* A narrow phone has no room for three things with words in the bar. The
    name of the site stays for a screen reader, and the mark stays in view. */
 @media (width < 22.5rem) {
-  header > nav:has(> a[data-ruby]) > a:first-child > span {
+  header > nav:has(> a[href$="/ruby"]) > a:first-child > span {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -2528,23 +2528,23 @@ section[data-log] h2 > svg {
    1280 pixels. The menu has no second link to Ruby: the bar is in the same
    navigation, and one link says it once. */
 @media (width >= 60rem) {
-  header > nav:has(> a[data-ruby]) {
+  header > nav:has(> a[href$="/ruby"]) {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
 
-  header > nav > a[data-ruby] {
+  header > nav > a[href$="/ruby"] {
     grid-row: 1;
     grid-column: 3;
   }
 
-  header > nav:has(> a[data-ruby]) > a[data-inbox] {
+  header > nav:has(> a[href$="/ruby"]) > a[href$="/notifications"] {
     grid-column: 4;
   }
 }
 
 /* The link in the bar says that the page is the page of Ruby, as a link
    of the menu says it of its page. */
-header > nav > a[data-ruby][aria-current] {
+header > nav > a[href$="/ruby"][aria-current] {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }

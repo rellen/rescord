@@ -81,7 +81,6 @@ defmodule RescordWeb.Layouts do
         <.link
           :if={@ruby && @organisation}
           navigate={~p"/o/#{@organisation.short_name}/ruby"}
-          data-ruby
           aria-current={current(@section, :ruby)}
         >
           <.icon name={Icons.section(:ruby)} /> Ruby
@@ -335,7 +334,6 @@ defmodule RescordWeb.Layouts do
     ~H"""
     <.link
       navigate={~p"/o/#{@organisation.short_name}/notifications"}
-      data-inbox
       aria-current={@current && "true"}
     >
       <.icon name="bell" /><span>{gettext("Notifications")}</span>

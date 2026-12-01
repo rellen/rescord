@@ -59,6 +59,26 @@ defmodule RescordWeb.Features.RubyTest do
     do:
       within(session, last() |> link(~r/^#{name} /), &assert_has(&1, ":scope[aria-current=page]"))
 
+  defp site, do: navigation("Site")
+
+  # Where the browser draws the one element that a locator finds.
+  defp box(session, locator) do
+    unwrap(session, fn %{frame_id: frame} ->
+      {:ok, box} =
+        PlaywrightEx.Locator.evaluate(frame,
+          selector: RescordWeb.Roles.playwright(locator),
+          expression: "(element) => element.getBoundingClientRect().toJSON()",
+          is_function: true,
+          timeout: 5_000
+        )
+
+      send(self(), {:box, box})
+    end)
+
+    assert_received {:box, box}
+    box
+  end
+
   defp links_to(session, locator, path),
     do: within(session, locator, &assert_has(&1, ":scope[href=\"#{path}\"]"))
 
@@ -137,26 +157,18 @@ defmodule RescordWeb.Features.RubyTest do
     |> sign_in_with_link(@address)
     |> visit(biscuit)
     |> assert_connected()
-    |> evaluate(
-      """
-      (() => {
-        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-        const links = document.querySelectorAll("header nav a[data-ruby]");
-        return {
-          links: links.length,
-          ruby: box("header > nav > a[data-ruby]"),
-          bell: box("header > nav > a[data-inbox]"),
-          parts: box("#site-menu ul:first-child").top
-        };
-      })()
-      """,
-      fn bar ->
-        assert bar["links"] == 1
-        assert bar["ruby"]["width"] > 0, "the link to Ruby is not in view"
-        assert bar["ruby"]["bottom"] <= bar["parts"], "the link to Ruby is below the first row"
-        assert bar["ruby"]["right"] <= bar["bell"]["left"], "the link to Ruby is after the bell"
-      end
-    )
+    |> assert_has(site() |> link("Ruby"), count: 1)
+    |> then(fn session ->
+      ruby = box(session, site() |> link("Ruby"))
+      bell = box(session, site() |> link(~r/^Notifications/))
+      # The first link of the second row: the parts of the organisation.
+      parts = box(session, site() |> link("Wattle Creek"))
+
+      assert ruby["width"] > 0, "the link to Ruby is not in view"
+      assert ruby["bottom"] <= parts["top"], "the link to Ruby is below the first row"
+      assert ruby["right"] <= bell["left"], "the link to Ruby is after the bell"
+      session
+    end)
   end
 
   @tag browser_context_opts: [viewport: %{width: 1280, height: 800}]
@@ -170,18 +182,14 @@ defmodule RescordWeb.Features.RubyTest do
     |> visit(context.ruby <> "/" <> pens.id)
     |> assert_connected()
     |> shown?("Who is in the pens")
-    |> evaluate(
-      """
-      (() => {
-        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-        return {beside: box("main > aside"), log: box("section[data-log]")};
-      })()
-      """,
-      fn boxes ->
-        assert boxes["beside"]["width"] > 0, "the conversations are not in view"
-        assert boxes["beside"]["right"] <= boxes["log"]["left"], "they are not beside it"
-      end
-    )
+    |> then(fn session ->
+      beside = box(session, last())
+      log = box(session, chat())
+
+      assert beside["width"] > 0, "the conversations are not in view"
+      assert beside["right"] <= log["left"], "they are not beside it"
+      session
+    end)
     |> click(last() |> link(~r/^Hay for December /))
     |> assert_has(main() |> heading(level: 1), text: "Hay for December")
     |> shown?("Hay for December")
