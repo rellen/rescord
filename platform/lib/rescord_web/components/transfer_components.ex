@@ -338,6 +338,7 @@ defmodule RescordWeb.TransferComponents do
   @doc "The transfers that the organisation received, or sent."
   attr :id, :string, required: true
   attr :title, :string, required: true
+  attr :table, :string, required: true, doc: "the name of the table, for a screen reader"
   attr :empty, :string, required: true
   attr :transfers, :list, required: true
   attr :organisation, :map, required: true
@@ -354,7 +355,7 @@ defmodule RescordWeb.TransferComponents do
         :if={@transfers != []}
         role="region"
         tabindex="0"
-        aria-labelledby={"#{@id}-heading"}
+        aria-label={@table}
       >
         <table>
           <thead>

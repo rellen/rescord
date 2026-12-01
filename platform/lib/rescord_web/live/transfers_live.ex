@@ -311,6 +311,7 @@ defmodule RescordWeb.TransfersLive do
       <.transfers_table
         id="received"
         title="Received"
+        table="The table of the transfers received"
         empty="No partner refuge has sent you a resident yet. When one does, it waits here for your answer."
         transfers={@received}
         organisation={@organisation}
@@ -321,6 +322,7 @@ defmodule RescordWeb.TransfersLive do
       <.transfers_table
         id="sent"
         title="Sent"
+        table="The table of the transfers sent"
         empty="You have sent no resident yet."
         transfers={@sent}
         organisation={@organisation}
