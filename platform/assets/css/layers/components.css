@@ -614,16 +614,26 @@ nav[aria-label="Albums"] a[aria-current="page"] {
   margin: 0;
 }
 
-/* ----------------------------------------------------------------- links */
+/* ----------------------------------------------------------------- cards */
 
 /*
- * A list of links that is a menu in the page: the parts of an organisation
- * on its first page, the organisations of a person. Each link is a card
- * that a finger presses, and the cards take as many columns as fit.
+ * A list of cards that is a menu in the page, and the cards take as many
+ * columns as fit (ADR 0145). A card is one of two kinds.
  *
- *   <ul data-links><li><a href="…">See the residents</a></li></ul>
+ * A link that is the whole card: the parts of an organisation on its first
+ * page, the organisations of a person.
+ *
+ *   <ul data-layout="cards"><li><a href="…">See the residents</a></li></ul>
+ *
+ * A link with a line under it that says what is behind it: the tools of an
+ * organisation (ADR 0072), the pages of insights (ADR 0116). A finger
+ * presses the whole card.
+ *
+ *   <ul data-layout="cards">
+ *     <li><a href="…">Dose calculator</a> <small>A body weight times…</small></li>
+ *   </ul>
  */
-ul[data-links] {
+ul[data-layout="cards"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: 0.5rem;
@@ -632,7 +642,7 @@ ul[data-links] {
   list-style: none;
 }
 
-ul[data-links] a {
+ul[data-layout="cards"] > li:where(:not(:has(> small))) > a {
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -648,7 +658,7 @@ ul[data-links] a {
 }
 
 /* The arrow says that the card goes to a page. It is no word. */
-ul[data-links] a::after {
+ul[data-layout="cards"] > li:where(:not(:has(> small))) > a::after {
   margin-inline-start: auto;
   color: var(--accent);
   content: "\203A";
@@ -656,7 +666,55 @@ ul[data-links] a::after {
 }
 
 @media (hover: hover) {
-  ul[data-links] a:hover {
+  ul[data-layout="cards"] > li:where(:not(:has(> small))) > a:hover {
+    border-color: var(--accent);
+  }
+}
+
+ul[data-layout="cards"]:has(> li > small) {
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+
+ul[data-layout="cards"] > li:has(> small) {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  min-block-size: var(--tap);
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+ul[data-layout="cards"] > li:has(> small) > a {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+ul[data-layout="cards"] > li:has(> small) > a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* The focus is around the card that the link fills. */
+ul[data-layout="cards"] > li:has(> small) > a:focus-visible {
+  outline: none;
+}
+
+ul[data-layout="cards"] > li:has(> small):has(> a:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+ul[data-layout="cards"] > li > small {
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  ul[data-layout="cards"] > li:has(> small):hover {
     border-color: var(--accent);
   }
 }
@@ -825,70 +883,6 @@ main > section + nav {
 }
 
 /* ----------------------------------------------------------------- tools */
-
-/*
- * The list of the tools of an organisation (ADR 0072): a card for each
- * tool, with its name, which is the link, and a line that says what it
- * does. A finger presses the whole card.
- *
- *   <ul data-tools>
- *     <li><a href="…">Dose calculator</a> <small>A body weight times…</small></li>
- *   </ul>
- *
- * The list of the pages of insights (ADR 0116) has the same cards.
- */
-ul:is([data-tools], [data-insights]) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-  gap: 0.5rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-ul:is([data-tools], [data-insights]) > li {
-  position: relative;
-  display: grid;
-  gap: 0.25rem;
-  align-content: start;
-  min-block-size: var(--tap);
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-ul:is([data-tools], [data-insights]) a {
-  font-weight: 600;
-  color: var(--text);
-  text-decoration: none;
-}
-
-ul:is([data-tools], [data-insights]) a::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-}
-
-/* The focus is around the card that the link fills. */
-ul:is([data-tools], [data-insights]) a:focus-visible {
-  outline: none;
-}
-
-ul:is([data-tools], [data-insights]) > li:has(a:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-ul:is([data-tools], [data-insights]) small {
-  color: var(--muted);
-}
-
-@media (hover: hover) {
-  ul:is([data-tools], [data-insights]) > li:hover {
-    border-color: var(--accent);
-  }
-}
 
 /*
  * A note that a page shows at all times, and that nothing closes: the dose
@@ -2625,14 +2619,14 @@ main[data-ruby] [role="status"][data-quiet] {
 }
 
 :is(a[data-about], a[data-conversation]) > span:not([data-portrait]),
-ul[data-links] a > span:not([data-portrait]) {
+ul[data-layout="cards"] a > span:not([data-portrait]) {
   display: grid;
   flex: 1;
   min-inline-size: 0;
 }
 
 :is(a[data-about], a[data-conversation]) small,
-ul[data-links] a small {
+ul[data-layout="cards"] a small {
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--muted);
@@ -2839,7 +2833,7 @@ section[data-log] article > details > ul[data-steps] {
 }
 
 /* The kind of a record is below its name. */
-section[data-log] ul[data-links] a small {
+section[data-log] ul[data-layout="cards"] a small {
   display: block;
   font-weight: 400;
   color: var(--muted);
@@ -2861,11 +2855,11 @@ section[data-start] > h2 {
   color: var(--muted);
 }
 
-section[data-log] ul[data-links] {
+section[data-log] ul[data-layout="cards"] {
   margin: 0;
 }
 
-ul[data-links] a:has(> span) {
+ul[data-layout="cards"] a:has(> span) {
   justify-content: start;
   gap: 0.625rem;
 }
@@ -3152,11 +3146,11 @@ meter {
     color: var(--muted);
   }
 
-  main[data-ruby] > aside ul[data-links] {
+  main[data-ruby] > aside ul[data-layout="cards"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  main[data-ruby] > aside ul[data-links] a {
+  main[data-ruby] > aside ul[data-layout="cards"] a {
     min-block-size: var(--tap);
     padding: 0.375rem 0.75rem;
     font-weight: 500;
@@ -3164,11 +3158,11 @@ meter {
     border-color: transparent;
   }
 
-  main[data-ruby] > aside ul[data-links] a::after {
+  main[data-ruby] > aside ul[data-layout="cards"] a::after {
     content: none;
   }
 
-  main[data-ruby] > aside ul[data-links] a[aria-current] {
+  main[data-ruby] > aside ul[data-layout="cards"] a[aria-current] {
     font-weight: 600;
     background: var(--selected);
   }

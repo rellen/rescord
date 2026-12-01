@@ -49,7 +49,7 @@ defmodule RescordWeb.RubyChatComponents do
       </ul>
 
       <h2 :if={@recent != []} id="ruby-recent-title">Your last conversations</h2>
-      <ul :if={@recent != []} data-links aria-labelledby="ruby-recent-title">
+      <ul :if={@recent != []} data-layout="cards" aria-labelledby="ruby-recent-title">
         <li :for={conversation <- @recent}>
           <.link navigate={conversation_path(@organisation, conversation)}>
             <span>
@@ -134,7 +134,7 @@ defmodule RescordWeb.RubyChatComponents do
     ~H"""
     <aside id="ruby-beside" aria-labelledby="ruby-beside-title">
       <h2 id="ruby-beside-title">Your last conversations</h2>
-      <ul data-links>
+      <ul data-layout="cards">
         <li :for={conversation <- @conversations} :key={conversation.id}>
           <.link
             navigate={conversation_path(@organisation, conversation)}
@@ -458,12 +458,12 @@ defmodule RescordWeb.RubyChatComponents do
     ~H"""
     <footer :if={@records != []}>
       <h3 id={"#{@id}-title"}>From the records</h3>
-      <ul data-links aria-labelledby={"#{@id}-title"}>
+      <ul data-layout="cards" aria-labelledby={"#{@id}-title"}>
         <li :for={record <- @shown}><.record record={record} /></li>
       </ul>
       <details :if={@more != []} id={"#{@id}-more"}>
         <summary>and {RescordWeb.Locale.number(length(@more))} more</summary>
-        <ul data-links>
+        <ul data-layout="cards">
           <li :for={record <- @more}><.record record={record} /></li>
         </ul>
       </details>

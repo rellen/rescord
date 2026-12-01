@@ -10,7 +10,7 @@
     <p :if={@organisations == []}>
       You are not a member of an organisation. An administrator of an organisation can invite you.
     </p>
-    <ul :if={@organisations != []} data-links>
+    <ul :if={@organisations != []} data-layout="cards">
       <li :for={organisation <- @organisations}>
         <a href={~p"/o/#{organisation.short_name}"}>
           <.icon name={Icons.section(:home)} /> {organisation.name}

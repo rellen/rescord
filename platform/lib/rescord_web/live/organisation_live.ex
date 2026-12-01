@@ -98,7 +98,7 @@ defmodule RescordWeb.OrganisationLive do
 
       <nav aria-labelledby="parts-heading">
         <h2 id="parts-heading">The parts of {@organisation.name}</h2>
-        <ul data-links>
+        <ul data-layout="cards">
           <li :for={{path, section, words} <- parts(@organisation.short_name, @ruby?)}>
             <.link navigate={path}>
               <.icon name={Icons.section(section)} /> {words}

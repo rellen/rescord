@@ -20,7 +20,7 @@ defmodule RescordWeb.ToolComponents do
 
   def tools(assigns) do
     ~H"""
-    <ul data-tools>
+    <ul data-layout="cards">
       <li>
         <.link navigate={~p"/o/#{@organisation.short_name}/tools/dose"}>Dose calculator</.link>
         <small>

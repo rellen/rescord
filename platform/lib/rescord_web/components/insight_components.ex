@@ -16,7 +16,7 @@ defmodule RescordWeb.InsightComponents do
 
   def insights(assigns) do
     ~H"""
-    <ul data-insights>
+    <ul data-layout="cards">
       <li>
         <.link navigate={~p"/o/#{@organisation.short_name}/insights/care"}>
           Care, day by day
