@@ -258,13 +258,10 @@ defmodule RescordWeb.TaskComponents do
     >
       <.icon name="check" /> Done
     </.button>
-    <small
-      :if={
-        @task.state == :due and Tasks.role_can?(@role, :complete) and
-          not Tasks.role_can_complete?(@role, @task)
-      }
-      data-hint
-    >
+    <small :if={
+      @task.state == :due and Tasks.role_can?(@role, :complete) and
+        not Tasks.role_can_complete?(@role, @task)
+    }>
       Only a member who can write in the journal can mark a dose or a booster done: it records it there.
     </small>
     <.button
@@ -358,7 +355,7 @@ defmodule RescordWeb.TaskComponents do
     ~H"""
     <fieldset id={"#{@name}-members"} aria-describedby={"#{@name}-members-hint"}>
       <legend>Who does it</legend>
-      <small id={"#{@name}-members-hint"} data-hint>
+      <small id={"#{@name}-members-hint"}>
         Tick one or more members, or none so that anybody can. The task is done when one of them does it.
       </small>
       <label :for={{email, id} <- @members}>

@@ -46,7 +46,7 @@ defmodule RescordWeb.FaultComponents do
               />
               {reporter.name()}
             </label>
-            <small id={"faults-reporter-#{reporter.key()}"} data-hint>
+            <small id={"faults-reporter-#{reporter.key()}"}>
               {reporter.description()}
               <span :if={not reporter.ready?(@settings)}>It needs a DSN below first.</span>
             </small>
@@ -75,7 +75,7 @@ defmodule RescordWeb.FaultComponents do
             aria-describedby="faults-alert-hint"
           /> Alert the root users who watch the server of a new fault
         </label>
-        <small id="faults-alert-hint" data-hint>
+        <small id="faults-alert-hint">
           A new fault, or a resolved one that comes back, sends an alert to each root user who asked
           for the alerts on the page <.link navigate={~p"/root/health"}>Sanity checks</.link>: a
           message with a link to this page, and nothing of the fault. At most one an hour.

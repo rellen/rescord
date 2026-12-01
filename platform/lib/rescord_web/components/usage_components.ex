@@ -85,7 +85,7 @@ defmodule RescordWeb.UsageComponents do
               />
               {words}
             </label>
-            <small id={"usage-mode-#{mode}"} data-hint>{hint}</small>
+            <small id={"usage-mode-#{mode}"}>{hint}</small>
           <% end %>
         </fieldset>
 
@@ -116,7 +116,7 @@ defmodule RescordWeb.UsageComponents do
               />
               {words}
             </label>
-            <small id={"usage-format-#{format}"} data-hint>{hint}</small>
+            <small id={"usage-format-#{format}"}>{hint}</small>
           <% end %>
         </fieldset>
 

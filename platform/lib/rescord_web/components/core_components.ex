@@ -345,7 +345,8 @@ defmodule RescordWeb.CoreComponents do
   end
 
   # The errors of a form control, which the control names in its
-  # aria-describedby.
+  # aria-describedby. The icon that starts them is what the stylesheet
+  # reads to give them the colour of an error: a hint has none.
   attr :id, :any, required: true
   attr :errors, :list, required: true
 
@@ -359,13 +360,14 @@ defmodule RescordWeb.CoreComponents do
   end
 
   # The hint of a form control, which the control names in its
-  # aria-describedby. `data-hint` keeps the look of an error from it.
+  # aria-describedby. It has no icon, so it keeps its own look beside an
+  # error.
   attr :id, :any, required: true
   attr :hint, :string, required: true
 
   defp hint(assigns) do
     ~H"""
-    <small :if={@hint} id={hint_id(@id)} data-hint>{@hint}</small>
+    <small :if={@hint} id={hint_id(@id)}>{@hint}</small>
     """
   end
 

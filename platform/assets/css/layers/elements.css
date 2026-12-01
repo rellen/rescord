@@ -507,8 +507,9 @@ fieldset
   color: var(--muted);
 }
 
-/* A hint stays a hint beside an error. */
-:has(> [aria-invalid="true"], > label > [aria-invalid="true"]) > small:not([data-hint]) {
+/* The errors of a field start with an icon, and a hint has none: a hint
+   stays a hint beside an error. */
+:has(> [aria-invalid="true"], > label > [aria-invalid="true"]) > small:has(> svg) {
   font-weight: 600;
   color: var(--alert);
 }

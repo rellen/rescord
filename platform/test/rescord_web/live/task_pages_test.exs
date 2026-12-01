@@ -575,7 +575,7 @@ defmodule RescordWeb.TaskPagesTest do
       |> assert_has(tasks() |> button("Done with the task Weigh Biscuit"))
       |> refute_has(tasks() |> button("Done with the task #{dose.title}"))
       |> within(task_row(dose.title), fn row ->
-        assert_has(row, "[data-hint]", text: "Only a member who can write in the journal")
+        assert_has(row, "small", text: "Only a member who can write in the journal")
       end)
 
       {:error, _forbidden} =

@@ -469,7 +469,7 @@ defmodule RescordWeb.RubyComponents do
             />
             {offer.name}
           </label>
-          <small id={"ruby-place-#{offer.id}"} data-hint>Records go to {offer.place}.</small>
+          <small id={"ruby-place-#{offer.id}"}>Records go to {offer.place}.</small>
         <% end %>
       </fieldset>
       <p :for={words <- problems_of(@problems, :provider_id)} role="alert">
@@ -529,7 +529,7 @@ defmodule RescordWeb.RubyComponents do
               aria-describedby="ruby-enabled-hint"
             /> Ruby answers the members of {@organisation.name}
           </label>
-          <small id="ruby-enabled-hint" data-hint>
+          <small id="ruby-enabled-hint">
             When you turn Ruby on, you agree that the records go to {if match?([_one], @offers),
               do: "the place above",
               else: "the place of the service that you chose"}.

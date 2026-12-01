@@ -72,8 +72,11 @@ defmodule RescordWeb.CoreComponentsTest do
              "notes-hint"
            ]
 
-    assert doc |> LazyHTML.query("label + small#notes-hint[data-hint]") |> LazyHTML.text() ==
+    assert doc |> LazyHTML.query("label + small#notes-hint") |> LazyHTML.text() ==
              "A calendar service keeps a copy."
+
+    # The stylesheet tells an error from a hint by the icon that starts it.
+    assert doc |> LazyHTML.query("#notes-hint svg") |> Enum.empty?()
   end
 
   test "a primary button and a link button carry their variant" do
