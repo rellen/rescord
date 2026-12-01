@@ -456,8 +456,11 @@ defmodule Rescord.Ruby.ToolsTest do
       assert day["date"] == Date.to_iso8601(today)
       assert day["today"] == day["date"]
 
-      # The tool reads the clock: after 23:45 the task is late.
-      assert [%{"label" => "A task of today", "state" => state}] = day["tasks"]
+      # The tool reads the clock: after 23:45 the task is late. The tasks of
+      # the setup are on 2026-12-01, so on that day they are of today too.
+      assert [%{"state" => state}] =
+               Enum.filter(day["tasks"], &(&1["label"] == "A task of today"))
+
       assert state in ["due", "overdue"]
     end
 
