@@ -481,7 +481,7 @@ defmodule RescordWeb.ChartComponents do
       <thead>
         <tr>
           <td :if={is_nil(@corner)}></td>
-          <th :if={@corner} scope="col"><span data-words>{@corner}</span></th>
+          <th :if={@corner} scope="col"><span>{@corner}</span></th>
           <th :for={column <- @columns} scope="col"><.heat_words of={column} /></th>
         </tr>
       </thead>
@@ -510,7 +510,7 @@ defmodule RescordWeb.ChartComponents do
 
   defp heat_words(%{of: %{words: words}} = assigns) when is_binary(words) do
     ~H"""
-    <span aria-hidden="true">{@of.label}</span><span data-words>{@of.words}</span>
+    <span aria-hidden="true">{@of.label}</span><span>{@of.words}</span>
     """
   end
 

@@ -37,7 +37,7 @@ defmodule RescordWeb.MeasurementComponents do
     assigns = assign(assigns, ranges: @ranges)
 
     ~H"""
-    <nav aria-label="Time range" data-choice>
+    <nav aria-label="Time range">
       <.link
         :for={{key, words} <- @ranges}
         patch={@path.(key)}
@@ -95,12 +95,11 @@ defmodule RescordWeb.MeasurementComponents do
 
     ~H"""
     <article
-      data-measure
       id={"measure-#{@series.kind_id}"}
       aria-labelledby={"measure-#{@series.kind_id}-heading"}
     >
       <h2 id={"measure-#{@series.kind_id}-heading"}>{@series.label}</h2>
-      <p data-figure>
+      <p>
         <strong>{MeasurementWords.shown(@series, @newest)}</strong>
         <span>{@date.(@newest.at)}</span>
       </p>
@@ -120,7 +119,7 @@ defmodule RescordWeb.MeasurementComponents do
         One measurement in this time. A chart starts with the second one.
       </p>
       <p :if={@points == []}>No measurement in this time.</p>
-      <p :if={@picked} role="status" data-picked>
+      <p :if={@picked} role="status">
         <strong>{MeasurementWords.shown(@series, @picked)}</strong>
         on {@date.(@picked.at)}.
         <span :if={@picked.change}>
@@ -386,7 +385,7 @@ defmodule RescordWeb.MeasurementComponents do
 
   def newest_values(assigns) do
     ~H"""
-    <dl data-measures>
+    <dl>
       <div :for={series <- @series}>
         <dt>{series.label}</dt>
         <dd>
@@ -438,7 +437,7 @@ defmodule RescordWeb.MeasurementComponents do
 
   def member_tiles(assigns) do
     ~H"""
-    <ul data-multiples aria-label="Each resident">
+    <ul aria-label="Each resident">
       <li :for={member <- @members}>
         <.link navigate={
           ~p"/o/#{@organisation.short_name}/residents/#{member.resident.id}/measurements?#{[range: @range]}"

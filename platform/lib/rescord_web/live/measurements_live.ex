@@ -297,7 +297,7 @@ defmodule RescordWeb.MeasurementsLive do
         No measurement yet.{if @can_write?, do: " Record the first one with the form above."}
       </p>
 
-      <div :if={@series != []} data-charts>
+      <div :if={@series != []}>
         <.measure
           :for={series <- @series}
           series={series}

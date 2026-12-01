@@ -1569,8 +1569,9 @@ table[data-heat] :is(th, td) {
   border: 0;
 }
 
-/* The whole words of a header are for a screen reader; the short ones show. */
-table[data-heat] [data-words] {
+/* The whole words of a header are for a screen reader, after the short
+   ones that show; the header of the corner is for a screen reader alone. */
+table[data-heat] th > span:is([aria-hidden="true"] + span, :only-child) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -1924,7 +1925,7 @@ p[data-key] [data-swatch="entry"] {
 }
 
 /* The day that the person chose, below the key. */
-p[data-key] + p[data-picked] {
+p[data-key] + p[role="status"] {
   margin-block-start: 0.75rem;
 }
 
@@ -1934,14 +1935,14 @@ p[data-key] + p[data-picked] {
  * The measurements of a resident over time (ADR 0080): a card for each
  * kind, with the newest value, its change, the chart and the table.
  *
- *   <nav data-choice>…</nav>            the time range
- *   <div data-charts>
- *     <article data-measure>…</article>
+ *   <nav aria-label="Time range">…</nav>   the time range
+ *   <div>
+ *     <article><h2>…</h2><p><strong>…</strong><span>…</span></p>…</article>
  *   </div>
  */
 
 /* A choice of one of a few: the parts of one control, side by side. */
-nav[data-choice] {
+nav[aria-label="Time range"] {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -1952,7 +1953,7 @@ nav[data-choice] {
   border-radius: var(--pill);
 }
 
-nav[data-choice] > a {
+nav[aria-label="Time range"] > a {
   display: flex;
   gap: 0.25rem;
   align-items: center;
@@ -1969,7 +1970,7 @@ nav[data-choice] > a {
 
 /* The chosen part has a ground, an edge and a heavier line below its
    words: the colour is not the one sign. */
-nav[data-choice] > a[aria-current] {
+nav[aria-label="Time range"] > a[aria-current] {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
@@ -1978,23 +1979,23 @@ nav[data-choice] > a[aria-current] {
   outline-offset: -1px;
 }
 
-nav[data-choice] > a:focus-visible {
+nav[aria-label="Time range"] > a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 @media (hover: hover) {
-  nav[data-choice] > a:hover {
+  nav[aria-label="Time range"] > a:hover {
     background: var(--tint);
   }
 
-  nav[data-choice] > a[aria-current]:hover {
+  nav[aria-label="Time range"] > a[aria-current]:hover {
     background: var(--selected);
   }
 }
 
 /* The cards take as many columns as fit: one on a phone. */
-div[data-charts] {
+div:has(> article:has(> h2 + p > strong + span)) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
   gap: 1rem;
@@ -2002,25 +2003,25 @@ div[data-charts] {
   margin-block-end: 1rem;
 }
 
-div[data-charts] > article {
+div:has(> article:has(> h2 + p > strong + span)) > article {
   margin: 0;
 }
 
 /* The newest value is the largest thing in the card. */
-p[data-figure] {
+article > h2 + p:has(> strong + span) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 0.75rem;
   align-items: baseline;
 }
 
-p[data-figure] > strong {
+article > h2 + p:has(> strong + span) > strong {
   font-size: 1.75rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-p[data-figure] > span {
+article > h2 + p:has(> strong + span) > span {
   color: var(--muted);
 }
 
@@ -2040,30 +2041,30 @@ p[data-change] {
 }
 
 /* The point that the person chose in the chart, in words. */
-p[data-picked] {
+p[role="status"]:has(> strong:first-child) {
   padding: 0.5rem 0.75rem;
   background: var(--selected);
   border-radius: calc(var(--radius) / 2);
 }
 
 /* The table of a card is in the card, and not a box in a box. */
-article[data-measure] > details[open] {
+article:has(> h2 + p > strong + span) > details[open] {
   --pad: 0rem;
 
   border: 0;
 }
 
-article[data-measure] tbody tr {
+article:has(> h2 + p > strong + span) tbody tr {
   padding-inline: 0;
 }
 
-article[data-measure] tr[aria-current] {
+article:has(> h2 + p > strong + span) tr[aria-current] {
   background: var(--selected);
 }
 
 /* The newest value of each kind on the page of a resident: the value, a
    sparkline and the change, side by side. */
-dl[data-measures] dd {
+dl:has(> div > dd > svg[data-chart="spark"]) dd {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
@@ -2075,11 +2076,11 @@ dl[data-measures] dd {
  * member, each with the same scale, so the eye compares two tiles. The
  * line of the member is in front of the lines of the others.
  *
- *   <ul data-multiples>
+ *   <ul aria-label="Each resident">
  *     <li><a href="…">Biscuit</a> <strong>1,095 g</strong> <small>…</small> <svg data-chart="spark">…</svg></li>
  *   </ul>
  */
-ul[data-multiples] {
+ul[aria-label="Each resident"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.5rem;
@@ -2088,7 +2089,7 @@ ul[data-multiples] {
   list-style: none;
 }
 
-ul[data-multiples] > li {
+ul[aria-label="Each resident"] > li {
   position: relative;
   display: grid;
   gap: 0.125rem;
@@ -2100,7 +2101,7 @@ ul[data-multiples] > li {
   border-radius: var(--radius);
 }
 
-ul[data-multiples] a {
+ul[aria-label="Each resident"] a {
   font-weight: 600;
   color: var(--text);
   text-decoration: none;
@@ -2108,38 +2109,38 @@ ul[data-multiples] a {
 }
 
 /* A finger presses the whole tile. */
-ul[data-multiples] a::after {
+ul[aria-label="Each resident"] a::after {
   position: absolute;
   inset: 0;
   content: "";
 }
 
-ul[data-multiples] a:focus-visible {
+ul[aria-label="Each resident"] a:focus-visible {
   outline: none;
 }
 
-ul[data-multiples] > li:has(a:focus-visible) {
+ul[aria-label="Each resident"] > li:has(a:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-ul[data-multiples] strong {
+ul[aria-label="Each resident"] strong {
   font-size: 1.25rem;
   line-height: 1.2;
 }
 
-ul[data-multiples] small {
+ul[aria-label="Each resident"] small {
   color: var(--muted);
 }
 
-ul[data-multiples] svg[data-chart="spark"] {
+ul[aria-label="Each resident"] svg[data-chart="spark"] {
   inline-size: 100%;
   block-size: 4.5rem;
   margin-block: 0.75rem 0.25rem;
 }
 
 @media (hover: hover) {
-  ul[data-multiples] > li:hover {
+  ul[aria-label="Each resident"] > li:hover {
     border-color: var(--accent);
   }
 }

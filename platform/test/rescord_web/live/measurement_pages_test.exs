@@ -110,7 +110,7 @@ defmodule RescordWeb.MeasurementPagesTest do
 
   # The newest value of a card, which is its figure, and the change of it.
   defp assert_newest(session, kind, words),
-    do: assert_inside(session, card(kind), "[data-figure] strong", words)
+    do: assert_inside(session, card(kind), "h2 + p strong", words)
 
   defp assert_change(session, part, direction, words),
     do: assert_inside(session, part, "[data-change=#{direction}]", words)
@@ -262,7 +262,7 @@ defmodule RescordWeb.MeasurementPagesTest do
       |> open(context.path)
       |> assert_inside(
         card("Temperature"),
-        "[data-figure]",
+        "h2 + p",
         "#{date(context, 1)}, #{RescordWeb.Locale.time(~T[17:40:00])}"
       )
       |> assert_change(
@@ -439,7 +439,7 @@ defmodule RescordWeb.MeasurementPagesTest do
       |> loaded()
       # The page keeps its time range.
       |> assert_path(context.path, query_params: %{again: temperature, range: "30"})
-      |> assert_inside(card("Temperature"), "[data-figure]", date(context, 3))
+      |> assert_inside(card("Temperature"), "h2 + p", date(context, 3))
 
       {:ok, [entry]} = Journal.entries(context.biscuit.id, context.options)
 

@@ -303,7 +303,7 @@ defmodule RescordWeb.CareInsightsLive do
           />
         </figure>
         <.heat_key steps={["Under 80%", "80%", "90%", "97% or more"]} mark="Skipped or overdue" />
-        <p :if={@picked} role="status" data-picked>
+        <p :if={@picked} role="status">
           <strong>{Locale.day(@picked)}</strong>: {InsightWords.day(Map.fetch!(@days, @picked))}.
           <.link navigate={~p"/o/#{@organisation.short_name}/tasks?day=#{Date.to_iso8601(@picked)}"}>
             Open the tasks of this day
