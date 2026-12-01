@@ -929,7 +929,8 @@ main > aside > p + p {
 }
 
 /*
- * A quantity in a form: a number and then its unit, side by side, each
+ * A quantity in a form is a group, since a number and its unit are one
+ * value (ADR 0145): the number and then its unit, side by side, each
  * with its label above it. The number takes the room that the unit leaves.
  * The words below the number are as wide as both, and so is a third
  * control, such as "in each" of a strength, on a line of its own.
@@ -938,59 +939,59 @@ main > aside > p + p {
  * are one row and the two controls the next: a label that breaks moves
  * both controls down.
  *
- *   <div data-quantity>
+ *   <div role="group">
  *     <div><label>Weight</label><input inputmode="decimal" /><small>…</small></div>
  *     <div><label>Unit</label><select>…</select></div>
  *   </div>
  */
-[data-quantity] {
+div[role="group"]:has(> div > select) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(5.5rem, auto);
   column-gap: 0.75rem;
 }
 
-[data-quantity] > div {
+div[role="group"]:has(> div > select) > div {
   display: contents;
 }
 
-[data-quantity] > div > label {
+div[role="group"]:has(> div > select) > div > label {
   align-self: end;
 }
 
-[data-quantity] > div:nth-child(1) > label {
+div[role="group"]:has(> div > select) > div:nth-child(1) > label {
   grid-area: 1 / 1;
 }
 
-[data-quantity] > div:nth-child(1) > input {
+div[role="group"]:has(> div > select) > div:nth-child(1) > input {
   grid-area: 2 / 1;
 }
 
 /* The words can be long: they stay beside their icon, and break there. */
-[data-quantity] > div:nth-child(1) > small {
+div[role="group"]:has(> div > select) > div:nth-child(1) > small {
   grid-area: 3 / 1 / auto / -1;
   flex-wrap: nowrap;
   align-items: start;
 }
 
-[data-quantity] small > svg {
+div[role="group"]:has(> div > select) small > svg {
   flex: none;
   margin-block-start: 0.2em;
 }
 
-[data-quantity] > div:nth-child(2) > label {
+div[role="group"]:has(> div > select) > div:nth-child(2) > label {
   grid-area: 1 / 2;
 }
 
-[data-quantity] > div:nth-child(2) > select {
+div[role="group"]:has(> div > select) > div:nth-child(2) > select {
   grid-area: 2 / 2;
 }
 
-[data-quantity] > div:nth-child(3) > label {
+div[role="group"]:has(> div > select) > div:nth-child(3) > label {
   grid-area: 4 / 1 / auto / -1;
   margin-block-start: 0.75rem;
 }
 
-[data-quantity] > div:nth-child(3) > select {
+div[role="group"]:has(> div > select) > div:nth-child(3) > select {
   grid-area: 5 / 1 / auto / -1;
 }
 
@@ -1039,12 +1040,12 @@ section:has(> output) dd > small {
 
 /* A step of the working is arithmetic: figures of one width, which do not
    break between a number and its unit more than they must. */
-ol[data-working] {
+section:has(> output) > ol {
   padding-inline-start: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
 
-ol[data-working] > li {
+section:has(> output) > ol > li {
   padding-block: 0.25rem;
   overflow-wrap: anywhere;
 }

@@ -135,7 +135,7 @@ defmodule RescordWeb.ToolComponents do
             </li>
           </ul>
         </div>
-        <div data-quantity>
+        <div role="group">
           <.number
             field={@form[:weight]}
             label="Weight"
@@ -154,7 +154,7 @@ defmodule RescordWeb.ToolComponents do
 
       <fieldset>
         <legend>Dose rate, for each kg</legend>
-        <div data-quantity>
+        <div role="group">
           <.number
             field={@form[:rate]}
             label="Dose"
@@ -233,7 +233,7 @@ defmodule RescordWeb.ToolComponents do
       )
 
     ~H"""
-    <div data-quantity>
+    <div role="group">
       <.number field={@form[:strength]} label="Amount" errors={@errors} hint={@hint} />
       <.input
         field={@form[:strength_unit]}
@@ -376,7 +376,7 @@ defmodule RescordWeb.ToolComponents do
     </.list>
 
     <h3 id="dose-working-heading">The working</h3>
-    <ol aria-labelledby="dose-working-heading" data-working>
+    <ol aria-labelledby="dose-working-heading">
       <li :for={step <- @result.steps}>{ToolWords.step(step)}</li>
     </ol>
 
