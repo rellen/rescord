@@ -2250,6 +2250,12 @@ li > figure > a {
   border-radius: var(--radius);
 }
 
+/* The tiles of the receipts stay small on a wide screen, where the
+   photos of a resident grow. */
+section[aria-labelledby="receipts-heading"] > ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+}
+
 /* What happened to an expense, the newest first: plain lines, each with
    its time above it. */
 h2 + ol:has(> li > time:first-child) {
@@ -2379,8 +2385,10 @@ article[aria-labelledby="condition-heading"] > header > h2 {
   margin: 0;
 }
 
-/* The condition that an entry is about: one quiet line. */
-article > p > small:only-child {
+/* The condition that an entry is about: one quiet line with its link. The
+   small is a block, so the line is as high as its own words. */
+article > p > small:only-child:has(> a) {
+  display: block;
   font-size: 0.875rem;
   color: var(--muted);
 }
@@ -2649,7 +2657,8 @@ main[data-layout="chat"] > p[role="status"] {
 
 /* ------------------------------------------- what a conversation is about */
 
-:is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a) {
+main[data-layout="chat"] > a,
+[data-key="list_item_class"] > a {
   display: flex;
   gap: 0.625rem;
   align-items: center;
@@ -3415,7 +3424,7 @@ aside:has(> p:first-child > strong) ul {
 }
 
 /* The warning that a medication may be about an allergy on record. */
-div[role="alert"] {
+div[role="alert"]:not([data-flash]) {
   margin-block: 1rem;
   padding: 0.75rem 1rem;
   background: var(--alert-surface);
@@ -3424,7 +3433,7 @@ div[role="alert"] {
   border-radius: var(--radius);
 }
 
-div[role="alert"] > p {
+div[role="alert"]:not([data-flash]) > p {
   margin: 0;
 }
 
