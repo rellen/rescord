@@ -80,7 +80,7 @@ defmodule RescordWeb.CareComponents do
       )
 
     ~H"""
-    <section id="now" aria-labelledby="now-heading" data-now>
+    <section id="now" aria-labelledby="now-heading">
       <h2 id="now-heading">Now</h2>
       <p>
         What {@name} needs today: its allergies, its tasks, the medication that runs, its open conditions and how to handle it. A task of a group or of a place says so.
@@ -97,9 +97,9 @@ defmodule RescordWeb.CareComponents do
         </.link>
       </p>
 
-      <section :if={@now.allergies != []} data-allergies>
+      <section :if={@now.allergies != []}>
         <h3 id="now-allergies">Allergies and reactions</h3>
-        <ul aria-labelledby="now-allergies">
+        <ul aria-labelledby="now-allergies" data-layout="rows">
           <li :for={allergy <- @now.allergies} id={"now-allergy-#{allergy.id}"}>
             <strong>{allergy.substance}</strong>
             <.state :if={allergy.severe} kind="alert">Severe</.state>
@@ -110,7 +110,7 @@ defmodule RescordWeb.CareComponents do
 
       <section :if={@now.tasks != [] or @now.finished != []}>
         <h3 id="now-tasks">Tasks</h3>
-        <ul :if={@now.tasks != []} aria-labelledby="now-tasks">
+        <ul :if={@now.tasks != []} aria-labelledby="now-tasks" data-layout="rows">
           <.task_row
             :for={row <- @now.tasks}
             row={row}
@@ -125,7 +125,7 @@ defmodule RescordWeb.CareComponents do
           <summary>
             Done or skipped today ({length(@now.finished)})
           </summary>
-          <ul>
+          <ul data-layout="rows">
             <.task_row
               :for={row <- @now.finished}
               row={row}
@@ -140,7 +140,7 @@ defmodule RescordWeb.CareComponents do
 
       <section :if={@now.medication != []}>
         <h3 id="now-medication">Medication today</h3>
-        <ul aria-labelledby="now-medication">
+        <ul aria-labelledby="now-medication" data-layout="rows">
           <li :for={course <- @now.medication} id={"now-medication-#{course.prescription.id}"}>
             <strong>{course.prescription.medication}</strong>
             <small>{course_line(course.prescription)}</small>

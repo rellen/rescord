@@ -83,7 +83,7 @@ defmodule RescordWeb.AttentionComponents do
           <.icon name={RescordWeb.Icons.section(part.part)} /> {title(part.part)}
           <small>{part.total}</small>
         </h3>
-        <ul data-attention>
+        <ul data-layout="rows">
           <.row
             :for={row <- part.rows}
             row={row}

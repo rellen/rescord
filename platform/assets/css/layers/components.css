@@ -775,12 +775,13 @@ li > :is(details[open], form) {
  * is a row: the name of the record, which is a link, on a line of its own,
  * then its states and its facts on the lines below.
  *
- *   <ul data-attention>
+ *   <h3>Tasks <small>3</small></h3>
+ *   <ul data-layout="rows">
  *     <li><a href="…">Feed the herd</a> <span data-state="alert">…</span>
  *       <small>Today, 08:00</small></li>
  *   </ul>
  */
-ul[data-attention] {
+h3:has(> small) + ul[data-layout="rows"] {
   margin: 0 0 0.5rem;
   padding: 0;
   list-style: none;
@@ -789,7 +790,7 @@ ul[data-attention] {
   border-radius: var(--radius);
 }
 
-ul[data-attention] > li {
+h3:has(> small) + ul[data-layout="rows"] > li {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -799,11 +800,11 @@ ul[data-attention] > li {
   padding: 0.75rem 1rem;
 }
 
-ul[data-attention] > li + li {
+h3:has(> small) + ul[data-layout="rows"] > li + li {
   border-block-start: 1px solid var(--border);
 }
 
-ul[data-attention] a {
+h3:has(> small) + ul[data-layout="rows"] a {
   flex: 1 0 100%;
   font-weight: 600;
   color: var(--text);
@@ -812,49 +813,50 @@ ul[data-attention] a {
 }
 
 /* A finger presses the whole row, and not only the words of the link. */
-ul[data-attention] a::after {
+h3:has(> small) + ul[data-layout="rows"] a::after {
   position: absolute;
   inset: 0;
   content: "";
 }
 
 /* The focus is around the row that the link fills. */
-ul[data-attention] a:focus-visible {
+h3:has(> small) + ul[data-layout="rows"] a:focus-visible {
   outline: none;
 }
 
-ul[data-attention] > li:has(a:focus-visible) {
+h3:has(> small) + ul[data-layout="rows"] > li:has(a:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
-ul[data-attention] > li:first-child {
+h3:has(> small) + ul[data-layout="rows"] > li:first-child {
   border-start-start-radius: var(--radius);
   border-start-end-radius: var(--radius);
 }
 
-ul[data-attention] > li:last-child {
+h3:has(> small) + ul[data-layout="rows"] > li:last-child {
   border-end-start-radius: var(--radius);
   border-end-end-radius: var(--radius);
 }
 
-ul[data-attention] small {
+h3:has(> small) + ul[data-layout="rows"] small {
   color: var(--muted);
   overflow-wrap: anywhere;
+  flex-basis: auto;
 }
 
 @media (hover: hover) {
-  ul[data-attention] > li:hover {
+  h3:has(> small) + ul[data-layout="rows"] > li:hover {
     background: var(--tint);
   }
 
-  ul[data-attention] > li:hover a {
+  h3:has(> small) + ul[data-layout="rows"] > li:hover a {
     color: var(--accent);
   }
 }
 
 /* The number of things in a part, beside its title. */
-h3:has(+ ul[data-attention]) > small {
+h3:has(+ ul[data-layout="rows"]) > small {
   margin-inline-start: 0.25rem;
   padding: 0.125rem 0.5rem;
   font-size: 0.8125rem;
@@ -864,7 +866,7 @@ h3:has(+ ul[data-attention]) > small {
 }
 
 /* The line below a part: how many more there are, and the link to all. */
-ul[data-attention] + p {
+h3:has(> small) + ul[data-layout="rows"] + p {
   margin-block: 0 1.25rem;
   color: var(--muted);
 }
@@ -872,18 +874,18 @@ ul[data-attention] + p {
 /* A wide screen has room for two parts side by side. A part that is alone
    takes the whole row. */
 @media (width >= 60rem) {
-  section:has(> section > ul[data-attention]) {
+  section:has(> section > h3 > small):has(> section > ul[data-layout="rows"]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1.5rem;
     align-items: start;
   }
 
-  section:has(> section > ul[data-attention]) > :is(:not(section), section:only-of-type) {
+  section:has(> section > h3 > small):has(> section > ul[data-layout="rows"]) > :is(:not(section), section:only-of-type) {
     grid-column: 1 / -1;
   }
 
-  section:has(> section > ul[data-attention]) > section > h3 {
+  section:has(> section > h3 > small):has(> section > ul[data-layout="rows"]) > section > h3 {
     margin-block-start: 0.75rem;
   }
 }
@@ -2257,41 +2259,69 @@ p[data-downloads] {
   align-items: center;
 }
 
-/* ------------------------------------------------------------ conditions */
+/* ------------------------------------------------------------------ rows */
 
-/* The conditions of a resident: a row each, with the name, the state and
-   one quiet line below. */
-ul[data-conditions] {
+/*
+ * A list of rows in a card (ADR 0145): the conditions of a resident, the
+ * parts of the block "Now" of its page (ADR 0136), the conditions of a
+ * transfer copy. A row has its name and its state on one line, its quiet
+ * lines below, and its button at the end.
+ *
+ *   <ul data-layout="rows">
+ *     <li><a href="…">Mange</a> <span data-state="alert">…</span> <small>…</small></li>
+ *   </ul>
+ */
+ul[data-layout="rows"] {
   display: grid;
   gap: 0;
   padding: 0;
-  margin-block: 0 1rem;
+  margin-block: 0 0.5rem;
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-ul[data-conditions] > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.125rem 0.75rem;
+ul[data-layout="rows"] > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   align-items: center;
-  min-height: var(--tap);
+  min-block-size: var(--tap);
   padding: 0.625rem 1rem;
 }
 
-ul[data-conditions] > li + li {
+ul[data-layout="rows"] > li + li {
   border-block-start: 1px solid var(--border);
 }
 
-ul[data-conditions] > li > a {
+ul[data-layout="rows"] > li > :is(a, strong):first-child {
   font-weight: 600;
 }
 
-ul[data-conditions] > li > small {
-  grid-column: 1 / -1;
+ul[data-layout="rows"] > li > small {
+  flex-basis: 100%;
   color: var(--muted);
+}
+
+ul[data-layout="rows"] > li > button {
+  margin-inline-start: auto;
+}
+
+/* A block of parts that are lists of rows, such as "Now": each part keeps
+   close to its heading. What needs somebody, whose titles have a count,
+   keeps its own space. */
+section:has(> section ul[data-layout="rows"]):not(:has(> section > h3 > small)) > section {
+  margin-block: 0 1rem;
+}
+
+section:has(> section ul[data-layout="rows"]):not(:has(> section > h3 > small)) > section > h3 {
+  margin-block: 0 0.5rem;
+}
+
+/* The allergies of "Now" have the mark of an alert. */
+ul[aria-labelledby="now-allergies"] {
+  border-inline-start: 0.25rem solid var(--alert);
 }
 
 /* The conditions as the choices of a journal: the one that the page
@@ -3382,58 +3412,6 @@ div[data-allergy-warning] > p {
 :is(td, th) > small[data-allergy-warning] {
   color: var(--text);
   font-weight: 600;
-}
-
-/* The block "Now" of the page of a resident (ADR 0136): each part is a
-   list of rows, as the conditions are, and the allergies have the mark
-   of an alert. A row of a task has its name and state on one line, and
-   its time, where it comes from and Done below. */
-section[data-now] > section {
-  margin-block: 0 1rem;
-}
-
-section[data-now] > section > h3 {
-  margin-block: 0 0.5rem;
-}
-
-section[data-now] > section > ul,
-section[data-now] details > ul {
-  display: grid;
-  gap: 0;
-  padding: 0;
-  margin-block: 0 0.5rem;
-  list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-section[data-now] > section[data-allergies] > ul {
-  border-inline-start: 0.25rem solid var(--alert);
-}
-
-section[data-now] > section > ul > li,
-section[data-now] details > ul > li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0.625rem 1rem;
-}
-
-section[data-now] > section > ul > li + li,
-section[data-now] details > ul > li + li {
-  border-block-start: 1px solid var(--border);
-}
-
-section[data-now] li > small {
-  flex-basis: 100%;
-  color: var(--muted);
-}
-
-section[data-now] li > button {
-  margin-inline-start: auto;
 }
 
 /* The row "Add a record" of the page of a resident (ADR 0136): the links

@@ -44,7 +44,7 @@ defmodule RescordWeb.ConditionComponents do
 
   def condition_list(assigns) do
     ~H"""
-    <ul data-conditions {@rest}>
+    <ul data-layout="rows" {@rest}>
       <li :for={episode <- @episodes} id={"#{@id_prefix}-#{episode.id}"}>
         <.link navigate={journal_path(@organisation, episode.resident_id, episode: episode.id)}>
           {episode.condition.label}

@@ -570,7 +570,7 @@ defmodule RescordWeb.TransferComponents do
     <section :if={is_list(@copy["conditions"])} aria-labelledby="copy-conditions">
       <h2 id="copy-conditions">Conditions</h2>
       <p :if={@copy["conditions"] == []}>The copy has no condition.</p>
-      <ul :if={@copy["conditions"] != []} data-conditions>
+      <ul :if={@copy["conditions"] != []} data-layout="rows">
         <li :for={condition <- @copy["conditions"]}>
           <strong>{condition["condition"]}</strong>
           <.copy_condition_state condition={condition} />

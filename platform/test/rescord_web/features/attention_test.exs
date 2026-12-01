@@ -127,7 +127,7 @@ defmodule RescordWeb.Features.AttentionTest do
       """
       (() => {
         const root = document.documentElement;
-        const rows = Array.from(document.querySelectorAll("ul[data-attention] > li"));
+        const rows = Array.from(document.querySelectorAll(`ul[data-layout="rows"] > li`));
         return {
           wider: root.scrollWidth - root.clientWidth,
           low: rows.filter((row) => row.getBoundingClientRect().height < 43.5).length,
