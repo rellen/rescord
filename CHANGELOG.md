@@ -536,8 +536,10 @@ release (ADR 0047).
   the commits, the upgrade notes and the scan for secrets, and stops a
   push to `main` while CI on `main` is red. `scripts/install-hooks.sh`
   makes it the hook `pre-push` of Git, beside the two hooks that the
-  devenv shell had, and the devenv shell runs it. The release holds none
-  of it: an operator has nothing to do.
+  devenv shell had, and the devenv shell runs it. The advisories of Hex
+  are a job of CI of their own, "Advisories of the dependencies", so a new
+  advisory no longer shows as a fault of the format. The release holds
+  none of it: an operator has nothing to do.
 - The page of a resident starts with "Now" (issue 43, ADR 0136): its
   allergies, its tasks of today and the overdue ones, with those of its
   groups and of where it lives marked "For Goat herd" or "For Barn", the

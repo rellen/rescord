@@ -189,11 +189,12 @@ jobs:
           key: ${{ steps.cache.outputs.key }}
 
   # What needs the build but no database: the format (with its plugins),
-  # Credo, the advisories of Hex, the lock, and the migrations that the
-  # resources need. Everything runs in the test environment, the one that
-  # the job "Compile" built.
+  # Credo, the lock, and the migrations that the resources need. Everything
+  # runs in the test environment, the one that the job "Compile" built. The
+  # advisories of Hex are a job of their own, so that a new advisory does
+  # not show as a fault of the format (ADR 0144).
   checks:
-    name: Format, Credo and the dependencies
+    name: Format, Credo, the lock and the migrations
     needs: compile
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -222,10 +223,6 @@ jobs:
         if: ${{ !cancelled() && hashFiles('platform/.credo.exs') != '' }}
         run: devenv shell -- bash -c 'cd platform && mix credo'
 
-      - name: Check the dependencies for advisories and retirements
-        if: ${{ !cancelled() }}
-        run: devenv shell -- bash -c 'cd platform && mix hex.audit'
-
       - name: Check that each locked dependency is used
         if: ${{ !cancelled() }}
         run: devenv shell -- bash -c 'cd platform && mix deps.unlock --check-unused'
@@ -233,6 +230,32 @@ jobs:
       - name: Check that the migrations hold what the resources need
         if: ${{ !cancelled() }}
         run: devenv shell -- bash -c 'cd platform && mix ash.codegen --check'
+
+  # The advisories and the retirements of Hex (ADR 0048). A new advisory
+  # can come on a day with no change of Rescord, so it fails this job, and
+  # its name says so.
+  advisories:
+    name: Advisories of the dependencies
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/devenv
+
+      - uses: ./.github/actions/mix-cache
+
+      - name: Fetch the dependencies
+        run: devenv shell -- bash -c 'cd platform && mix deps.get'
+
+      - name: Check the dependencies for advisories and retirements
+        run: devenv shell -- bash -c 'cd platform && mix hex.audit'
 
   # The tests with no browser, in parts that run side by side (ADR 0103).
   # `mix test --partitions` gives each part a share of the test files. Each
@@ -347,7 +370,7 @@ jobs:
   result:
     name: CI
     if: ${{ !cancelled() }}
-    needs: [messages, notes, scan, scripts, compile, checks, unit, browser, nix]
+    needs: [messages, notes, scan, scripts, compile, checks, advisories, unit, browser, nix]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -61,3 +61,14 @@ Three things let that happen:
 - A session on an environment with no access to Hex cannot run `mix`, so
   the hook stops its push. Such a session should not push code that
   nothing checked.
+
+## Later: the advisories have a job of their own (1 December 2026)
+
+After the hook came, no push failed the format check. But on 1 December
+2026 the job "Format, Credo and the dependencies" failed two times, at its
+step `mix hex.audit`: Hex published ten advisories of `mdex` that night.
+The notice of GitHub names the job, not the step, so it read as a fault
+of the format. `mix hex.audit` is now the job "Advisories of the
+dependencies", and the other job is "Format, Credo, the lock and the
+migrations". The audit stays out of `mix check.push`: an advisory comes
+from Hex, not from the push.
