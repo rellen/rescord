@@ -25,7 +25,7 @@ defmodule RescordWeb.RubyChatComponents do
 
   def start(assigns) do
     ~H"""
-    <section id="ruby-start" data-start aria-label="A new conversation">
+    <section id="ruby-start" aria-label="A new conversation">
       <p>
         Ask about the residents, the tasks and the supplies of {@organisation.name}. Ruby reads
         the records that you can read, and no other.
@@ -42,7 +42,7 @@ defmodule RescordWeb.RubyChatComponents do
       </p>
 
       <h2 :if={@asks != []} id="ruby-asks-title">Things to ask</h2>
-      <ul :if={@asks != []} data-suggestions aria-labelledby="ruby-asks-title">
+      <ul :if={@asks != []} aria-labelledby="ruby-asks-title">
         <li :for={{words, index} <- Enum.with_index(@asks)} id={"ruby-ask-#{index}"}>
           <button type="button" phx-click="ask" phx-value-text={words}>{words}</button>
         </li>
@@ -77,8 +77,8 @@ defmodule RescordWeb.RubyChatComponents do
 
   def about(assigns) do
     ~H"""
-    <.link id="ruby-about" navigate={RubyMarkdown.path(@about.ref, @organisation)} data-about>
-      <span :if={@about.kind == "resident" and @about.name} data-portrait aria-hidden="true">
+    <.link id="ruby-about" navigate={RubyMarkdown.path(@about.ref, @organisation)}>
+      <span :if={@about.kind == "resident" and @about.name} aria-hidden="true">
         <span>{String.first(@about.name)}</span>
       </span>
       <span><small>About</small> {@about.label}</span>
@@ -94,7 +94,7 @@ defmodule RescordWeb.RubyChatComponents do
 
   def manage(assigns) do
     ~H"""
-    <div id="ruby-manage" data-manage>
+    <div id="ruby-manage">
       <details id="ruby-rename" open={@name_form.errors != []}>
         <summary>Change the name</summary>
         <.form
@@ -281,8 +281,8 @@ defmodule RescordWeb.RubyChatComponents do
       )
 
     ~H"""
-    <div id={"rate-#{@message.id}"} data-rating>
-      <div role="group" data-rate aria-labelledby={"rate-words-#{@message.id}"}>
+    <div id={"rate-#{@message.id}"}>
+      <div role="group" aria-labelledby={"rate-words-#{@message.id}"}>
         <span id={"rate-words-#{@message.id}"}>Was this answer right?</span>
         <button
           :for={{rating, word} <- [up: "Yes", down: "No"]}
@@ -376,7 +376,7 @@ defmodule RescordWeb.RubyChatComponents do
     ~H"""
     <p :if={@reason == :cut or @reader}>{@words}</p>
     <p :if={@reason != :cut and is_nil(@reader)} role="alert">{@words}</p>
-    <p :if={@way in [:again, :rest, :new] or (@way == :settings and @settings?)} data-way-on>
+    <p :if={@way in [:again, :rest, :new] or (@way == :settings and @settings?)}>
       <button
         :if={@way == :again and match?({:message, _id}, @again)}
         type="button"
@@ -436,9 +436,9 @@ defmodule RescordWeb.RubyChatComponents do
       )
 
     ~H"""
-    <div :if={@blocks != []} data-prose>
+    <div :if={@blocks != []}>
       <%!-- The words are HTML that RubyMarkdown made safe. --%>
-      <div :for={html <- @blocks} data-block>{Phoenix.HTML.raw(html)}</div>
+      <div :for={html <- @blocks}>{Phoenix.HTML.raw(html)}</div>
     </div>
     """
   end
@@ -476,7 +476,7 @@ defmodule RescordWeb.RubyChatComponents do
   defp record(assigns) do
     ~H"""
     <.link navigate={@record["path"]}>
-      <span :if={String.starts_with?(@record["ref"], "resident:")} data-portrait aria-hidden="true">
+      <span :if={String.starts_with?(@record["ref"], "resident:")} aria-hidden="true">
         <span>{String.first(@record["label"])}</span>
       </span>
       <span>{@record["label"]} <small :if={@record["detail"]}>{@record["detail"]}</small></span>
@@ -504,7 +504,7 @@ defmodule RescordWeb.RubyChatComponents do
 
   defp steps(assigns) do
     ~H"""
-    <ul data-steps {@rest}>
+    <ul {@rest}>
       <li :for={step <- @steps} :key={step["call_id"]} data-step={step["state"]}>
         <.icon :if={step["state"] == "running"} name="arrow-path" spin />
         <.icon :if={step["state"] == "done"} name="check" />
@@ -543,9 +543,9 @@ defmodule RescordWeb.RubyChatComponents do
         aria-label="What Ruby does"
       />
 
-      <div :if={@answer.blocks != []} data-prose aria-busy="true">
+      <div :if={@answer.blocks != []} aria-busy="true">
         <%!-- The words are HTML that RubyMarkdown made safe. --%>
-        <div :for={{html, index} <- Enum.with_index(@answer.blocks)} :key={index} data-block>
+        <div :for={{html, index} <- Enum.with_index(@answer.blocks)} :key={index}>
           {Phoenix.HTML.raw(html)}
         </div>
       </div>

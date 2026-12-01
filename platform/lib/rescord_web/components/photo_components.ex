@@ -48,7 +48,7 @@ defmodule RescordWeb.PhotoComponents do
 
   def portrait(assigns) do
     ~H"""
-    <span data-portrait aria-hidden="true">
+    <span aria-hidden="true">
       <img :if={@url} src={@url} alt="" width="40" height="40" loading="lazy" decoding="async" />
       <span :if={is_nil(@url)}>{initial(@name)}</span>
     </span>

@@ -84,7 +84,7 @@ defmodule RescordWeb.RubyChatPagesTest do
   defp portrait(session, locator) do
     session
     |> one(locator)
-    |> LazyHTML.query("[data-portrait]")
+    |> LazyHTML.query(~s(span[aria-hidden="true"]))
     |> LazyHTML.text()
     |> String.trim()
   end

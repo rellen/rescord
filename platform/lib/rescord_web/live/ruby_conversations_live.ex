@@ -144,7 +144,6 @@ defmodule RescordWeb.RubyConversationsLive do
             <.link
               navigate={conversation_path(@organisation, conversation)}
               id={"conversation-#{conversation.id}"}
-              data-conversation
             >
               <span>
                 {RubyWords.title(conversation)}

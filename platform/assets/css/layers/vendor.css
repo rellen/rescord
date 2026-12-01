@@ -421,7 +421,7 @@
 }
 
 /* An item that is a card has its own edge, and needs no line below it. */
-[data-key="list_item_class"]:is(:has(> article), :has(> a[data-conversation])) {
+[data-key="list_item_class"]:has(> :is(article, a)) {
   padding-block: 0;
   border-block-end: 0;
 }

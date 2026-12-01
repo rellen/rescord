@@ -90,7 +90,7 @@ defmodule RescordWeb.RubyLive do
       inbox={@inbox}
       ruby={@ruby?}
       section={:ruby}
-      data-ruby
+      data-layout="chat"
       phx-disconnected={
         JS.remove_attribute("hidden", to: "#ruby-offline")
         |> JS.set_attribute({"disabled", ""}, to: "#ruby-send")
@@ -122,8 +122,8 @@ defmodule RescordWeb.RubyLive do
         recent={@recent}
       />
 
-      <section :if={@conversation} data-log aria-label="Conversation">
-        <ol id="ruby-messages" data-chat>
+      <section :if={@conversation} aria-label="Conversation">
+        <ol id="ruby-messages">
           <li :for={message <- @messages} :key={message.id} id={"message-#{message.id}"}>
             <RubyChatComponents.message
               message={message}
@@ -139,13 +139,13 @@ defmodule RescordWeb.RubyLive do
 
         <RubyChatComponents.answer :if={@answer} answer={@answer} />
 
-        <div id="newest" data-end></div>
+        <div id="newest"></div>
       </section>
 
       <%!-- In the page from the start, so that a screen reader hears its first change. --%>
-      <p role="status" data-quiet>{@said}</p>
+      <p role="status">{@said}</p>
 
-      <div :if={@refused || @problems != []} data-problem>
+      <div :if={@refused || @problems != []}>
         <RubyChatComponents.problem
           :if={@refused}
           reason={@refused}

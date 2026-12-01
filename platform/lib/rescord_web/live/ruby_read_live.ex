@@ -141,7 +141,6 @@ defmodule RescordWeb.RubyReadLive do
             <.link
               navigate={member_path(@organisation, @user_id) <> "/" <> conversation.id}
               id={"conversation-#{conversation.id}"}
-              data-conversation
             >
               <span>
                 {RubyWords.title(conversation)}
@@ -164,7 +163,7 @@ defmodule RescordWeb.RubyReadLive do
       inbox={@inbox}
       ruby={@ruby?}
       section={:settings}
-      data-ruby
+      data-layout="chat"
     >
       <.header icon={Icons.section(:ruby)}>
         <:crumb navigate={~p"/o/#{@organisation.short_name}/settings"}>Settings</:crumb>
@@ -177,8 +176,8 @@ defmodule RescordWeb.RubyReadLive do
         </:subtitle>
       </.header>
 
-      <section data-log aria-label="Conversation">
-        <ol id="ruby-messages" data-chat>
+      <section aria-label="Conversation">
+        <ol id="ruby-messages">
           <li :for={message <- @messages} :key={message.id} id={"message-#{message.id}"}>
             <RubyChatComponents.message
               message={message}

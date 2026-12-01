@@ -265,7 +265,10 @@ defmodule RescordWeb.PhotoPagesTest do
 
     short = context.organisation.short_name
     base = ~p"/o/#{short}/residents"
-    portrait = fn resident -> ~s(a[href="#{base}/#{resident.id}"] [data-portrait]) end
+
+    portrait = fn resident ->
+      ~s(a[href="#{base}/#{resident.id}"] > span[aria-hidden="true"]:first-child)
+    end
 
     session = context.conn |> visit(base) |> unwrap(&render_async/1)
 
@@ -289,7 +292,7 @@ defmodule RescordWeb.PhotoPagesTest do
     context.conn
     |> visit(base)
     |> unwrap(&render_async/1)
-    |> refute_has("[data-portrait] img")
+    |> refute_has(~s(a > span[aria-hidden="true"]:first-child img))
     |> assert_has(portrait.(context.biscuit) <> " span", text: "B")
   end
 

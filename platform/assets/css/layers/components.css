@@ -573,13 +573,13 @@ li > article:has(> figure) > footer > button {
  * beside the picture and not below it, and no space between the two has an
  * underline.
  */
-a:has(> [data-portrait]) {
+a:has(> span[aria-hidden="true"]:first-child) {
   display: inline-flex;
   gap: 0.625rem;
   align-items: center;
 }
 
-[data-portrait] {
+a > span[aria-hidden="true"]:first-child {
   flex: none;
   inline-size: 2.5rem;
   block-size: 2.5rem;
@@ -593,7 +593,7 @@ a:has(> [data-portrait]) {
   border-radius: calc(var(--radius) - 0.25rem);
 }
 
-[data-portrait] > img {
+a > span[aria-hidden="true"]:first-child > img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -602,7 +602,7 @@ a:has(> [data-portrait]) {
 
 /* The letter is a box of its own in its line, so the underline of the link
    stays below the name alone. */
-[data-portrait] > span {
+a > span[aria-hidden="true"]:first-child > span {
   display: inline-block;
 }
 
@@ -2474,24 +2474,30 @@ section:has(> details > pre) > div > :last-child {
  * none of its own. Red stays "what needs somebody now", so the mark of
  * Ruby is in the lead colour, and never red.
  *
- * The attributes:
+ * The parts, by their structure (ADR 0145):
  *
- *   main[data-ruby]          the page of Ruby
- *   a[data-ruby]             the link to Ruby in the site bar
- *   a[data-about]            what a conversation is about: a resident, an item
- *   a[data-conversation]     one conversation in the list of a member
- *   [data-manage]            the name of a conversation and its removal
- *   section[data-log]        the conversation
- *   ol[data-chat]            its messages
- *   article[data-from]       one message, from "member" or from "ruby"
- *   [data-prose]             the words of Ruby, from Markdown
- *   ul[data-steps]           what Ruby read to answer, one step a line
- *   [data-rate]              was the answer right: two buttons
- *   ul[data-suggestions]     things to ask, each a button
- *   form[data-composer]      the form of the message, at the foot of the screen,
- *                            or a section in its place when the conversation
- *                            is closed
- *   p[data-way-on]           the way on after a problem: Try again, and others
+ *   main[data-layout="chat"]            the page of Ruby
+ *   header > nav > a[href$="/ruby"]     the link to Ruby in the site bar
+ *   main > a                            what a conversation is about: a
+ *                                       resident, an item
+ *   [data-key="list_item_class"] > a    one conversation in a list
+ *   main > div:has(> details)           the name of a conversation and its
+ *                                       removal
+ *   main > div:not(:has(> details))     what Ruby or the form refused
+ *   section[aria-label="Conversation"]  the conversation, its messages an `ol`
+ *   article[data-from]                  one message, from "member" or "ruby"
+ *   article > div:has(> div:not([role]))
+ *                                       the words of Ruby, from Markdown, one
+ *                                       `div` a block
+ *   ul:has(> li[data-step])             what Ruby read, one step a line
+ *   div[role="group"]                   was the answer right: two buttons
+ *   section[aria-label="A new conversation"] > ul
+ *                                       things to ask, each a button
+ *   form[data-composer]                 the form of the message, at the foot
+ *                                       of the screen, or a section in its
+ *                                       place when the conversation is closed
+ *   p:has(> :is(button, a):first-child) the way on after a problem: Try
+ *                                       again, and others
  */
 
 /* ------------------------------------------------------- the site bar */
@@ -2506,7 +2512,7 @@ header > nav > a[href$="/ruby"] {
 
 /* The mark of Ruby is a gem in the lead colour. */
 header > nav > a[href$="/ruby"] > svg,
-section[data-log] h2 > svg {
+section[aria-label="Conversation"] h2 > svg {
   color: var(--accent);
 }
 
@@ -2557,13 +2563,13 @@ header > nav > a[href$="/ruby"][aria-current] {
  * address bar of a phone hides as usual, a screen reader reads the page in
  * its order, and the browser finds a word in it.
  */
-[data-phx-main]:has(> main[data-ruby]) {
+[data-phx-main]:has(> main[data-layout="chat"]) {
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
 }
 
-main[data-ruby] {
+main[data-layout="chat"] {
   display: grid;
   flex: 1;
   grid-template-areas:
@@ -2578,36 +2584,36 @@ main[data-ruby] {
   padding-block-end: 0;
 }
 
-main[data-ruby] > header {
+main[data-layout="chat"] > header {
   grid-area: head;
   margin-block-end: 1rem;
 }
 
-main[data-ruby] > [data-about] {
+main[data-layout="chat"] > a {
   grid-area: about;
 }
 
 /* The name of a conversation and its removal: two closed lines below the
    header, out of the way of the messages. */
-main[data-ruby] > [data-manage] {
+main[data-layout="chat"] > div:has(> details) {
   display: grid;
   grid-area: manage;
   gap: 0.5rem;
   margin-block-end: 1.25rem;
 }
 
-main[data-ruby] > [data-manage] > details {
+main[data-layout="chat"] > div:has(> details) > details {
   margin: 0;
 }
 
-main[data-ruby] > section:not([data-composer]) {
+main[data-layout="chat"] > section:not([data-composer]) {
   grid-area: log;
   min-inline-size: 0;
 }
 
 /* What Ruby refused, or what the form refused, is below the conversation
    and above the form. */
-main[data-ruby] > [data-problem] {
+main[data-layout="chat"] > div:not(:has(> details)) {
   display: grid;
   grid-area: problem;
   gap: 0.5rem;
@@ -2615,14 +2621,14 @@ main[data-ruby] > [data-problem] {
 }
 
 
-main[data-ruby] > aside {
+main[data-layout="chat"] > aside {
   display: none;
 }
 
 /* A flash message is at the foot of a phone, where the form of the message
    is. On the page of Ruby it is below the site bar. */
 @media (width < 40rem) {
-  [data-phx-main]:has(> main[data-ruby]) > [aria-live]:has(> [data-flash]) {
+  [data-phx-main]:has(> main[data-layout="chat"]) > [aria-live]:has(> [data-flash]) {
     inset-block: calc(var(--bar-size) + 0.5rem) auto;
   }
 }
@@ -2630,9 +2636,9 @@ main[data-ruby] > aside {
 /* What is in the page for a screen reader and not for the eye: the words
    "You said" of a message of the member, the label of the message field,
    and the place where Ruby says what it does. */
-section[data-log] article[data-from="member"] > header,
+section[aria-label="Conversation"] article[data-from="member"] > header,
 form[data-composer] > label[for],
-main[data-ruby] [role="status"][data-quiet] {
+main[data-layout="chat"] > p[role="status"] {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -2643,7 +2649,7 @@ main[data-ruby] [role="status"][data-quiet] {
 
 /* ------------------------------------------- what a conversation is about */
 
-:is(a[data-about], a[data-conversation]) {
+:is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a) {
   display: flex;
   gap: 0.625rem;
   align-items: center;
@@ -2657,33 +2663,33 @@ main[data-ruby] [role="status"][data-quiet] {
   border-radius: var(--radius);
 }
 
-:is(a[data-about], a[data-conversation]) > span:not([data-portrait]),
-ul[data-layout="cards"] a > span:not([data-portrait]) {
+:is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a) > span:not([aria-hidden]),
+ul[data-layout="cards"] a > span:not([aria-hidden]) {
   display: grid;
   flex: 1;
   min-inline-size: 0;
 }
 
-:is(a[data-about], a[data-conversation]) small,
+:is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a) small,
 ul[data-layout="cards"] a small {
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--muted);
 }
 
-:is(a[data-about], a[data-conversation])::after {
+:is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a)::after {
   color: var(--accent);
   content: "\203A";
   content: "\203A" / "";
 }
 
-a[data-conversation] {
+[data-key="list_item_class"] > a {
   margin-block-end: 0.5rem;
   font-weight: 600;
 }
 
 @media (hover: hover) {
-  :is(a[data-about], a[data-conversation]):hover {
+  :is(main[data-layout="chat"] > a, [data-key="list_item_class"] > a):hover {
     border-color: var(--accent);
   }
 }
@@ -2697,16 +2703,16 @@ a[data-conversation] {
  * place, and the page follows the words. A member who scrolled up stays
  * where they read.
  */
-section[data-log] * {
+section[aria-label="Conversation"] * {
   overflow-anchor: none;
 }
 
-section[data-log] > [data-end] {
+section[aria-label="Conversation"] > div:last-child:empty {
   block-size: 1px;
   overflow-anchor: auto;
 }
 
-ol[data-chat] {
+section[aria-label="Conversation"] > ol {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
@@ -2715,7 +2721,7 @@ ol[data-chat] {
   list-style: none;
 }
 
-ol[data-chat] > li {
+section[aria-label="Conversation"] > ol > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -2723,7 +2729,7 @@ ol[data-chat] > li {
 /* A message is an article, and here it is no card. Ruby writes on the
    ground of the page, as wide as the page: its answer holds lists, cards
    and tables. */
-section[data-log] article {
+section[aria-label="Conversation"] article {
   gap: 0.625rem;
   margin: 0;
   padding: 0;
@@ -2734,7 +2740,7 @@ section[data-log] article {
 
 /* What the member wrote is at the end of the line, on the ground of a
    chosen thing. */
-section[data-log] article[data-from="member"] {
+section[aria-label="Conversation"] article[data-from="member"] {
   justify-self: end;
   max-inline-size: min(88%, 36rem);
   padding: 0.625rem 0.875rem;
@@ -2743,18 +2749,18 @@ section[data-log] article[data-from="member"] {
   border-end-end-radius: 0.25rem;
 }
 
-section[data-log] article[data-from="member"] > p {
+section[aria-label="Conversation"] article[data-from="member"] > p {
   white-space: pre-line;
 }
 
-section[data-log] article > header {
+section[aria-label="Conversation"] article > header {
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 0.5rem;
   align-items: center;
 }
 
-section[data-log] article > header > h2 {
+section[aria-label="Conversation"] article > header > h2 {
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
@@ -2762,48 +2768,48 @@ section[data-log] article > header > h2 {
   font-size: 0.875rem;
 }
 
-section[data-log] article > header > :is(time, small) {
+section[aria-label="Conversation"] article > header > :is(time, small) {
   font-size: 0.8125rem;
   color: var(--muted);
 }
 
 
 /* The words of Ruby come from Markdown: paragraphs, lists, a table. */
-[data-prose] {
+article[data-from="ruby"] > div:has(> div:not([role])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
 }
 
-/* Rescord draws each block of the Markdown in a `div[data-block]` with a key,
+/* Rescord draws each block of the Markdown in a `div` with a key,
    so that LiveView sends only the block that grows (ADR 0069). The div is no box: its children are the rows of the grid. */
-[data-prose] > [data-block] {
+article[data-from="ruby"] > div:has(> div:not([role])) > div {
   display: contents;
 }
 
-[data-prose] > *,
-[data-block] > * {
+article[data-from="ruby"] > div:has(> div:not([role])) > *,
+article[data-from="ruby"] > div:has(> div:not([role])) > div > * {
   margin-block: 0;
 }
 
-[data-prose] :is(ul, ol) {
+article[data-from="ruby"] > div:has(> div:not([role])) :is(ul, ol) {
   padding-inline-start: 1.25rem;
 }
 
 /* A list of Ruby is inside the list of the messages, and is no list of a
    second level. */
-:is([data-prose], [data-block]) > ul {
+article[data-from="ruby"] > div:has(> div:not([role])) > div > ul {
   list-style: disc;
 }
 
-[data-prose] li + li {
+article[data-from="ruby"] > div:has(> div:not([role])) li + li {
   margin-block-start: 0.25rem;
 }
 
 /* While Ruby writes, a mark follows the last word. It says nothing to a
    screen reader: `aria-busy` does. With reduced motion it does not blink. */
-[data-prose][aria-busy="true"] > [data-block]:last-child > :last-child:not(ul, ol, table)::after,
-[data-prose][aria-busy="true"] > [data-block]:last-child > :is(ul, ol):last-child > li:last-child::after {
+article[data-from="ruby"] > div[aria-busy="true"] > div:last-child > :last-child:not(ul, ol, table)::after,
+article[data-from="ruby"] > div[aria-busy="true"] > div:last-child > :is(ul, ol):last-child > li:last-child::after {
   display: inline-block;
   inline-size: 0.5em;
   block-size: 1em;
@@ -2823,7 +2829,7 @@ section[data-log] article > header > :is(time, small) {
 
 /* What Ruby read to answer: one step a line, each with the shape of its
    state. A step in words of the refuge, and never the name of a tool. */
-ul[data-steps] {
+ul:has(> li[data-step]) {
   display: grid;
   gap: 0.375rem;
   margin: 0;
@@ -2833,17 +2839,17 @@ ul[data-steps] {
   list-style: none;
 }
 
-ul[data-steps] > li {
+ul:has(> li[data-step]) > li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 0.5rem;
 }
 
-ul[data-steps] > li > svg {
+ul:has(> li[data-step]) > li > svg {
   margin-block-start: 0.3em;
 }
 
-ul[data-steps] > li > small {
+ul:has(> li[data-step]) > li > small {
   grid-column: 2;
 }
 
@@ -2862,17 +2868,17 @@ li[data-step="failed"] > svg {
 
 /* Once Ruby writes, the steps fold into one line that opens: "What Ruby
    read: 2 steps". */
-section[data-log] article > details > summary {
+section[aria-label="Conversation"] article > details > summary {
   font-size: 0.875rem;
   color: var(--muted);
 }
 
-section[data-log] article > details > ul[data-steps] {
+section[aria-label="Conversation"] article > details > ul:has(> li[data-step]) {
   margin-block-start: 0.5rem;
 }
 
 /* The kind of a record is below its name. */
-section[data-log] ul[data-layout="cards"] a small {
+section[aria-label="Conversation"] ul[data-layout="cards"] a small {
   display: block;
   font-weight: 400;
   color: var(--muted);
@@ -2880,21 +2886,21 @@ section[data-log] ul[data-layout="cards"] a small {
 
 /* The foot of an answer: the records that it comes from, each a card that
    goes to the page of the record. */
-section[data-log] article > footer {
+section[aria-label="Conversation"] article > footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
-section[data-log] article > footer > h3,
-section[data-start] > h2 {
+section[aria-label="Conversation"] article > footer > h3,
+section[aria-label="A new conversation"] > h2 {
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--muted);
 }
 
-section[data-log] ul[data-layout="cards"] {
+section[aria-label="Conversation"] ul[data-layout="cards"] {
   margin: 0;
 }
 
@@ -2904,41 +2910,41 @@ ul[data-layout="cards"] a:has(> span) {
 }
 
 /* The buttons below a problem of an answer: "Try again". */
-section[data-log] article > p[role="alert"] {
+section[aria-label="Conversation"] article > p[role="alert"] {
   margin: 0;
 }
 
-section[data-log] article > p:has(> button) {
+section[aria-label="Conversation"] article > p:has(> button) {
   margin: 0;
 }
 
 /* Was the answer right? Two words, Yes and No, in place of a thumb up
    and a thumb down. The buttons keep the size of a button. */
-section[data-log] [data-rate] {
+section[aria-label="Conversation"] div[role="group"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
-section[data-log] [data-rate] > span {
+section[aria-label="Conversation"] div[role="group"] > span {
   font-size: 0.875rem;
   color: var(--muted);
 }
 
 /* After No: what was wrong, and the box that sends the answer. */
-section[data-log] [data-rating] {
+section[aria-label="Conversation"] article > div:has(> div[role="group"]) {
   display: grid;
   gap: 0.75rem;
   margin-block-start: 0.75rem;
 }
 
-section[data-log] [data-rating] > form {
+section[aria-label="Conversation"] article > div:has(> div[role="group"]) > form {
   display: grid;
   gap: 0.5rem;
 }
 
-section[data-log] [data-rating] > p {
+section[aria-label="Conversation"] article > div:has(> div[role="group"]) > p {
   margin: 0;
   font-size: 0.875rem;
 }
@@ -2975,7 +2981,7 @@ ol:has(> li > article > header > strong) > li > article > header > :is(time, sma
   color: var(--muted);
 }
 
-section[data-log] [data-rate] > button[aria-pressed="true"] {
+section[aria-label="Conversation"] div[role="group"] > button[aria-pressed="true"] {
   background: var(--selected);
   border-color: var(--accent);
 }
@@ -2984,7 +2990,7 @@ section[data-log] [data-rate] > button[aria-pressed="true"] {
 
 /* A new conversation: who Ruby is, things to ask, and the conversations
    of before. */
-section[data-start] {
+section[aria-label="A new conversation"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
@@ -2992,15 +2998,15 @@ section[data-start] {
   margin-block-end: 1.5rem;
 }
 
-section[data-start] > * {
+section[aria-label="A new conversation"] > * {
   margin-block: 0;
 }
 
-section[data-start] > h2:not(:first-child) {
+section[aria-label="A new conversation"] > h2:not(:first-child) {
   margin-block-start: 0.75rem;
 }
 
-ul[data-suggestions] {
+section[aria-label="A new conversation"] > ul:has(> li > button) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   gap: 0.5rem;
@@ -3009,14 +3015,14 @@ ul[data-suggestions] {
   list-style: none;
 }
 
-ul[data-suggestions] > li {
+section[aria-label="A new conversation"] > ul:has(> li > button) > li {
   display: grid;
   min-block-size: 0;
   padding: 0;
   border: 0;
 }
 
-ul[data-suggestions] button {
+section[aria-label="A new conversation"] > ul:has(> li > button) button {
   justify-content: start;
   min-block-size: 3.25rem;
   margin: 0;
@@ -3070,7 +3076,7 @@ section[data-composer] > p {
 }
 
 /* The way on after a problem: a button or a link, beside each other. */
-:is(section[data-log], main[data-ruby] > [data-problem]) p[data-way-on] {
+:is(section[aria-label="Conversation"] article, main[data-layout="chat"] > div) > p:has(> :is(button, a):first-child) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -3136,7 +3142,7 @@ meter {
  * and the conversation in a column that a person reads with ease.
  */
 @media (width >= 60rem) {
-  main[data-ruby] {
+  main[data-layout="chat"] {
     grid-template-areas:
       "head"
       "about"
@@ -3148,7 +3154,7 @@ meter {
     justify-content: center;
   }
 
-  main[data-ruby]:has(> aside) {
+  main[data-layout="chat"]:has(> aside) {
     grid-template-areas:
       "aside head"
       "aside about"
@@ -3162,7 +3168,7 @@ meter {
 
   /* The conversations beside the open one are a plain column, not the
      note of a page that needs somebody (main > aside, above). */
-  main[data-ruby] > aside {
+  main[data-layout="chat"] > aside {
     position: sticky;
     inset-block-start: 1rem;
     display: block;
@@ -3178,18 +3184,18 @@ meter {
     border-radius: 0;
   }
 
-  main[data-ruby] > aside > h2 {
+  main[data-layout="chat"] > aside > h2 {
     display: block;
     margin-block-start: 0;
     font-size: 0.8125rem;
     color: var(--muted);
   }
 
-  main[data-ruby] > aside ul[data-layout="cards"] {
+  main[data-layout="chat"] > aside ul[data-layout="cards"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  main[data-ruby] > aside ul[data-layout="cards"] a {
+  main[data-layout="chat"] > aside ul[data-layout="cards"] a {
     min-block-size: var(--tap);
     padding: 0.375rem 0.75rem;
     font-weight: 500;
@@ -3197,11 +3203,11 @@ meter {
     border-color: transparent;
   }
 
-  main[data-ruby] > aside ul[data-layout="cards"] a::after {
+  main[data-layout="chat"] > aside ul[data-layout="cards"] a::after {
     content: none;
   }
 
-  main[data-ruby] > aside ul[data-layout="cards"] a[aria-current] {
+  main[data-layout="chat"] > aside ul[data-layout="cards"] a[aria-current] {
     font-weight: 600;
     background: var(--selected);
   }
@@ -3215,7 +3221,7 @@ meter {
 /* The answer that is on its way is below the list of the messages, and not
    in it: the page draws it again as the words arrive, and puts the stored
    message in the list when it is whole. */
-section[data-log] > article[data-from] {
+section[aria-label="Conversation"] > article[data-from] {
   margin-block-end: 1.5rem;
 }
 
