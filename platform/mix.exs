@@ -111,7 +111,7 @@ defmodule Rescord.MixProject do
       # The secrets of a settings resource (ADR 0068). The vault is
       # `Rescord.Vault`, and not the package `cloak`.
       {:ash_cloak, "~> 0.5"},
-      {:mdex, "~> 0.14"},
+      {:mdex, "~> 0.15"},
       # The amounts of the expenses (ADR 0082): a decimal with its currency, and
       # its type in PostgreSQL. `ex_money` writes an amount with Localize.
       {:ash_money, "~> 0.2.8"},

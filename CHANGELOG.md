@@ -1640,6 +1640,15 @@ release (ADR 0047).
 
 ### Security
 
+- MDEx, the library that reads the Markdown of comments and of the
+  answers of Ruby, is now 0.15.0. Version 0.14.9 had ten advisories
+  (EEF-CVE-2026-129522, -131906, -134915, -134916, -135699, -135775,
+  -136129, -136130, -136268, -137162), most of them a text that makes the
+  parse or a conversion take a very long time. Four of them are in the
+  closing of Markdown left open, which the answers of Ruby use: an answer
+  with such a text could hold the server's processor for a long time. The
+  others are in outputs that Rescord does not use (Slack, Quill Delta and
+  `MDEx.stream/2`). No step is needed at the upgrade.
 - The photos of a transfer file from another server are written again
   from their pixels after the import, with no metadata and nothing after
   the image, as each photo that a person sends already is, and its PDFs
