@@ -751,6 +751,17 @@ li > button ~ :is(button, details:not([open])) {
   margin-inline-start: 0;
 }
 
+/* The words of a row with a line under them, such as a device and since
+   when it gets the notifications, stack. */
+ul:has(> li > :is(button, details, form)) > li > span:has(> small) {
+  display: grid;
+  margin-inline-end: auto;
+}
+
+ul:has(> li > :is(button, details, form)) > li > span > small {
+  color: var(--muted);
+}
+
 li > :is(details[open], form) {
   flex: 1 0 100%;
   margin-block: 0.25rem 0.5rem;
@@ -3297,40 +3308,25 @@ ul[data-notifications] > li[data-new] > p:first-child a {
  * browser can do, and only the part of that state shows. Before the script
  * runs, none shows.
  */
-article[data-device] > [data-when] {
+article > [data-when] {
   display: none;
 }
 
-article[data-device][data-push="ask"] > [data-when="ask"],
-article[data-device][data-push="on"] > [data-when="on"],
-article[data-device][data-push="home-screen"] > [data-when="home-screen"],
-article[data-device][data-push="denied"] > [data-when="denied"],
-article[data-device][data-push="none"] > [data-when="none"] {
+article[data-push="ask"] > [data-when="ask"],
+article[data-push="on"] > [data-when="on"],
+article[data-push="home-screen"] > [data-when="home-screen"],
+article[data-push="denied"] > [data-when="denied"],
+article[data-push="none"] > [data-when="none"] {
   display: block;
 }
 
-article[data-device] [data-when] > p:last-child {
+article > [data-when] > p:last-child {
   margin-block-end: 0;
 }
 
-article[data-device] ol {
+article > [data-when] > ol {
   margin-block: 0.5rem;
   padding-inline-start: 1.5rem;
-}
-
-/* The devices of a person: a row each, with its button. */
-ul[data-devices] > li > span {
-  display: grid;
-  margin-inline-end: auto;
-}
-
-ul[data-devices] > li > span > small {
-  color: var(--muted);
-}
-
-/* The address of a topic of ntfy breaks anywhere: it is one long word. */
-output[data-address] {
-  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- leave */

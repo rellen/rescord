@@ -28,7 +28,6 @@ defmodule RescordWeb.DeviceComponents do
       <h2 id="device-heading">This device</h2>
       <article
         id="push-device"
-        data-device
         phx-hook="Push"
         phx-mounted={JS.ignore_attributes(["data-push"])}
         data-key={@key}
@@ -87,7 +86,7 @@ defmodule RescordWeb.DeviceComponents do
     <section aria-labelledby="devices-heading">
       <h2 id="devices-heading">Your devices</h2>
       <p :if={@devices == []}>No device gets your notifications.</p>
-      <ul :if={@devices != []} data-devices>
+      <ul :if={@devices != []}>
         <li :for={device <- @devices} id={"device-#{device.id}"}>
           <span>
             {CommentWords.device(device.device)}
@@ -136,7 +135,7 @@ defmodule RescordWeb.DeviceComponents do
       </div>
       <div :if={@topic}>
         <p>Subscribe to this address in the ntfy app:</p>
-        <p><output id="ntfy-address" data-address>{@address}</output></p>
+        <p><output id="ntfy-address">{@address}</output></p>
         <p>
           <small>
             Anyone who has the address can read what Rescord sends there. Keep it to yourself; a new address stops the old one.

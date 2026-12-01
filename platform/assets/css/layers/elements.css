@@ -99,6 +99,12 @@ pre code {
   background: none;
 }
 
+/* What a page works out can be one long word, such as the address of a
+   topic of ntfy: it breaks anywhere rather than run past the edge. */
+output {
+  overflow-wrap: anywhere;
+}
+
 blockquote {
   margin-inline: 0;
   padding-inline-start: 1rem;
