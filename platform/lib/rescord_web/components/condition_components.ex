@@ -196,7 +196,7 @@ defmodule RescordWeb.ConditionComponents do
 
   def condition_card(assigns) do
     ~H"""
-    <article data-condition id="condition" aria-labelledby="condition-heading">
+    <article id="condition" aria-labelledby="condition-heading">
       <header>
         <h2 id="condition-heading">{@episode.condition.label}</h2>
         <.condition_state episode={@episode} />
@@ -357,13 +357,12 @@ defmodule RescordWeb.ConditionComponents do
     assigns = assign(assigns, most: assigns.rows |> Enum.map(& &1.count) |> Enum.max(fn -> 0 end))
 
     ~H"""
-    <ul data-counts {@rest}>
+    <ul {@rest}>
       <li :for={row <- @rows}>
         <.link :if={row[:to]} navigate={row.to}>{row.label}</.link>
         <span :if={!row[:to]}>{row.label}</span>
         <data value={row.count}>{JournalWords.number(row.count)}</data>
         <svg
-          data-bar
           viewBox="0 0 100 4"
           preserveAspectRatio="none"
           aria-hidden="true"

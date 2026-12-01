@@ -614,13 +614,15 @@ defmodule RescordWeb.JournalComponents do
         <.icon name="arrow-turn-down-right" />
         Adds to the entry of {when_words(@organisation, @entry.follows.happened_at)}.
       </p>
-      <p :if={@entry.episode} data-about>
-        About
-        <.link patch={
-          RescordWeb.ConditionComponents.journal_path(@organisation, @entry.resident_id,
-            episode: @entry.episode_id
-          )
-        }>{@entry.episode.condition.label}</.link>
+      <p :if={@entry.episode}>
+        <small>
+          About
+          <.link patch={
+            RescordWeb.ConditionComponents.journal_path(@organisation, @entry.resident_id,
+              episode: @entry.episode_id
+            )
+          }>{@entry.episode.condition.label}</.link>
+        </small>
       </p>
       <p :if={JournalWords.facts(@entry)}>{JournalWords.facts(@entry)}</p>
       <p :if={@entry.note}>{@entry.note}</p>

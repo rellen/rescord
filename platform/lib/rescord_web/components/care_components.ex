@@ -294,14 +294,14 @@ defmodule RescordWeb.CareComponents do
 
   def dose_card(assigns) do
     ~H"""
-    <section id="task-dose" aria-labelledby="task-dose-heading" data-card>
+    <article id="task-dose" aria-labelledby="task-dose-heading">
       <h2 id="task-dose-heading">The dose</h2>
       <.list>
         <:item title="Medication">{@course.prescription.medication}</:item>
         <:item title="Dose, route and days">{course_line(@course.prescription)}</:item>
         <:item title="Given">{given_words(@course, @organisation, @people)}</:item>
       </.list>
-    </section>
+    </article>
     """
   end
 
@@ -318,7 +318,7 @@ defmodule RescordWeb.CareComponents do
     assigns = assign(assigns, name: assigns.about.resident.name || "the resident")
 
     ~H"""
-    <section id="task-about" aria-labelledby="task-about-heading" data-card>
+    <article id="task-about" aria-labelledby="task-about-heading">
       <h2 id="task-about-heading">About {@name}</h2>
       {render_slot(@allergies)}
       <.list>
@@ -342,7 +342,7 @@ defmodule RescordWeb.CareComponents do
         aria-label={"Open conditions of #{@name}"}
       />
       <p :if={@about.conditions == []}>No open condition.</p>
-    </section>
+    </article>
     """
   end
 
@@ -382,7 +382,7 @@ defmodule RescordWeb.CareComponents do
       )
 
     ~H"""
-    <nav :if={@can_write?} aria-label="Add a record" data-add-record>
+    <nav :if={@can_write?} aria-label="Add a record">
       <ul>
         <li>
           <.link navigate={"#{@journal}?#{URI.encode_query(new: "general")}"}>

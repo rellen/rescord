@@ -242,7 +242,7 @@ defmodule RescordWeb.AllergyComponents do
       assign(assigns, :known, Enum.reject(assigns.allergies, &(&1.certainty == :ruled_out)))
 
     ~H"""
-    <aside id={@id} aria-labelledby={"#{@id}-title"} data-allergies>
+    <aside id={@id} aria-labelledby={"#{@id}-title"}>
       <p id={"#{@id}-title"}>
         <strong>
           {if @name, do: "Allergies and reactions of #{@name}", else: "Allergies and reactions"}
@@ -270,7 +270,7 @@ defmodule RescordWeb.AllergyComponents do
 
   def allergy_warning(assigns) do
     ~H"""
-    <div :if={@warnings != []} id={@id} role="alert" data-allergy-warning>
+    <div :if={@warnings != []} id={@id} role="alert">
       <p :for={allergy <- @warnings}>
         Allergy on record: {allergy.substance} ({String.downcase(
           JournalWords.certainty(allergy.certainty)
@@ -293,13 +293,13 @@ defmodule RescordWeb.AllergyComponents do
 
   def task_allergies(assigns) do
     ~H"""
-    <small data-allergies>
+    <small>
       Allergies: {Enum.map_join(@allergies.allergies, ", ", &substance/1)}
     </small>
-    <small :if={@allergies.warnings != []} data-allergy-warning>
+    <strong :if={@allergies.warnings != []}>
       Allergy on record: {Enum.map_join(@allergies.warnings, ", ", & &1.substance)}. Rescord compared
       the words only. Check the medication yourself: no warning does not mean it is safe.
-    </small>
+    </strong>
     """
   end
 

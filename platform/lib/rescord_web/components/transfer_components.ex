@@ -734,7 +734,7 @@ defmodule RescordWeb.TransferComponents do
           </strong>
           <small>{TransferWords.time(entry["at"], @zone)}</small>
         </header>
-        <p :if={entry["about"]} data-about>About {entry["about"]}</p>
+        <p :if={entry["about"]}><small>About {entry["about"]}</small></p>
         <p :if={TransferWords.facts(entry)}>{TransferWords.facts(entry)}</p>
         <p :if={entry["note"]}>{entry["note"]}</p>
         <ul :if={(entry["files"] || []) != []} aria-label="Files of the entry">

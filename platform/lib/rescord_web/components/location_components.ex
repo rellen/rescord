@@ -80,14 +80,11 @@ defmodule RescordWeb.LocationComponents do
           <span :if={Rescord.Residents.words(group)}>({Rescord.Residents.words(group)})</span>
         </li>
       </ul>
-      <div :if={@node.children != []} data-places>
-        <.place
-          :for={child <- @node.children}
-          node={child}
-          organisation={@organisation}
-          level={@level + 1}
-        />
-      </div>
+      <ul :if={@node.children != []}>
+        <li :for={child <- @node.children}>
+          <.place node={child} organisation={@organisation} level={@level + 1} />
+        </li>
+      </ul>
     </article>
     """
   end
@@ -216,14 +213,11 @@ defmodule RescordWeb.LocationComponents do
     ~H"""
     <section aria-labelledby="inside-heading">
       <h2 id="inside-heading">Inside</h2>
-      <div data-places>
-        <.place
-          :for={child <- @node.children}
-          node={child}
-          organisation={@organisation}
-          level={3}
-        />
-      </div>
+      <ul>
+        <li :for={child <- @node.children}>
+          <.place node={child} organisation={@organisation} level={3} />
+        </li>
+      </ul>
     </section>
     """
   end

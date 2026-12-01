@@ -689,7 +689,7 @@ defmodule RescordWeb.JournalLive do
         <.link patch={here(assigns, ["entry", "page"])}>Show each entry</.link>
       </p>
 
-      <section id="entries" aria-label="Entries" data-entries>
+      <section id="entries" aria-label="Entries">
         <Cinder.collection
           id="journal"
           layout={:list}

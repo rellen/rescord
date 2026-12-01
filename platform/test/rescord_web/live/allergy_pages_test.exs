@@ -120,14 +120,14 @@ defmodule RescordWeb.AllergyPagesTest do
     context.conn
     |> open(context.journal_path <> "?new=prescription")
     |> assert_has(main() |> complementary(~r/^Allergies and reactions/), text: "Amoxicillin")
-    |> refute_has("[data-allergy-warning]")
+    |> refute_has(main() |> alert(), text: "Allergy on record")
     |> within(main() |> details("New journal entry"), fn form ->
       fill_in(form, "Medication", with: "amoxicillin 50 mg")
     end)
-    |> assert_has("[role=alert][data-allergy-warning]",
+    |> assert_has(main() |> alert(),
       text: "Allergy on record: Amoxicillin (confirmed)"
     )
-    |> assert_has("[data-allergy-warning]", text: "no warning does not mean it is safe")
+    |> assert_has(main() |> alert(), text: "no warning does not mean it is safe")
   end
 
   test "the page of a medication task shows the allergies of its resident", context do
@@ -160,13 +160,13 @@ defmodule RescordWeb.AllergyPagesTest do
 
     context.conn
     |> open(~p"/o/#{context.organisation.short_name}/tasks/#{task.id}")
-    |> assert_has("[role=alert][data-allergy-warning]", text: "Allergy on record: Amoxicillin")
+    |> assert_has(main() |> alert(), text: "Allergy on record: Amoxicillin")
     |> assert_has(main() |> complementary(~r/^Allergies and reactions/), text: "Amoxicillin")
 
     context.conn
     |> open(~p"/o/#{context.organisation.short_name}/tasks")
-    |> assert_has("td [data-allergies]", text: "Allergies: Amoxicillin")
-    |> assert_has("td [data-allergy-warning]", text: "Allergy on record: Amoxicillin")
+    |> assert_has("td small", text: "Allergies: Amoxicillin")
+    |> assert_has("td strong", text: "Allergy on record: Amoxicillin")
   end
 
   test "the dose calculator shows the allergies of the resident", context do

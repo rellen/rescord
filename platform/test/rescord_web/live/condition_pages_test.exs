@@ -505,7 +505,7 @@ defmodule RescordWeb.ConditionPagesTest do
         |> open(context.conditions_path)
         |> assert_has(now_part(), text: "2 residents in care have 3 ongoing conditions.")
         # A bar is a drawing that a screen reader does not read.
-        |> within(by_condition(), &assert_has(&1, "svg[data-bar][aria-hidden=true]"))
+        |> within(by_condition(), &assert_has(&1, "li > data + svg[aria-hidden=true]"))
 
       assert count(session, by_condition(), "Respiratory infection") == "2"
       assert count(session, by_condition(), "Bumblefoot") == "1"

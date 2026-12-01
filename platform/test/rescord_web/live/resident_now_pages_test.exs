@@ -241,8 +241,8 @@ defmodule RescordWeb.ResidentNowPagesTest do
        task_path: ~p"/o/#{context.organisation.short_name}/tasks/#{task.id}"}
     end
 
-    defp dose, do: main() |> region("The dose")
-    defp about, do: main() |> region("About Biscuit")
+    defp dose, do: main() |> article("The dose")
+    defp about, do: main() |> article("About Biscuit")
 
     test "shows the dose and the facts of the resident", context do
       context.conn
