@@ -3,9 +3,10 @@
  *
  * It styles HTML elements, ARIA states and roles, and a few `data-`
  * attributes for variants. It never selects a class, outside the layer
- * `vendor`. Write semantic markup and the page is styled; reach for a
- * `data-` attribute only for a variant that no element or ARIA state
- * expresses.
+ * `vendor`. Write semantic markup and the page is styled. A rule selects a
+ * part by its elements and structure, then by ARIA and the state of HTML,
+ * and by a `data-` attribute only with a value, such as
+ * `data-layout="cards"`, where no structure is safe (ADR 0145).
  *
  * Colours follow the system's light or dark scheme through `light-dark()`.
  *

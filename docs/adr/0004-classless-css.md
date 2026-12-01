@@ -1,6 +1,6 @@
 # ADR 0004: Semantic HTML with a classless stylesheet
 
-Status: accepted (chosen by the maintainer: "strive for classless"); amended by ADR 0007 (one file per layer) and ADR 0008 (AGENTS.md)
+Status: accepted (chosen by the maintainer: "strive for classless"); amended by ADR 0007 (one file per layer), ADR 0008 (AGENTS.md) and ADR 0145 (a `data-` attribute holds a value)
 
 ## Context
 

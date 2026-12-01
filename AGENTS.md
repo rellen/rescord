@@ -289,7 +289,15 @@ in `CHANGELOG.md` names the KF number.
   in order, `<th scope>`, labels for every control, and ARIA where it adds
   meaning. The stylesheet styles elements, ARIA states and roles, and a few
   `data-` attributes. Never write a `class` attribute or a class selector.
-  A variant that no element or ARIA state expresses is a `data-` attribute.
+  - Select a part by its elements and structure first, then by ARIA and
+    the state of HTML (a role, a label, `aria-current`, `[open]`), and by a
+    `data-` attribute only where no structure is safe, and then with a
+    value: `data-state="alert"`, `data-layout="cards"` (ADR 0145). A bare
+    `data-foo` that only the stylesheet reads is a class by another name;
+    `mix rescord.data_attributes`, part of `mix check.push`, fails on one.
+    A bare attribute stays only where a script reads it or a dependency
+    writes it. A `:has()` holds no second `:has()`: the browser drops the
+    whole rule.
   - The stylesheet is one cascade layer per file, and a layer is a role
     (ADR 0007): `tokens`, `base`, `elements`, `layout`, `components`, `vendor`.
     Put a rule in the file of its layer under `assets/css/layers/`, never in

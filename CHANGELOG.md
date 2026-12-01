@@ -1535,6 +1535,15 @@ release (ADR 0047).
   this", the words of the button, rather than "follow". The pages name
   the organisation, not "the refuge" or "the rescue", for the
   organisation itself (ADR 0108).
+- The stylesheet finds the parts of a page by their elements, their
+  roles and their labels, and no longer by an attribute that only names
+  a part (ADR 0145). Most pages look as before. What changes: the list
+  of the conditions of a resident has the rows of the block Now, the
+  name at the start of a row of the block Now is in bold, the dose and
+  the resident of a task are cards, the line "Get notifications for
+  this" below the comments is the foot of its section, an amount of
+  money keeps its digits on one line, and a block of code or of a
+  message wraps its long lines rather than scrolling sideways.
 
 ### Fixed
 

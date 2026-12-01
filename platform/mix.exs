@@ -210,7 +210,8 @@ defmodule Rescord.MixProject do
         "format --check-formatted",
         "deps.unlock --check-unused",
         "compile --warnings-as-errors",
-        "ash.codegen --check"
+        "ash.codegen --check",
+        "rescord.data_attributes"
       ],
       # Mutation testing with muex (ADR 0104). `mix precommit` and CI do not
       # run it, and with --fail-at 0 a low score does not make it fail. Give
