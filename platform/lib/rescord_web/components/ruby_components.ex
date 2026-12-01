@@ -632,9 +632,9 @@ defmodule RescordWeb.RubyComponents do
         The name of a member opens their conversations with Ruby, to read and not to change.
         Ruby tells each member that the administrators can read what they ask it.
       </p>
-      <div data-scroll>
+      <div role="region" tabindex="0" aria-labelledby="ruby-use-members-caption">
         <table id="ruby-use-members">
-          <caption>The replies and the cost of each member</caption>
+          <caption id="ruby-use-members-caption">The replies and the cost of each member</caption>
           <thead>
             <tr>
               <th scope="col">Member</th>

@@ -21,7 +21,12 @@ defmodule RescordWeb.TransferComponents do
     <section aria-labelledby="partners-heading">
       <h2 id="partners-heading">Partnerships</h2>
       <p :if={@partnerships == []}>There is no partner refuge yet.</p>
-      <div :if={@partnerships != []} data-scroll>
+      <div
+        :if={@partnerships != []}
+        role="region"
+        tabindex="0"
+        aria-label="The table of the partnerships"
+      >
         <table>
           <thead>
             <tr>
@@ -131,7 +136,12 @@ defmodule RescordWeb.TransferComponents do
         server: you swap partner cards with it.
       </p>
       <p :if={@remote == []}>There is no partner refuge on another server yet.</p>
-      <div :if={@remote != []} data-scroll>
+      <div
+        :if={@remote != []}
+        role="region"
+        tabindex="0"
+        aria-label="The table of the refuges on other servers"
+      >
         <table>
           <thead>
             <tr>
@@ -340,7 +350,12 @@ defmodule RescordWeb.TransferComponents do
     <section aria-labelledby={"#{@id}-heading"} id={@id}>
       <h2 id={"#{@id}-heading"}>{@title}</h2>
       <p :if={@transfers == []}>{@empty}</p>
-      <div :if={@transfers != []} data-scroll>
+      <div
+        :if={@transfers != []}
+        role="region"
+        tabindex="0"
+        aria-labelledby={"#{@id}-heading"}
+      >
         <table>
           <thead>
             <tr>
@@ -773,11 +788,11 @@ defmodule RescordWeb.TransferComponents do
     <section aria-labelledby="copy-photos">
       <h2 id="copy-photos">Photos</h2>
       <p :if={@cards == []}>The copy has no photo.</p>
-      <figure :if={@profile} data-profile id="copy-profile-photo">
+      <figure :if={@profile} id="copy-profile-photo">
         <a href={@profile.href}><img src={@profile.src} alt={@profile.alt} /></a>
         <figcaption>Profile picture</figcaption>
       </figure>
-      <ul :if={@cards != []} data-photos id="copy-photo-list">
+      <ul :if={@cards != []} id="copy-photo-list">
         <li :for={card <- @cards} id={"copy-photo-#{card.id}"}>
           <figure>
             <a :if={card.src} href={card.href}>

@@ -214,7 +214,7 @@ defmodule RescordWeb.ExpensesLive do
           <span data-label="Paid by">{ExpenseWords.paid_by(expense, @organisation, @people)}</span>
         </:col>
         <:col :let={expense} field="amount" label="Amount" sort>
-          <span data-money data-label="Amount">{ExpenseWords.money(expense.amount)}</span>
+          <.money money={expense.amount} data-label="Amount" />
         </:col>
         <:col
           :let={expense}
@@ -228,7 +228,7 @@ defmodule RescordWeb.ExpensesLive do
         </:col>
       </Cinder.collection>
 
-      <p data-downloads>
+      <p>
         <a
           href={~p"/o/#{@organisation.short_name}/expenses.csv?#{@limits}"}
           data-variant="secondary"

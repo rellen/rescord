@@ -1622,6 +1622,12 @@ release (ADR 0047).
   clear a filter and that change the page have words for their names,
   the pages are a landmark, a table has a name, and a screen reader
   says the new count after a filter or a search (ADR 0087).
+- A table that scrolls sideways can now be scrolled with a keyboard: the
+  Tab key stops on it and the arrow keys move it, with a ring of focus
+  around it. A screen reader names it as a region, such as "The table of
+  the groups". This is the table of the groups, of the suppliers, of the
+  lots of an item, of the routines, of the partnerships and the transfers,
+  and of the use of the assistant.
 
 ### Security
 

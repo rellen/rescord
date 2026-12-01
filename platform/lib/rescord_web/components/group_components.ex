@@ -14,7 +14,7 @@ defmodule RescordWeb.GroupComponents do
 
   def groups_table(assigns) do
     ~H"""
-    <div data-scroll>
+    <div role="region" tabindex="0" aria-label="The table of the groups">
       <table>
         <thead>
           <tr>

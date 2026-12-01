@@ -72,7 +72,7 @@ defmodule RescordWeb.RoutineComponents do
         No routine yet. A routine makes the same task again and again, such as a feed each
         morning or a wormer every 90 days.
       </p>
-      <div :if={@routines != []} data-scroll>
+      <div :if={@routines != []} role="region" tabindex="0" aria-label="The table of the routines">
         <table>
           <thead>
             <tr>

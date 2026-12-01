@@ -25,7 +25,7 @@ defmodule RescordWeb.PhotoComponents do
 
   def profile(assigns) do
     ~H"""
-    <figure :if={@photo} data-profile id="profile-photo">
+    <figure :if={@photo} id="profile-photo">
       <a href={open_url(@organisation, @photo)}>
         <img
           src={thumbnail_url(@organisation, @photo)}
@@ -115,7 +115,7 @@ defmodule RescordWeb.PhotoComponents do
 
   def album_actions(assigns) do
     ~H"""
-    <div data-album-actions>
+    <div>
       <details :if={@can_rename?} id="rename-album-details">
         <summary><.icon name="pencil" /> Rename the album</summary>
         <form id="rename-album" phx-change={Drafts.event("rename-album")} phx-submit="rename_album">
@@ -230,7 +230,7 @@ defmodule RescordWeb.PhotoComponents do
   def grid(assigns) do
     ~H"""
     <p :if={@items == []} id="no-photos">No photo here yet.</p>
-    <ul :if={@items != []} data-photos id="photos">
+    <ul :if={@items != []} id="photos">
       <li :for={item <- @items} id={"item-#{ref(item)}"}>
         <.card
           item={item}

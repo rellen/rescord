@@ -125,7 +125,12 @@ defmodule RescordWeb.InventoryComponents do
       </ul>
 
       <p :if={in_stock(@stock) == []}>There is no stock of this item.</p>
-      <div :if={in_stock(@stock) != []} data-scroll>
+      <div
+        :if={in_stock(@stock) != []}
+        role="region"
+        tabindex="0"
+        aria-label="The table of the lots in stock"
+      >
         <table id="lots">
           <thead>
             <tr>
@@ -1005,7 +1010,7 @@ defmodule RescordWeb.InventoryComponents do
 
   def suppliers_table(assigns) do
     ~H"""
-    <div data-scroll>
+    <div role="region" tabindex="0" aria-label="The table of the suppliers">
       <table>
         <thead>
           <tr>

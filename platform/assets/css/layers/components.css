@@ -147,8 +147,16 @@ span[data-state="none"] {
 
 /* ---------------------------------------------------------------- scroll */
 
-/* A card that holds a table, and scrolls it sideways on a narrow screen. */
-[data-scroll] {
+/*
+ * A card that holds a table, and scrolls it sideways on a narrow screen. It
+ * is a named region with a stop of the Tab key, so that a person with a
+ * keyboard can scroll it too (WCAG 2.1.1):
+ *
+ *   <div role="region" tabindex="0" aria-label="The table of the groups">
+ *     <table>…</table>
+ *   </div>
+ */
+[role="region"]:has(> table) {
   margin-block: 0 1rem;
   overflow-x: auto;
   background: var(--surface);
@@ -156,11 +164,11 @@ span[data-state="none"] {
   border-radius: var(--radius);
 }
 
-[data-scroll] > table {
+[role="region"] > table {
   margin: 0;
 }
 
-[data-scroll] tbody tr:last-child > td {
+[role="region"] > table > tbody > tr:last-child > td {
   border-block-end: none;
 }
 
@@ -416,9 +424,15 @@ li:has(> progress) > [role="alert"] {
  * (ADR 0055). Each card is an article: a figure with the thumbnail, which
  * links to the photo, and its caption and its date, then the form of the
  * photo, closed at first, and its buttons. A phone has two columns, and
- * there the words of a long button take two lines.
+ * there the words of a long button take two lines. The photos of a copy
+ * of a transfer and the receipts of an expense are the same grid, with a
+ * figure in each item and no card:
+ *
+ *   <ul><li><article><figure><a><img></a><figcaption>…</figcaption></figure>
+ *     <details>…</details><footer><button>…</button></footer></article></li></ul>
+ *   <ul><li><figure><a><img></a><figcaption>…</figcaption></figure></li></ul>
  */
-[data-photos] {
+ul:has(> li > figure, > li > article > figure) {
   display: grid;
   /* Two columns on a phone, and more where the screen has room. */
   grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
@@ -430,7 +444,7 @@ li:has(> progress) > [role="alert"] {
 
 /* The cards of one row are of one height, and the buttons of each card are
    at its foot. */
-[data-photos] > li {
+ul:has(> li > figure, > li > article > figure) > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -438,15 +452,15 @@ li:has(> progress) > [role="alert"] {
 
 /* While the form of a photo is open, each card is as high as it needs,
    and the card with the form is as wide as the grid, so the form has room. */
-[data-photos]:has(details[open]) > li {
+ul:has(> li > article > figure):has(details[open]) > li {
   align-self: start;
 }
 
-[data-photos] > li:has(details[open]) {
+li:has(> article > figure):has(details[open]) {
   grid-column: 1 / -1;
 }
 
-[data-photos] article {
+li > article:has(> figure) {
   grid-template-rows: 1fr;
   gap: 0.5rem;
   min-width: 0;
@@ -454,15 +468,15 @@ li:has(> progress) > [role="alert"] {
   padding: 0.5rem;
 }
 
-[data-photos] figure {
+li > figure,
+li > article > figure {
   margin: 0;
 }
 
 /* Each thumbnail is a square, whatever the shape of the photo. Its edge
    keeps a pale photo apart from a pale card, and a dark one from a dark
    card. */
-[data-photos] img,
-figure[data-profile] img {
+figure > a > img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -472,37 +486,37 @@ figure[data-profile] img {
   background: var(--tint);
 }
 
-[data-photos] figcaption {
+li figure > figcaption {
   display: grid;
   gap: 0.25rem;
   margin-block-start: 0.5rem;
   overflow-wrap: anywhere;
 }
 
-[data-photos] figcaption small {
+li figure > figcaption small {
   color: var(--muted);
 }
 
-[data-photos] figcaption > strong {
+li figure > figcaption > strong {
   justify-self: start;
 }
 
 /* The open form of a photo is in a narrow card. */
-[data-photos] details[open] {
+li > article:has(> figure) > details[open] {
   --pad: 0.75rem;
 }
 
-[data-photos] details form {
+li > article:has(> figure) > details form {
   margin-block-end: 0.5rem;
 }
 
-[data-photos] details fieldset {
+li > article:has(> figure) > details fieldset {
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
 }
 
 /* The buttons of a card are small, side by side when the card has room. */
-[data-photos] article > footer {
+li > article:has(> figure) > footer {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
@@ -510,7 +524,7 @@ figure[data-profile] img {
 
 /* A button of a card is as wide as the card where two do not fit side by
    side. Its corners hold two lines of words. */
-[data-photos] article > footer > button {
+li > article:has(> figure) > footer > button {
   flex: 1 1 auto;
   padding: 0.25rem 0.625rem;
   font-size: 0.8125rem;
@@ -518,22 +532,22 @@ figure[data-profile] img {
 }
 
 @media (width >= 40rem) {
-  [data-photos] {
+  ul:has(> li > figure, > li > article > figure) {
     grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   }
 
-  [data-photos] article > footer > button {
+  li > article:has(> figure) > footer > button {
     flex: none;
   }
 }
 
 /* The profile picture of a resident, beside the header of its pages. */
-figure[data-profile] {
+:is(main, section) > figure:has(> a > img) {
   width: min(10rem, 100%);
   margin: 0 0 1rem;
 }
 
-figure[data-profile] figcaption {
+:is(main, section) > figure:has(> a > img) > figcaption {
   margin-block-start: 0.25rem;
   color: var(--muted);
   font-size: 0.875rem;
@@ -602,14 +616,14 @@ nav[aria-label="Albums"] a[aria-current="page"] {
 }
 
 /* What a member does with the open album: its new name, and its removal. */
-[data-album-actions] {
+section[aria-labelledby="photos-heading"] > div {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
   margin-block-end: 1rem;
 }
 
-[data-album-actions] > details {
+section[aria-labelledby="photos-heading"] > div > details {
   justify-self: stretch;
   margin: 0;
 }
@@ -726,14 +740,15 @@ ul[data-layout="cards"] > li > small {
  * the button that removes it. Each item is a row with its words at the
  * start and its action at the end, where a thumb finds it, and a rule
  * keeps two rows apart. A form that an action opens takes the whole row.
- * The list of the files of an upload has a layout of its own.
+ * The list of the files of an upload, and a grid of photos or files, has
+ * a layout of its own.
  */
-ul:has(> li > :is(button, details, form)):not(:has(> li > progress)) {
+ul:has(> li > :is(button, details, form)):not(:has(> li > :is(progress, figure))) {
   padding: 0;
   list-style: none;
 }
 
-ul:has(> li > :is(button, details, form)):not(:has(> li > progress)) > li {
+ul:has(> li > :is(button, details, form)):not(:has(> li > :is(progress, figure))) > li {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
@@ -2102,28 +2117,28 @@ ul[data-multiples] svg[data-spark] {
 
 /* -------------------------------------------------------------- expenses */
 
-/* The `data-` attributes of the expenses (ADR 0082): `data-figures` (the
-   sums at the top of the list), `data-money` (an amount), `data-expense`
-   (the card of one expense), `data-receipts` (the files of an expense),
-   `data-file` (the tile of a file that is no photo), `data-history` (what
-   happened), and `data-downloads` (the links to the files of the list). */
-/* An amount: the digits of two rows are one below the other, and an
-   amount never breaks between its sign and its digits. */
-[data-money] {
+/* An amount is a `data` element with its number and currency as its
+   value (ADR 0145): the digits of two rows are one below the other, and
+   an amount never breaks between its sign and its digits. */
+data {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* The sums at the top of the list: a card each, side by side where they
-   fit. The number is the largest thing in the card. */
-dl[data-figures] {
+/* The sums at the top of the list of expenses, and the figures of an
+   insight: a card each, side by side where they fit. A card has a label,
+   the figure, which is the largest thing in it, and a quiet note.
+
+     <dl aria-label="Sums"><div><dt>…</dt><dd>$1,186.00</dd><dd>3 expenses</dd></div></dl>
+*/
+dl:has(> div > dd + dd) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 0.75rem;
   margin-block: 0 1.5rem;
 }
 
-dl[data-figures] > div {
+dl:has(> div > dd + dd) > div {
   display: grid;
   gap: 0.125rem;
   padding: 0.75rem 1rem;
@@ -2132,33 +2147,33 @@ dl[data-figures] > div {
   border-radius: var(--radius);
 }
 
-dl[data-figures] dt {
+dl:has(> div > dd + dd) dt {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--muted);
 }
 
-dl[data-figures] dd:is([data-money], [data-value]) {
+dl:has(> div > dd + dd) dd:first-of-type {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
-dl[data-figures] dd:not([data-money], [data-value]) {
+dl:has(> div > dd + dd) dd + dd {
   font-size: 0.875rem;
   color: var(--muted);
 }
 
 /* The card of one expense, at the top of its page: the amount, then the
    state, then the facts. */
-article[data-expense] > p:first-child {
+article > p:first-child:has(> data) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
 }
 
-article[data-expense] > p:first-child > [data-money] {
+article > p:first-child > data {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
@@ -2168,8 +2183,7 @@ article[data-expense] > p:first-child > [data-money] {
    column, so that the digits line up. On a phone a row is a card, and
    the amount is beside its label. */
 @media (width >= 40rem) {
-  :is(td, th):has(> [data-money]),
-  th[data-money] {
+  :is(td, th):has(> data) {
     text-align: end;
   }
 }
@@ -2185,53 +2199,30 @@ td small > svg {
   vertical-align: -0.125em;
 }
 
-/* The files of an expense: a grid of tiles, as the photos are. */
-ul[data-receipts] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: 0.75rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-ul[data-receipts] > li {
-  display: grid;
-  gap: 0.375rem;
-  align-content: start;
-  min-inline-size: 0;
-}
-
-ul[data-receipts] a {
-  display: block;
-  border-radius: var(--radius);
-}
-
-ul[data-receipts] :is(img, [data-file]) {
+/* The files of an expense: a grid of tiles, as the photos are. A file
+   that is no photo has a tile of its kind in the place of a thumbnail. */
+li > figure > a > span {
   display: grid;
   place-items: center;
   inline-size: 100%;
   aspect-ratio: 1;
-  object-fit: cover;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--muted);
   background: var(--tint);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-ul[data-receipts] [data-file] {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--muted);
+li > figure > a {
+  display: block;
   text-decoration: none;
+  border-radius: var(--radius);
 }
 
-ul[data-receipts] small {
-  overflow-wrap: anywhere;
-  color: var(--muted);
-}
-
-/* What happened to an expense, the newest first: plain lines. */
-ol[data-history] {
+/* What happened to an expense, the newest first: plain lines, each with
+   its time above it. */
+h2 + ol:has(> li > time:first-child) {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -2240,23 +2231,15 @@ ol[data-history] {
 }
 
 /* A long address of a person breaks, and does not make the page wider. */
-ol[data-history] > li {
+h2 + ol:has(> li > time:first-child) > li {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-ol[data-history] > li > time {
+h2 + ol:has(> li > time:first-child) > li > time {
   display: block;
   font-size: 0.875rem;
   color: var(--muted);
-}
-
-/* The links to the files of the list, below it. */
-p[data-downloads] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  align-items: center;
 }
 
 /* ------------------------------------------------------------------ rows */

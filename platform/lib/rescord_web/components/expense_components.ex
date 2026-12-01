@@ -14,6 +14,43 @@ defmodule RescordWeb.ExpenseComponents do
   alias RescordWeb.{ExpenseWords, ResidentWords, UploadWords}
 
   @doc """
+  An amount, in the words of the organisation, with its number and its
+  currency for a machine: `<data value="1186.00 AUD">$1,186.00</data>`.
+  """
+  attr :money, Money, required: true
+  attr :rest, :global
+
+  def money(assigns) do
+    ~H"""
+    <data value={money_value(@money)} {@rest}>{ExpenseWords.money(@money)}</data>
+    """
+  end
+
+  @doc """
+  A sum for a person: one amount for each currency, as
+  `RescordWeb.ExpenseWords.amounts/2` writes it, each one an amount of its own.
+  """
+  attr :sum, :map, required: true
+  attr :currency, :string, required: true
+
+  def amounts(%{sum: %{amounts: []}} = assigns) do
+    ~H"""
+    <.money money={Money.new(@currency, 0)} />
+    """
+  end
+
+  def amounts(assigns) do
+    ~H"""
+    <%= for {amount, index} <- Enum.with_index(@sum.amounts) do %>
+      {if index > 0, do: "and"} <.money money={amount} />
+    <% end %>
+    """
+  end
+
+  defp money_value(%Money{amount: amount, currency: currency}),
+    do: "#{Decimal.to_string(amount, :normal)} #{currency}"
+
+  @doc """
   The three sums at the top of the list. A person who manages the expenses
   gets the sums of the organisation, and each other person gets their own.
   """
@@ -23,15 +60,15 @@ defmodule RescordWeb.ExpenseComponents do
 
   def figures(assigns) do
     ~H"""
-    <dl data-figures aria-label="Sums">
+    <dl aria-label="Sums">
       <div>
         <dt><.icon name="clock" /> Wait for a decision</dt>
-        <dd data-money>{ExpenseWords.amounts(@figures.waiting, @currency)}</dd>
+        <dd><.amounts sum={@figures.waiting} currency={@currency} /></dd>
         <dd>{ExpenseWords.count(@figures.waiting.count, "expense")}</dd>
       </div>
       <div :if={@manage?}>
         <dt><.icon name="banknotes" /> To pay back</dt>
-        <dd data-money>{ExpenseWords.amounts(@figures.to_pay_back, @currency)}</dd>
+        <dd><.amounts sum={@figures.to_pay_back} currency={@currency} /></dd>
         <dd>
           {ExpenseWords.count(@figures.to_pay_back.count, "expense")} of {ExpenseWords.count(
             @figures.members,
@@ -41,17 +78,17 @@ defmodule RescordWeb.ExpenseComponents do
       </div>
       <div :if={@manage?}>
         <dt><.icon name="calendar" /> Spent in {ExpenseWords.month(@figures.month)}</dt>
-        <dd data-money>{ExpenseWords.amounts(@figures.spent, @currency)}</dd>
+        <dd><.amounts sum={@figures.spent} currency={@currency} /></dd>
         <dd>{ExpenseWords.count(@figures.spent.count, "expense")}, approved or paid back</dd>
       </div>
       <div :if={!@manage?}>
         <dt><.icon name="banknotes" /> To be paid back to you</dt>
-        <dd data-money>{ExpenseWords.amounts(@figures.owed, @currency)}</dd>
+        <dd><.amounts sum={@figures.owed} currency={@currency} /></dd>
         <dd>{ExpenseWords.count(@figures.owed.count, "expense")}</dd>
       </div>
       <div :if={!@manage?}>
         <dt><.icon name="check" /> Paid back to you in {ExpenseWords.month(@figures.month)}</dt>
-        <dd data-money>{ExpenseWords.amounts(@figures.paid_back, @currency)}</dd>
+        <dd><.amounts sum={@figures.paid_back} currency={@currency} /></dd>
         <dd>{ExpenseWords.count(@figures.paid_back.count, "expense")}</dd>
       </div>
     </dl>
@@ -226,9 +263,9 @@ defmodule RescordWeb.ExpenseComponents do
 
   def expense_card(assigns) do
     ~H"""
-    <article data-expense>
+    <article>
       <p>
-        <span data-money>{ExpenseWords.money(@expense.amount)}</span>
+        <.money money={@expense.amount} />
         <.state kind={ExpenseWords.status_kind(@expense.status)}>
           {ExpenseWords.status(@expense.status)}
         </.state>
@@ -244,7 +281,7 @@ defmodule RescordWeb.ExpenseComponents do
         </:item>
         <:item title="Paid to">{@expense.payee}</:item>
         <:item :if={@expense.tax} title={"#{ExpenseWords.tax_name(@organisation)} in the amount"}>
-          <span data-money>{ExpenseWords.money(@expense.tax)}</span>
+          <.money money={@expense.tax} />
         </:item>
         <:item title="Date">{ResidentWords.date(@expense.incurred_on)}</:item>
         <:item title="Category">
@@ -366,7 +403,7 @@ defmodule RescordWeb.ExpenseComponents do
       </h2>
       <p :if={@can.reimburse?}>
         {@organisation.name} owes {ExpenseWords.person(@people, @expense.payer_id)}
-        <span data-money>{ExpenseWords.money(@expense.amount)}</span>. Rescord sends no money: record the payment here after you make it.
+        <.money money={@expense.amount} />. Rescord sends no money: record the payment here after you make it.
       </p>
       <form
         :if={@can.reimburse?}
@@ -422,26 +459,26 @@ defmodule RescordWeb.ExpenseComponents do
     <section aria-labelledby="receipts-heading">
       <h2 id="receipts-heading"><.icon name="paper-clip" /> Receipts</h2>
       <p :if={@receipts == []}>The expense has no receipt.</p>
-      <ul :if={@receipts != []} data-receipts>
+      <ul :if={@receipts != []}>
         <li :for={receipt <- @receipts} id={"receipt-#{receipt.id}"}>
-          <a
-            href={~p"/o/#{@organisation.short_name}/receipts/#{receipt.id}"}
-            target="_blank"
-            aria-label={!receipt.thumbnail_key && "#{receipt.name}, #{file_word(receipt)}"}
-          >
-            <img
-              :if={receipt.thumbnail_key}
-              src={~p"/o/#{@organisation.short_name}/receipts/#{receipt.id}/thumbnail"}
-              alt={"#{receipt.name}, a photo"}
-              loading="lazy"
-              width="320"
-              height="320"
-            />
-            <span :if={!receipt.thumbnail_key} data-file><.icon name="document-text" /> {file_word(
-              receipt
-            )}</span>
-          </a>
-          <small>{receipt.name} · {ExpenseWords.size(receipt.size)}</small>
+          <figure>
+            <a
+              href={~p"/o/#{@organisation.short_name}/receipts/#{receipt.id}"}
+              target="_blank"
+              aria-label={!receipt.thumbnail_key && "#{receipt.name}, #{file_word(receipt)}"}
+            >
+              <img
+                :if={receipt.thumbnail_key}
+                src={~p"/o/#{@organisation.short_name}/receipts/#{receipt.id}/thumbnail"}
+                alt={"#{receipt.name}, a photo"}
+                loading="lazy"
+                width="320"
+                height="320"
+              />
+              <span :if={!receipt.thumbnail_key}><.icon name="document-text" /> {file_word(receipt)}</span>
+            </a>
+            <figcaption><small>{receipt.name} · {ExpenseWords.size(receipt.size)}</small></figcaption>
+          </figure>
           <.confirm
             :if={MapSet.member?(@removable, receipt.id)}
             id={"take-off-#{receipt.id}"}
@@ -486,7 +523,7 @@ defmodule RescordWeb.ExpenseComponents do
     ~H"""
     <section aria-labelledby="history-heading">
       <h2 id="history-heading">What happened</h2>
-      <ol data-history>
+      <ol>
         <li :for={event <- @events}>
           <time datetime={DateTime.to_iso8601(event.at)}>
             {ExpenseWords.instant(@organisation, event.at)}
@@ -554,7 +591,8 @@ defmodule RescordWeb.ExpenseComponents do
       <h2 id="currency-heading"><.icon name="banknotes" /> Currency</h2>
       <.problems list={@problems} at={@problems_at} here={:currency} />
       <p>
-        The currency of the amounts is <strong>{ExpenseWords.currency_name(@organisation.currency)} ({@organisation.currency})</strong>. An amount looks like this: <span data-money>{ExpenseWords.money(Money.new(@organisation.currency, "1234.5"))}</span>.
+        The currency of the amounts is <strong>{ExpenseWords.currency_name(@organisation.currency)} ({@organisation.currency})</strong>. An amount looks like this:
+        <.money money={Money.new(@organisation.currency, "1234.5")} />.
       </p>
       <form :if={@can_change?} id="currency" phx-submit="save_currency">
         <.input

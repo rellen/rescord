@@ -204,25 +204,25 @@ defmodule RescordWeb.ResidentsInsightsLive do
         />
       </.form>
 
-      <dl data-figures aria-label="Figures">
+      <dl aria-label="Figures">
         <div>
           <dt>In care today</dt>
-          <dd data-value>{JournalWords.number(elem(List.last(@census), 1))}</dd>
+          <dd>{JournalWords.number(elem(List.last(@census), 1))}</dd>
           <dd :if={@room}>room for {JournalWords.number(@room)}</dd>
         </div>
         <div>
           <dt>Arrivals</dt>
-          <dd data-value>{JournalWords.number(@arrivals)}</dd>
+          <dd>{JournalWords.number(@arrivals)}</dd>
           <dd>in 12 months</dd>
         </div>
         <div>
           <dt>Departures</dt>
-          <dd data-value>{JournalWords.number(@departures)}</dd>
+          <dd>{JournalWords.number(@departures)}</dd>
           <dd>in 12 months</dd>
         </div>
         <div :if={@room}>
           <dt>Days over room</dt>
-          <dd data-value>{JournalWords.number(@days_over)}</dd>
+          <dd>{JournalWords.number(@days_over)}</dd>
           <dd>in 12 months</dd>
         </div>
       </dl>
