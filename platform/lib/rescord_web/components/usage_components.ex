@@ -213,7 +213,7 @@ defmodule RescordWeb.UsageComponents do
         No full day has a count yet. A document of a day has this form, with a point for each
         count:
       </p>
-      <pre id="usage-document" data-wrap><code>{@document}</code></pre>
+      <pre id="usage-document"><code>{@document}</code></pre>
 
       <h3>The parts of it</h3>
       <dl :if={@settings.format == :otlp}>

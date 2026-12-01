@@ -340,7 +340,7 @@ defmodule RescordWeb.FaultComponents do
         The event of the sender in the format of Sentry, as it writes it for the last time of this
         fault, but for its random id:
       </p>
-      <pre id="fault-event" data-wrap><code>{@preview}</code></pre>
+      <pre id="fault-event"><code>{@preview}</code></pre>
     </article>
     """
   end

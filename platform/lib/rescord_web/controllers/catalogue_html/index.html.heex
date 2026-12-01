@@ -21,12 +21,12 @@
   >
     <h2 id={anchor(group)}>{group}</h2>
 
-    <section :for={example <- examples} aria-labelledby={example.id} data-example>
+    <section :for={example <- examples} aria-labelledby={example.id}>
       <h3 id={example.id}>{example.title}</h3>
       <div>{render_example(example, assigns)}</div>
       <details id={example.id <> "-markup"}>
         <summary>Markup of {example.title}</summary>
-        <pre data-source><code>{example.source}</code></pre>
+        <pre><code>{example.source}</code></pre>
       </details>
     </section>
   </section>

@@ -87,9 +87,12 @@ kbd {
   border: 1px solid var(--border);
 }
 
+/* A block of code or of a document wraps its long lines, and keeps its
+   indent: nothing scrolls sideways on a phone (ADR 0061). */
 pre {
   padding: 1rem;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--tint);
   border-radius: var(--radius);
 }
