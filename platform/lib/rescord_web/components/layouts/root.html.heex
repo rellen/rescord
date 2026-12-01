@@ -26,7 +26,7 @@
     <%!-- The question before a person leaves words that they did not send,
     and the line of a form whose send had no answer (issue 48). `leave.ts`
     opens the dialog, and `forms.ts` puts the line into the form. --%>
-    <dialog id="leave" data-ask aria-labelledby="leave-title" aria-describedby="leave-words">
+    <dialog id="leave" aria-labelledby="leave-title" aria-describedby="leave-words">
       <form method="dialog">
         <h2 id="leave-title">{gettext("Leave this page?")}</h2>
         <p id="leave-words">{gettext("You have not sent what you typed on this page.")}</p>
