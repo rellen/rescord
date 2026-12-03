@@ -1642,6 +1642,17 @@ release (ADR 0047).
 
 ### Security
 
+- Ash is now 3.39.0. Versions from 3.4.44 to 3.38.1 have three advisories
+  of 3 December 2026 in the policies, each fixed in 3.39.0:
+  CVE-2026-135701 (GHSA-85xv-49qm-66hh), a runtime check that decides on
+  attributes it was not given, after a narrowed select or on an update or
+  destroy; CVE-2026-126333 (GHSA-82c8-2w33-xggc), `forbid_if` and
+  `authorize_unless` with a runtime check that allow the records the check
+  should forbid; and CVE-2026-137159 (GHSA-hg4m-9gg5-r5hj), an atomic bulk
+  update or destroy whose filter looks at related records that the actor
+  cannot read, and so tells which of them exist by the rows it changes.
+  `mix.exs` now asks for Ash 3.39 or later. No step is needed at the
+  upgrade.
 - MDEx, the library that reads the Markdown of comments and of the
   answers of Ruby, is now 0.15.0. Version 0.14.9 had ten advisories
   (EEF-CVE-2026-129522, -131906, -134915, -134916, -135699, -135775,

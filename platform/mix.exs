@@ -95,7 +95,7 @@ defmodule Rescord.MixProject do
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
-      {:ash, "~> 3.0"},
+      {:ash, "~> 3.39"},
       {:ash_boundary, "~> 0.2.0"},
       {:cinder, "~> 0.18"},
       {:ash_authentication, "~> 4.15"},
