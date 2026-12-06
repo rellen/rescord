@@ -252,6 +252,9 @@ defmodule RescordWeb.TransfersLive do
   defp answer_words("send_again", transfer),
     do: "The transfer of #{transfer.resident_name} is sent again."
 
+  defp answer_words("check_again", transfer),
+    do: "The files of the transfer of #{transfer.resident_name} are checked again."
+
   @impl true
   def handle_info(_message, socket), do: {:noreply, socket}
 
