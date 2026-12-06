@@ -73,7 +73,7 @@ defmodule RescordWeb.FaultPagesTest do
     |> fill_in("Days to keep a fault that does not come back", with: "60")
     |> uncheck("Alert the root users who watch the server of a new fault")
     |> within(region("Where the faults go"), &click_button(&1, "Save"))
-    |> assert_has(status(), text: "Saved.")
+    |> assert_has(status(), text: "The settings of faults are saved.")
 
     assert %{reporters: [], keep_days: 60, alert?: false} = Faults.settings(actor: root)
   end

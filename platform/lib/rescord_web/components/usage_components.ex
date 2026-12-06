@@ -123,7 +123,7 @@ defmodule RescordWeb.UsageComponents do
         <.problems list={for {nil, words} <- @problems, do: words} />
 
         <footer>
-          <.button type="submit" variant="primary" phx-disable-with="Saving">Save</.button>
+          <.button type="submit" variant="primary">Save the settings</.button>
         </footer>
       </.form>
     </section>
@@ -158,7 +158,7 @@ defmodule RescordWeb.UsageComponents do
           autocomplete="off"
         />
         <footer>
-          <.button type="submit" phx-disable-with="Saving">Save the token</.button>
+          <.button type="submit">Save the token</.button>
         </footer>
         <.confirm :if={@settings.token_set_at} id="usage-delete-token" summary="Delete the token">
           <p>A send then has no token.</p>
@@ -290,9 +290,9 @@ defmodule RescordWeb.UsageComponents do
         <tbody>
           <tr :for={row <- @features} id={"usage-#{row.feature}"}>
             <td>{UsageWords.feature(row.feature)}</td>
-            <td data-label="Pages opened">{row.page}</td>
-            <td data-label="Actions">{row.action}</td>
-            <td data-label="Files">{row.file}</td>
+            <td data-label="Pages opened">{RescordWeb.Locale.number(row.page)}</td>
+            <td data-label="Actions">{RescordWeb.Locale.number(row.action)}</td>
+            <td data-label="Files">{RescordWeb.Locale.number(row.file)}</td>
           </tr>
         </tbody>
       </table>
@@ -311,7 +311,7 @@ defmodule RescordWeb.UsageComponents do
             <tr :for={{kind, item, count} <- row.items}>
               <td><code>{item}</code></td>
               <td data-label="Kind">{kind}</td>
-              <td data-label="Count">{count}</td>
+              <td data-label="Count">{RescordWeb.Locale.number(count)}</td>
             </tr>
           </tbody>
         </table>

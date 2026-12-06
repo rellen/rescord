@@ -164,7 +164,7 @@ defmodule RescordWeb.PhotoPagesTest do
         |> fill_in("Caption", with: "Warm")
         |> fill_in("Date", with: "2026-11-02")
         |> check("Sun")
-        |> click_button("Save")
+        |> click_button("Save the photo")
       end)
 
     assert {:ok, [item]} = Photos.photos_of(context.biscuit.id, context.options)
@@ -191,7 +191,7 @@ defmodule RescordWeb.PhotoPagesTest do
       card
       |> fill_in("Caption", with: "After")
       |> fill_in("Date", with: tomorrow)
-      |> click_button("Save")
+      |> click_button("Save the photo")
     end)
     |> within(card(photo), &assert_has(&1, alert(), text: "Taken on cannot be after today"))
     |> within(card(other), &refute_has(&1, alert()))
@@ -391,7 +391,7 @@ defmodule RescordWeb.PhotoPagesTest do
     for control <- [
           "Add the photos",
           "Add the album",
-          "Save",
+          "Save the photo",
           "Make it the profile picture",
           "Remove"
         ] do

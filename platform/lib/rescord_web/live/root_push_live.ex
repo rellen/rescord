@@ -60,7 +60,11 @@ defmodule RescordWeb.RootPushLive do
 
     case Notifications.save_settings(attributes, options(socket)) do
       {:ok, _settings} ->
-        {:noreply, socket |> assign(problems: []) |> put_flash(:info, "Saved.") |> load()}
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> put_flash(:info, "The settings of sending are saved.")
+         |> load()}
 
       {:error, error} ->
         {:noreply,
@@ -92,7 +96,7 @@ defmodule RescordWeb.RootPushLive do
     case Notifications.save_ntfy_token(non_blank(token) || "", options(socket)) do
       {:ok, _settings} ->
         {:noreply,
-         socket |> assign(token_problems: []) |> put_flash(:info, "Saved the token.") |> load()}
+         socket |> assign(token_problems: []) |> put_flash(:info, "The token is saved.") |> load()}
 
       {:error, error} ->
         {:noreply, assign(socket, token_problems: words(error))}
@@ -129,7 +133,7 @@ defmodule RescordWeb.RootPushLive do
           ·
           <.state :if={@settings.ntfy_on} kind="ok">ntfy on</.state>
           <.state :if={!@settings.ntfy_on} kind="none">ntfy off</.state>
-          · {@devices} {if @devices == 1, do: "device", else: "devices"}
+          · {RescordWeb.Locale.count(@devices, "device", "devices")}
         </:subtitle>
       </.header>
 
@@ -193,7 +197,7 @@ defmodule RescordWeb.RootPushLive do
           label="Send notifications to ntfy"
           hint="ntfy gets the name of the organisation, one sentence of its kind and a link to the page of notifications, with no encryption of its own. A server of your own keeps that with you."
         />
-        <footer><button type="submit">Save</button></footer>
+        <footer><button type="submit">Save the settings</button></footer>
       </.form>
 
       <form id="ntfy-token" phx-submit="save-token">

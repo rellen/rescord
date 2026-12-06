@@ -375,7 +375,7 @@ defmodule RescordWeb.RubyChatComponents do
 
     ~H"""
     <p :if={@reason == :cut or @reader}>{@words}</p>
-    <p :if={@reason != :cut and is_nil(@reader)} role="alert">{@words}</p>
+    <p :if={@reason != :cut and is_nil(@reader)} id="ruby-problem" role="alert">{@words}</p>
     <p :if={@way in [:again, :rest, :new] or (@way == :settings and @settings?)}>
       <button
         :if={@way == :again and match?({:message, _id}, @again)}
@@ -604,7 +604,7 @@ defmodule RescordWeb.RubyChatComponents do
         phx-debounce="300"
       >{Phoenix.HTML.Form.normalize_value("textarea", @form[:text].value)}</textarea>
       <footer>
-        <button :if={!@answering?} id="ruby-send" type="submit" phx-disable-with="Sending">
+        <button :if={!@answering?} id="ruby-send" type="submit">
           <.icon name="arrow-up" /> Send
         </button>
         <button :if={@answering?} id="ruby-stop" type="button" phx-click="stop">

@@ -84,7 +84,7 @@ defmodule RescordWeb.FaultComponents do
         <.problems list={for {nil, words} <- @problems, do: words} />
 
         <footer>
-          <.button type="submit" variant="primary" phx-disable-with="Saving">Save</.button>
+          <.button type="submit" variant="primary">Save the settings</.button>
         </footer>
       </.form>
     </section>
@@ -139,7 +139,7 @@ defmodule RescordWeb.FaultComponents do
           autocomplete="off"
         />
         <footer>
-          <.button type="submit" phx-disable-with="Saving">Save the DSN</.button>
+          <.button type="submit">Save the DSN</.button>
         </footer>
         <.confirm :if={@settings.dsn_hint} id="faults-delete-dsn" summary="Delete the DSN">
           <p>The sender then sends nothing.</p>
@@ -212,7 +212,7 @@ defmodule RescordWeb.FaultComponents do
           <code :if={fault.route} data-label="Route">{fault.route}</code>
         </:col>
         <:col :let={fault} field="count" label="Times" sort>
-          <span data-label="Times">{fault.count}</span>
+          <span data-label="Times">{RescordWeb.Locale.number(fault.count)}</span>
         </:col>
         <:col :let={fault} field="last_at" label="Last" sort>
           <span data-label="Last">{FaultWords.time(fault.last_at)}</span>
@@ -268,7 +268,7 @@ defmodule RescordWeb.FaultComponents do
         </div>
         <div>
           <dt>Times</dt>
-          <dd>{@fault.count}</dd>
+          <dd>{RescordWeb.Locale.number(@fault.count)}</dd>
         </div>
         <div>
           <dt>First</dt>

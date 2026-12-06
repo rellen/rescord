@@ -162,7 +162,7 @@ defmodule RescordWeb.NotificationsLive do
   @impl true
   def handle_event("mark-all-read", _params, socket) do
     :ok = Notifications.mark_all_read(options(socket))
-    {:noreply, read(socket)}
+    {:noreply, socket |> put_flash(:info, "Each notification is marked read.") |> read()}
   end
 
   # The devices and the topic of ntfy (`RescordWeb.DeviceComponents`).
@@ -183,7 +183,11 @@ defmodule RescordWeb.NotificationsLive do
 
     case Enum.find(results, &match?({:error, _}, &1)) do
       nil ->
-        {:noreply, socket |> assign(problems: []) |> put_flash(:info, "Saved.") |> read()}
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> put_flash(:info, "The preferences are saved.")
+         |> read()}
 
       {:error, error} ->
         problems = for {_field, words} <- Notifications.problems(error), do: words
@@ -291,7 +295,7 @@ defmodule RescordWeb.NotificationsLive do
       <.header icon={Icons.section(:notifications)}>
         Notifications
         <:subtitle>
-          {if @inbox == 0, do: "Nothing new", else: "#{@inbox} new"}, for {@organisation.name}
+          {if @inbox == 0, do: "Nothing new", else: "#{RescordWeb.Locale.number(@inbox)} new"}, for {@organisation.name}
         </:subtitle>
         <:actions :if={@inbox > 0}>
           <button type="button" data-variant="secondary" phx-click="mark-all-read">
@@ -380,7 +384,7 @@ defmodule RescordWeb.NotificationsLive do
             </label>
           </fieldset>
           <p><small>Each notification is on this page in any case.</small></p>
-          <footer><button type="submit">Save</button></footer>
+          <footer><button type="submit">Save the preferences</button></footer>
         </form>
       </section>
 

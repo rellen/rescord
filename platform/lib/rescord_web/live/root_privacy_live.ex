@@ -177,7 +177,7 @@ defmodule RescordWeb.RootPrivacyLive do
             placeholder="https://"
             hint="Leave it empty when the server has no terms. Rescord writes no terms: the sign-in page and the footer of each page link the address that you give."
           />
-          <footer><.button type="submit">Save</.button></footer>
+          <footer><.button type="submit">Save the settings</.button></footer>
         </.form>
       </section>
 

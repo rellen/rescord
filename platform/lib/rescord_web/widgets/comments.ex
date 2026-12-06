@@ -222,7 +222,9 @@ defmodule RescordWeb.Widgets.Comments do
     case Widget.fetch(socket, __MODULE__, key) do
       {:ok, state} ->
         Comments.follow(state.subject, options(socket))
-        {:noreply, again(socket, key)}
+
+        {:noreply,
+         socket |> put_flash(:info, "Notifications for these comments are on.") |> again(key)}
 
       :error ->
         {:noreply, socket}
@@ -233,7 +235,9 @@ defmodule RescordWeb.Widgets.Comments do
     case Widget.fetch(socket, __MODULE__, key) do
       {:ok, state} ->
         Comments.unfollow(state.subject, options(socket))
-        {:noreply, again(socket, key)}
+
+        {:noreply,
+         socket |> put_flash(:info, "Notifications for these comments are off.") |> again(key)}
 
       :error ->
         {:noreply, socket}

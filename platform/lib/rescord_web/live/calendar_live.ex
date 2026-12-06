@@ -88,6 +88,7 @@ defmodule RescordWeb.CalendarLive do
 
       {:noreply,
        socket
+       |> put_flash(:info, "The feed is made.")
        |> assign(problems: [], new: %{id: feed.id, name: feed.name, address: address})
        |> assign_form(%{})
        |> assign_feeds()}
@@ -178,14 +179,14 @@ defmodule RescordWeb.CalendarLive do
 
       <.new_address :if={@new} name={@new.name} address={@new.address} />
 
-      <.own_feeds :if={@member?} feeds={@feeds} organisation={@organisation} />
-
       <.new_feed
         :if={@member? and @can_subscribe?}
         form={@form}
         problems={@problems}
         limit={@limit}
       />
+
+      <.own_feeds :if={@member?} feeds={@feeds} organisation={@organisation} />
 
       <p :if={!@member?} id="not-a-member">
         You are not a member of {@organisation.name}, so you have no feed here. A feed

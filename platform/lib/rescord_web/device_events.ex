@@ -50,7 +50,13 @@ defmodule RescordWeb.DeviceEvents do
 
     case Notifications.subscribe_device(fields, actor: socket.assigns.current_user) do
       {:ok, _device} ->
-        {:reply, %{ok: true}, socket |> assign(problems: []) |> read.()}
+        socket =
+          socket
+          |> assign(problems: [])
+          |> put_flash(:info, "This device is subscribed.")
+          |> read.()
+
+        {:reply, %{ok: true}, socket}
 
       {:error, error} ->
         problems = for {_field, words} <- Notifications.problems(error), do: words
@@ -75,13 +81,31 @@ defmodule RescordWeb.DeviceEvents do
   end
 
   def handle("ntfy-start", _params, socket, read),
-    do: ntfy(socket, read, Notifications.start_ntfy(actor: socket.assigns.current_user))
+    do:
+      ntfy(
+        socket,
+        read,
+        Notifications.start_ntfy(actor: socket.assigns.current_user),
+        "The topic of ntfy is started."
+      )
 
   def handle("ntfy-renew", _params, %{assigns: %{ntfy: %{} = topic}} = socket, read),
-    do: ntfy(socket, read, Notifications.renew_ntfy(topic, actor: socket.assigns.current_user))
+    do:
+      ntfy(
+        socket,
+        read,
+        Notifications.renew_ntfy(topic, actor: socket.assigns.current_user),
+        "The address of ntfy is renewed."
+      )
 
   def handle("ntfy-stop", _params, %{assigns: %{ntfy: %{} = topic}} = socket, read),
-    do: ntfy(socket, read, Notifications.stop_ntfy(topic, actor: socket.assigns.current_user))
+    do:
+      ntfy(
+        socket,
+        read,
+        Notifications.stop_ntfy(topic, actor: socket.assigns.current_user),
+        "The topic of ntfy is stopped."
+      )
 
   def handle(_event, _params, socket, _read), do: {:noreply, socket}
 
@@ -90,20 +114,30 @@ defmodule RescordWeb.DeviceEvents do
     socket = read.(socket)
 
     case {result, reply?} do
-      {:ok, true} -> {:reply, %{ok: true}, socket}
-      {:ok, false} -> {:noreply, socket}
-      {{:error, _error}, true} -> {:reply, %{ok: false}, socket}
-      {{:error, _error}, false} -> {:noreply, put_flash(socket, :error, "That did not work.")}
+      {:ok, true} ->
+        {:reply, %{ok: true}, put_flash(socket, :info, "This device is unsubscribed.")}
+
+      {:ok, false} ->
+        {:noreply, put_flash(socket, :info, "The device is removed.")}
+
+      {{:error, _error}, true} ->
+        {:reply, %{ok: false}, socket}
+
+      {{:error, _error}, false} ->
+        {:noreply, put_flash(socket, :error, "That did not work.")}
     end
   end
 
-  defp ntfy(socket, read, result) do
+  defp ntfy(socket, read, result, done) do
     case result do
-      {:ok, _topic} -> {:noreply, socket |> assign(problems: []) |> read.()}
-      :ok -> {:noreply, socket |> assign(problems: []) |> read.()}
+      {:ok, _topic} -> {:noreply, done(socket, read, done)}
+      :ok -> {:noreply, done(socket, read, done)}
       {:error, _error} -> {:noreply, put_flash(socket, :error, "That did not work.")}
     end
   end
+
+  defp done(socket, read, words),
+    do: socket |> assign(problems: []) |> put_flash(:info, words) |> read.()
 
   defp text(value) when is_binary(value), do: value
   defp text(_value), do: nil

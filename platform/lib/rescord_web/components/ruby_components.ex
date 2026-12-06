@@ -300,8 +300,8 @@ defmodule RescordWeb.RubyComponents do
       </details>
 
       <footer>
-        <.button type="submit" phx-disable-with="Saving">
-          {if @provider, do: "Save", else: "Add the provider"}
+        <.button type="submit">
+          {if @provider, do: "Save the provider", else: "Add the provider"}
         </.button>
         <.button navigate={~p"/root/ruby"}>Cancel</.button>
       </footer>
@@ -443,9 +443,9 @@ defmodule RescordWeb.RubyComponents do
       <p :if={match?({:stopped, _why}, @status)} id="ruby-stopped" role="alert">
         {RubyWords.stopped(elem(@status, 1), @organisation.name, true)}
       </p>
-      <p :for={words <- problems_of(@problems, :agreed_to)} role="alert">
-        Ruby is not on: {words}.
-      </p>
+      <.problems list={
+        for words <- problems_of(@problems, :agreed_to), do: "Ruby is not on: #{words}."
+      } />
 
       <blockquote :if={match?([_one], @offers)} id="ruby-place">
         <p>Records go to {hd(@offers).place}.</p>
@@ -472,9 +472,9 @@ defmodule RescordWeb.RubyComponents do
           <small id={"ruby-place-#{offer.id}"}>Records go to {offer.place}.</small>
         <% end %>
       </fieldset>
-      <p :for={words <- problems_of(@problems, :provider_id)} role="alert">
-        Ruby is not on: {words}.
-      </p>
+      <.problems list={
+        for words <- problems_of(@problems, :provider_id), do: "Ruby is not on: #{words}."
+      } />
 
       <form
         :if={@status == {:stopped, :place} and match?([_one], @offers)}
@@ -567,7 +567,7 @@ defmodule RescordWeb.RubyComponents do
           required
           hint="After that, Rescord deletes it. The records that a member made with Ruby stay."
         />
-        <footer><.button type="submit" variant="primary">Save</.button></footer>
+        <footer><.button type="submit" variant="primary">Save the settings</.button></footer>
       </.form>
       <p>
         A member asks Ruby when their role has the power “{RescordWeb.RoleWords.power(:ruby)}”.

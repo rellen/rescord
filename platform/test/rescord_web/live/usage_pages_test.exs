@@ -62,13 +62,13 @@ defmodule RescordWeb.UsagePagesTest do
     |> choose("Count, and send each day")
     |> choose("OpenTelemetry (OTLP, JSON over HTTP)")
     |> fill_in("Address", with: "")
-    |> click(button("Save"))
+    |> click(button("Save the settings"))
     |> assert_has(main() |> region("Where the counts go"),
       text: "give the address that gets the counts"
     )
     |> fill_in("Address", with: "https://collector.example.org/v1/metrics")
     |> choose("The plain document of Rescord")
-    |> click(button("Save"))
+    |> click(button("Save the settings"))
     |> tap(fn _session ->
       assert %Settings{mode: :send, format: :json} = Usage.settings(actor: root)
       assert Usage.mode() == :send

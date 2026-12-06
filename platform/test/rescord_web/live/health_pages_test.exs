@@ -94,7 +94,7 @@ defmodule RescordWeb.HealthPagesTest do
     |> refute_has(region("This device"))
     |> check("Send me an alert when a check fails")
     |> within(region("Alerts"), &click_button(&1, "Save"))
-    |> assert_has(status(), text: "Saved.")
+    |> assert_has(status(), text: "The alerts are saved.")
 
     assert Health.watching?(actor: context.root)
 

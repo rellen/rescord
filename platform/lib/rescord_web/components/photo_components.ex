@@ -168,9 +168,10 @@ defmodule RescordWeb.PhotoComponents do
               <progress value={entry.progress} max="100" aria-label={"Sent of #{entry.client_name}"}>
                 {entry.progress} percent
               </progress>
-              <span :for={error <- upload_errors(@upload, entry)} role="alert">
-                {UploadWords.of(error, entry, &upload_words/1)}
-              </span>
+              <.problems list={
+                for error <- upload_errors(@upload, entry),
+                    do: UploadWords.of(error, entry, &upload_words/1)
+              } />
               <.button
                 type="button"
                 phx-click="cancel_photo"
@@ -301,7 +302,7 @@ defmodule RescordWeb.PhotoComponents do
       </figure>
 
       <details :if={@can.keep?} id={"change-#{@ref}"}>
-        <summary><.icon name="pencil" /> Change</summary>
+        <summary><.icon name="pencil" /> Change the photo</summary>
         <form id={"keep-#{@ref}"} phx-change={Drafts.event("keep-#{@ref}")} phx-submit="keep">
           <.problems list={@problems} />
           <input type="hidden" name="photo[ref]" value={@ref} />
@@ -341,7 +342,7 @@ defmodule RescordWeb.PhotoComponents do
               {album.name}
             </label>
           </fieldset>
-          <footer><.button type="submit">Save</.button></footer>
+          <footer><.button type="submit">Save the photo</.button></footer>
         </form>
       </details>
 

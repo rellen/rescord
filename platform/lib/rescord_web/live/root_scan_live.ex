@@ -49,7 +49,10 @@ defmodule RescordWeb.RootScanLive do
     case Scan.save_settings(attributes, options(socket)) do
       {:ok, _settings} ->
         {:noreply,
-         socket |> assign(problems: [], test: nil) |> put_flash(:info, "Saved.") |> load()}
+         socket
+         |> assign(problems: [], test: nil)
+         |> put_flash(:info, "The settings of the scan are saved.")
+         |> load()}
 
       {:error, error} ->
         fields = Shoddy.Maps.text_fields(fields)
@@ -129,7 +132,7 @@ defmodule RescordWeb.RootScanLive do
           hint="Test the address first: with the scan on and no answer of clamd, each PDF is refused."
         />
         <footer>
-          <button type="submit">Save</button>
+          <button type="submit">Save the settings</button>
           <button type="button" data-variant="secondary" phx-click="test">Test</button>
         </footer>
       </.form>

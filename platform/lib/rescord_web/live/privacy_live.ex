@@ -146,7 +146,9 @@ defmodule RescordWeb.PrivacyLive do
     case Privacy.record_request(fields, options(socket)) do
       {:ok, request} ->
         {:noreply,
-         push_navigate(socket,
+         socket
+         |> put_flash(:info, "The request is recorded.")
+         |> push_navigate(
            to: ~p"/o/#{socket.assigns.organisation.short_name}/privacy/#{request.id}"
          )}
 
@@ -212,6 +214,7 @@ defmodule RescordWeb.PrivacyLive do
       section={:members}
     >
       <.header icon={Icons.section(:privacy)}>
+        <:crumb navigate={~p"/o/#{@organisation.short_name}/members"}>Members</:crumb>
         Privacy
         <:subtitle>Requests to erase data in {@organisation.name}</:subtitle>
       </.header>
@@ -267,7 +270,11 @@ defmodule RescordWeb.PrivacyLive do
       <section :if={@can_manage?} id="closed" aria-labelledby="closed-heading">
         <h2 id="closed-heading">Closed requests</h2>
         <p>
-          A closed request stays for {@settings.closed_request_years} years, as the proof of what {@organisation.name} did and when.
+          A closed request stays for {RescordWeb.Locale.count(
+            @settings.closed_request_years,
+            "year",
+            "years"
+          )}, as the proof of what {@organisation.name} did and when.
         </p>
         <.requests
           id="closed-requests"

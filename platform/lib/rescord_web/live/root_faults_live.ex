@@ -78,7 +78,11 @@ defmodule RescordWeb.RootFaultsLive do
 
     case Faults.save_settings(attributes, actor: socket.assigns.current_user) do
       {:ok, _settings} ->
-        {:noreply, socket |> assign(problems: []) |> put_flash(:info, "Saved.") |> load()}
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> put_flash(:info, "The settings of faults are saved.")
+         |> load()}
 
       {:error, error} ->
         {:noreply,
@@ -130,7 +134,11 @@ defmodule RescordWeb.RootFaultsLive do
     with %{} = fault <- Faults.fault(id, actor: actor),
          {:ok, _fault} <- change(event, fault, actor) do
       {:noreply,
-       socket |> load() |> reload_fault() |> Cinder.refresh_table("faults", silent: true)}
+       socket
+       |> put_flash(:info, fault_words(event))
+       |> load()
+       |> reload_fault()
+       |> Cinder.refresh_table("faults", silent: true)}
     else
       _other -> {:noreply, put_flash(socket, :error, "That did not work.")}
     end
@@ -153,6 +161,10 @@ defmodule RescordWeb.RootFaultsLive do
 
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp fault_words("resolve"), do: "The fault is resolved."
+  defp fault_words("mute"), do: "The fault is muted."
+  defp fault_words("reopen"), do: "The fault is open again."
 
   defp change("resolve", fault, actor), do: Faults.resolve_fault(fault, actor: actor)
   defp change("mute", fault, actor), do: Faults.mute_fault(fault, actor: actor)

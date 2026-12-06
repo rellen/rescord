@@ -73,7 +73,7 @@ defmodule RescordWeb.RootHealthLive do
     watch? = get_in(params, ["alerts", "watch"]) == "true"
 
     case Health.watch(watch?, actor: socket.assigns.current_user) do
-      :ok -> {:noreply, socket |> put_flash(:info, "Saved.") |> load()}
+      :ok -> {:noreply, socket |> put_flash(:info, "The alerts are saved.") |> load()}
       {:error, _error} -> {:noreply, put_flash(socket, :error, "That did not work.")}
     end
   end
@@ -134,7 +134,7 @@ defmodule RescordWeb.RootHealthLive do
             <input type="checkbox" name="alerts[watch]" value="true" checked={@watching?} />
             Send me an alert when a check fails
           </label>
-          <button type="submit">Save</button>
+          <button type="submit">Save the alerts</button>
         </form>
       </section>
 

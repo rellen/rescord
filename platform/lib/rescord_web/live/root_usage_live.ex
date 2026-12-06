@@ -91,7 +91,11 @@ defmodule RescordWeb.RootUsageLive do
 
     case Usage.save_settings(attributes, actor: socket.assigns.current_user) do
       {:ok, _settings} ->
-        {:noreply, socket |> assign(problems: []) |> put_flash(:info, "Saved.") |> load()}
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> put_flash(:info, "The settings of the usage counts are saved.")
+         |> load()}
 
       {:error, error} ->
         {:noreply,

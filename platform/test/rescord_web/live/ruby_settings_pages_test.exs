@@ -87,7 +87,7 @@ defmodule RescordWeb.RubySettingsPagesTest do
       {:enabled, false}, session -> uncheck(session, @switch)
       {key, words}, session -> fill_in(session, Keyword.fetch!(@labels, key), with: words)
     end)
-    |> click(does() |> button("Save"))
+    |> click(does() |> button("Save the settings"))
     |> loaded()
   end
 

@@ -458,7 +458,7 @@ defmodule RescordWeb.CommentPagesTest do
         |> uncheck("#preferences-told input", "On my devices")
         |> uncheck("#preferences-comment input", "On my devices")
         |> uncheck("#preferences-comment input", "On ntfy")
-        |> click(button("Save"))
+        |> click(button("Save the preferences"))
       end)
 
       assert Notifications.preferences(as(context, context.sam)) == %{
@@ -523,7 +523,7 @@ defmodule RescordWeb.CommentPagesTest do
       session
       |> fill_in("Contact for the push services", with: "mailto:ops@example.org")
       |> check("Send notifications to devices")
-      |> click(button("Save"))
+      |> click(button("Save the settings"))
 
       assert Notifications.settings(actor: context.root).push_on
 

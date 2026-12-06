@@ -287,7 +287,7 @@ defmodule RescordWeb.RubyPagesTest do
             offered: true,
             default_allowance: "12.50"
           ],
-          "Save"
+          "Save the provider"
         )
         |> assert_has(status(), text: "Sonnet, for a trial is saved.")
 
@@ -306,7 +306,7 @@ defmodule RescordWeb.RubyPagesTest do
       session =
         conn
         |> open(~p"/root/ruby/#{provider.id}")
-        |> save([api_key: "sk-test-the-next-key-9z9z"], "Save")
+        |> save([api_key: "sk-test-the-next-key-9z9z"], "Save the provider")
         |> assert_has(form_part(), text: "The key ends in 9z9z")
 
       refute page(session) =~ "sk-test-the-next-key-9z9z"
@@ -319,7 +319,7 @@ defmodule RescordWeb.RubyPagesTest do
       session =
         conn
         |> open(~p"/root/ruby/#{provider.id}")
-        |> save([model: "", api_key: "sk-test-the-next-key-9z9z"], "Save")
+        |> save([model: "", api_key: "sk-test-the-next-key-9z9z"], "Save the provider")
 
       assert problem(session, "Model") =~ "name the model"
       assert problem(session, "Key") =~ "Type it again"
@@ -397,7 +397,7 @@ defmodule RescordWeb.RubyPagesTest do
       log =
         capture_log(fn ->
           Logger.configure(level: :debug)
-          save(session, [api_key: @secret], "Save")
+          save(session, [api_key: @secret], "Save the provider")
           Logger.configure(level: :warning)
         end)
 
