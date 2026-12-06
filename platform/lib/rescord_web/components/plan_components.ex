@@ -186,6 +186,7 @@ defmodule RescordWeb.PlanComponents do
   @doc "The plans, each with its steps and its actions."
   attr :plans, :list, required: true
   attr :organisation, :any, required: true
+  attr :can_add?, :boolean, default: false
   attr :can_revise?, :boolean, required: true
   attr :can_remove?, :boolean, required: true
 
@@ -196,7 +197,8 @@ defmodule RescordWeb.PlanComponents do
       <p :if={@plans == []}>
         No plan yet. A plan of care is a course of tasks with a known shape, such as the
         vaccines of a kitten or the checks after a surgery. A member applies it to a resident
-        on the page of the resident, and it makes each task at once.
+        on the page of the resident, and it makes each task at once.{if @can_add?,
+          do: " Add one with New plan."}
       </p>
       <ul :if={@plans != []}>
         <li :for={plan <- @plans} id={"plan-#{plan.id}"}>

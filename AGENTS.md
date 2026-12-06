@@ -1038,7 +1038,17 @@ in `CHANGELOG.md` names the KF number.
     event of a part that several pages share (`RescordWeb.DeviceEvents`, the
     comments widget).
   - **"New"** is the first part below the header and its problems, above
-    the table or list of the page.
+    the table or list of the page. This holds for each form that adds
+    a record to the list below it: the forms of the partner refuges, of the
+    transfers and of the organisations and root users of the root page come
+    before their tables, and the words that point to a form say "above"
+    or "below" as the page has it.
+  - **An empty list says how to fill it, only where it can be filled.** Where
+    the page has a form or an action that adds to the list, and the reader
+    has the power to use it, the empty text ends with "Add one with New X.",
+    naming the summary or the button, as `housing_live` does. A list that
+    nobody adds to by hand on that page (a history, a timeline, the
+    tasks of today, a list that a person only reads) gets no next step.
   - **A form ends with a `<footer>`** that holds its submit button first,
     with words that name the verb and the thing ("Save the supplier"). A
     form on a page of its own has a Cancel after it,
@@ -1061,6 +1071,8 @@ in `CHANGELOG.md` names the KF number.
       for what leaves no trace of itself: a token, the counts, the words
       of a comment. "End", "Close",
       "Withdraw", "Revoke", "Retire" and "Stop" keep one meaning each.
+      "Revoke" takes a role or a grant away from a person, as "Revoke the root
+      role of X" does, and never "Make an ordinary user".
     - "Take off" is for a file, also one that is not sent yet, and "Take
       out" for leaving a group or a family.
     - The icon follows the act: `no-symbol` ends (end, close, retire,

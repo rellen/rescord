@@ -107,7 +107,9 @@ defmodule RescordWeb.ResidentPagesTest do
 
       context.root
       |> as(~p"/root/lists")
-      |> assert_has(list_of("Species"), text: "The list has no value yet.")
+      |> assert_has(list_of("Species"),
+        text: "The list has no value yet. Add one with Add a value to species."
+      )
       |> send_in(list_of("Species"), add.("Guinea pig"))
       |> assert_has(value_of("Species", "Guinea pig"))
       |> send_in(list_of("Species"), add.("guinea pig"))
@@ -585,7 +587,7 @@ defmodule RescordWeb.ResidentPagesTest do
 
       context.conn
       |> open(context.base <> "/residents")
-      |> assert_has(main(), text: "The register has no resident yet.")
+      |> assert_has(main(), text: "The register has no resident yet. Add one with New resident.")
 
       resident!(lists, context.options)
 

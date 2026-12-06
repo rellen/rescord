@@ -336,7 +336,10 @@ defmodule RescordWeb.ListComponents do
     <section aria-labelledby={"list-#{@list.key}"}>
       <h2 id={"list-#{@list.key}"}>{@list.name}</h2>
 
-      <p :if={@list.values == []}>The list has no value yet.</p>
+      <p :if={@list.values == []}>
+        The list has no value yet.{if @can_change?,
+          do: " Add one with Add a value to #{String.downcase(@list.name)}."}
+      </p>
       <ul :if={@list.values != []}>
         <.list_value
           :for={value <- @list.values}

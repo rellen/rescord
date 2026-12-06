@@ -122,7 +122,8 @@ defmodule RescordWeb.SuppliersLive do
       <.new_supplier :if={@can_change?} form={@form} />
 
       <p :if={@suppliers == []}>
-        There is no supplier yet. A supplier is a shop or a person you get supplies from.
+        There is no supplier yet. A supplier is a shop or a person you get supplies from.{if @can_change?,
+          do: " Add one with New supplier."}
       </p>
       <.suppliers_table
         :if={@suppliers != []}

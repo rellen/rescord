@@ -99,7 +99,9 @@ defmodule RescordWeb.JournalPagesTest do
       session =
         context.conn
         |> open(context.path)
-        |> assert_has(journal(), text: "The journal has no entry yet.")
+        |> assert_has(journal(),
+          text: "The journal has no entry yet. Write the first one with New journal entry."
+        )
         |> within(new_entry(), fn form ->
           form
           |> select("Kind", option: "Behaviour")

@@ -323,7 +323,9 @@ defmodule RescordWeb.ResidentsLive do
           />
           <:empty :let={found}>
             <p :if={found.filtered?}>No resident matches the search and the filters.</p>
-            <p :if={not found.filtered?}>The register has no resident yet.</p>
+            <p :if={not found.filtered?}>
+              The register has no resident yet.{if @can_register?, do: " Add one with New resident."}
+            </p>
           </:empty>
           <:col :let={resident} field="name" label="Name" sort search>
             <.link navigate={~p"/o/#{@organisation.short_name}/residents/#{resident.id}"}>

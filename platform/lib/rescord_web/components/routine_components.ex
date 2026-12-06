@@ -61,6 +61,7 @@ defmodule RescordWeb.RoutineComponents do
   attr :members, :any, required: true
   attr :today, :any, required: true
   attr :organisation, :any, required: true
+  attr :can_start?, :boolean, default: false
   attr :can_revise?, :any, required: true
   attr :can_remove?, :any, required: true
 
@@ -70,7 +71,7 @@ defmodule RescordWeb.RoutineComponents do
       <h2 id="routines-heading">The routines</h2>
       <p :if={@routines == []}>
         No routine yet. A routine makes the same task again and again, such as a feed each
-        morning or a wormer every 90 days.
+        morning or a wormer every 90 days.{if @can_start?, do: " Add one with New routine."}
       </p>
       <div :if={@routines != []} role="region" tabindex="0" aria-label="The table of the routines">
         <table>

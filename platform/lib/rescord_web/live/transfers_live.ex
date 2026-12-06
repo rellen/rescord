@@ -311,29 +311,6 @@ defmodule RescordWeb.TransfersLive do
 
       <.problems list={@problems} />
 
-      <.transfers_table
-        id="received"
-        title="Received"
-        table="The table of the transfers received"
-        empty="No partner refuge has sent you a resident yet. When one does, it waits here for your answer."
-        transfers={@received}
-        organisation={@organisation}
-        can_answer?={@can_answer?}
-        can_withdraw?={false}
-      />
-
-      <.transfers_table
-        id="sent"
-        title="Sent"
-        table="The table of the transfers sent"
-        empty="You have sent no resident yet."
-        transfers={@sent}
-        organisation={@organisation}
-        can_answer?={false}
-        can_withdraw?={@can_withdraw?}
-        can_send_again?={@can_send_again?}
-      />
-
       <.send_form
         :if={@can_send?}
         form={@send_form}
@@ -351,6 +328,32 @@ defmodule RescordWeb.TransfersLive do
       />
 
       <.import_form :if={@can_import?} upload={@uploads.transfer_file} />
+
+      <.transfers_table
+        id="received"
+        title="Received"
+        table="The table of the transfers received"
+        empty="No partner refuge has sent you a resident yet. When one does, it waits here for your answer."
+        transfers={@received}
+        organisation={@organisation}
+        can_answer?={@can_answer?}
+        can_withdraw?={false}
+      />
+
+      <.transfers_table
+        id="sent"
+        title="Sent"
+        table="The table of the transfers sent"
+        empty={
+          "You have sent no resident yet." <>
+            if(@can_send? or @can_export?, do: " Send one with a form above.", else: "")
+        }
+        transfers={@sent}
+        organisation={@organisation}
+        can_answer?={false}
+        can_withdraw?={@can_withdraw?}
+        can_send_again?={@can_send_again?}
+      />
     </Layouts.app>
     """
   end

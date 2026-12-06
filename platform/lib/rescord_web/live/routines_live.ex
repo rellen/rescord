@@ -371,6 +371,7 @@ defmodule RescordWeb.RoutinesLive do
         members={@members}
         today={@today}
         organisation={@organisation}
+        can_start?={@can_start?}
         can_revise?={@can_revise?}
         can_remove?={@can_remove?}
       />

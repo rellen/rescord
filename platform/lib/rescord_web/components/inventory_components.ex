@@ -77,6 +77,7 @@ defmodule RescordWeb.InventoryComponents do
   attr :stock, :map, required: true
   attr :item, :map, required: true
   attr :place_names, :map, required: true
+  attr :can_record?, :boolean, default: false
   attr :organisation, :map, required: true
 
   def item_stock(assigns) do
@@ -124,7 +125,9 @@ defmodule RescordWeb.InventoryComponents do
         </li>
       </ul>
 
-      <p :if={in_stock(@stock) == []}>There is no stock of this item.</p>
+      <p :if={in_stock(@stock) == []}>
+        There is no stock of this item.{if @can_record?, do: " Record some with Stock came in, below."}
+      </p>
       <div
         :if={in_stock(@stock) != []}
         role="region"

@@ -424,6 +424,7 @@ defmodule RescordWeb.ItemLive do
         item={@item}
         place_names={@place_names}
         organisation={@organisation}
+        can_record?={@can_record?}
       />
 
       <.record_stock

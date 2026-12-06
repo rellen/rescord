@@ -244,6 +244,7 @@ defmodule RescordWeb.ShiftsLive do
         :if={!@editing}
         shifts={@shifts}
         today={@today}
+        can_start?={@can_start?}
         organisation={@organisation}
         can_revise?={@can_revise?}
         can_remove?={@can_remove?}

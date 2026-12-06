@@ -407,7 +407,9 @@ defmodule RescordWeb.InventoryPagesTest do
     test "says so when the item has no stock, and has no form to take stock", context do
       context.conn
       |> open(context.item_path)
-      |> assert_has(stock(), text: "There is no stock of this item.")
+      |> assert_has(stock(),
+        text: "There is no stock of this item. Record some with Stock came in, below."
+      )
       |> assert_has(history(), text: "Nothing happened to the stock of this item yet.")
       |> assert_has(record("Stock came in"))
       |> refute_has(record("Stock was used"))
@@ -937,7 +939,10 @@ defmodule RescordWeb.InventoryPagesTest do
       session =
         context.admin_conn
         |> open(context.path <> "/suppliers")
-        |> assert_has(main(), text: "There is no supplier yet.")
+        |> assert_has(main(),
+          text:
+            "There is no supplier yet. A supplier is a shop or a person you get supplies from. Add one with New supplier."
+        )
         |> fill_in("Name", with: "Valley Feeds")
         |> fill_in("How to reach it: a telephone number, an address, a person",
           with: "07 5550 0100"

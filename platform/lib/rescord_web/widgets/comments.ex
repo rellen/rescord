@@ -307,7 +307,9 @@ defmodule RescordWeb.Widgets.Comments do
 
       <.problems list={@state.problems} />
 
-      <p :if={@state.comments == []}>No comment yet.</p>
+      <p :if={@state.comments == []}>
+        No comment yet.{if @state.can_write?, do: " Write the first one below."}
+      </p>
       <ol :if={@state.comments != []}>
         <li
           :for={comment <- @state.comments}

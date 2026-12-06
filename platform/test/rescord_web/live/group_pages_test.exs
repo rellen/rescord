@@ -222,7 +222,7 @@ defmodule RescordWeb.GroupPagesTest do
 
       context.conn
       |> visit(context.path)
-      |> assert_has(relations(), text: "No parent is recorded.")
+      |> assert_has(relations(), text: "No parent is recorded. Add one with Add a parent.")
       |> select("Parent", option: "Basil")
       |> select("Mother or father", option: "Father")
       |> click_button("Add the parent")

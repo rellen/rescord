@@ -1391,6 +1391,14 @@ release (ADR 0047).
 
 ### Changed
 
+- A list with nothing in it now says how to fill it where the page has the form or the
+  button to do so (residents, the journal, the albums and photos of a resident, parents,
+  routines, plans, shifts, suppliers, the stock of an item, the values of a list, a first
+  comment, the partner refuges and the transfers sent), and says nothing more on a page
+  that only reads. The forms of the partner refuges, of the transfers and of the root
+  page (organisations and root users) now come before the tables that they add to. The
+  button that takes the root role from a user is "Revoke the root role of X", not "Make an
+  ordinary user" (issue 35).
 - The pages follow one way for each pattern a little closer (issue 35): taking a
   resident out of a group is behind the same step as the other removals; the pages of
   privacy and of a shift to change show their way back; the page to change a routine

@@ -57,7 +57,7 @@ defmodule RescordWeb.CommentPagesTest do
       session =
         context.conn
         |> visit(context.resident_path)
-        |> assert_has(comments(), text: "No comment yet.")
+        |> assert_has(comments(), text: "No comment yet. Write the first one below.")
         |> within(comments(), fn part ->
           part
           |> fill_in("Write a comment", with: "**Weighed** her. <b>No</b> tags.")

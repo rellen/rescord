@@ -65,6 +65,7 @@ defmodule RescordWeb.ShiftComponents do
   attr :shifts, :any, required: true
   attr :today, :any, required: true
   attr :organisation, :any, required: true
+  attr :can_start?, :boolean, default: false
   attr :can_revise?, :any, required: true
   attr :can_remove?, :any, required: true
 
@@ -74,7 +75,7 @@ defmodule RescordWeb.ShiftComponents do
       <h2 id="shifts-heading">The shifts</h2>
       <p :if={@shifts == []}>
         No shift yet. A shift is a time at which volunteers come, such as the morning feed on
-        each day. Add one with New shift above, if your role keeps the roster.
+        each day.{if @can_start?, do: " Add one with New shift above."}
       </p>
       <p>
         <.link navigate={~p"/o/#{@organisation.short_name}/insights/hours"}>When the care is done</.link>

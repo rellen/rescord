@@ -69,7 +69,7 @@ defmodule RescordWeb.AccountComponents do
           id={"remove-member-#{member.id}"}
           summary="Remove"
           label={"Remove #{member.email}"}
-          icon="user-minus"
+          icon="no-symbol"
         >
           <p>
             Their records stay theirs, marked as a former member. The tasks that are due for them
@@ -192,27 +192,6 @@ defmodule RescordWeb.AccountComponents do
     <section aria-labelledby="organisations-heading">
       <h2 id="organisations-heading">Organisations</h2>
 
-      <Cinder.collection
-        id="organisations"
-        query={Accounts.query_to_organisations(%{}, actor: @current_user)}
-        actor={@current_user}
-        url_state={@url_state}
-      >
-        <:empty :let={found}>
-          <p :if={found.filtered?}>No organisation matches the filter.</p>
-          <p :if={not found.filtered?}>Rescord has no organisation yet.</p>
-        </:empty>
-        <:col :let={organisation} field="name" label="Name" filter sort>
-          <.link navigate={~p"/o/#{organisation.short_name}/members"}>{organisation.name}</.link>
-        </:col>
-        <:col :let={organisation} field="time_zone" label="Time zone" sort>
-          <span data-label="Time zone">{organisation.time_zone}</span>
-        </:col>
-        <:col :let={organisation} field="short_name" label="Short name" sort>
-          <span data-label="Short name">{organisation.short_name}</span>
-        </:col>
-      </Cinder.collection>
-
       <.form
         for={@organisation_form}
         id="new-organisation"
@@ -251,6 +230,29 @@ defmodule RescordWeb.AccountComponents do
           <.button type="submit"><.icon name="plus" /> Add the organisation</.button>
         </footer>
       </.form>
+
+      <Cinder.collection
+        id="organisations"
+        query={Accounts.query_to_organisations(%{}, actor: @current_user)}
+        actor={@current_user}
+        url_state={@url_state}
+      >
+        <:empty :let={found}>
+          <p :if={found.filtered?}>No organisation matches the filter.</p>
+          <p :if={not found.filtered?}>
+            Rescord has no organisation yet. Add one with the form above.
+          </p>
+        </:empty>
+        <:col :let={organisation} field="name" label="Name" filter sort>
+          <.link navigate={~p"/o/#{organisation.short_name}/members"}>{organisation.name}</.link>
+        </:col>
+        <:col :let={organisation} field="time_zone" label="Time zone" sort>
+          <span data-label="Time zone">{organisation.time_zone}</span>
+        </:col>
+        <:col :let={organisation} field="short_name" label="Short name" sort>
+          <span data-label="Short name">{organisation.short_name}</span>
+        </:col>
+      </Cinder.collection>
     </section>
     """
   end
@@ -264,24 +266,6 @@ defmodule RescordWeb.AccountComponents do
     ~H"""
     <section aria-labelledby="roots-heading">
       <h2 id="roots-heading">Root users</h2>
-
-      <ul>
-        <li :for={root <- @roots} id={"root-#{root.id}"}>
-          {root.email}
-          <.confirm
-            :if={root.id != @current_user.id}
-            id={"revoke-root-#{root.id}"}
-            summary="Make an ordinary user"
-            label={"Make an ordinary user of #{root.email}"}
-            icon="user-minus"
-          >
-            <p>The user stays, with the organisations and the roles that they have.</p>
-            <.button variant="danger" phx-click="revoke_root" phx-value-id={root.id}>
-              Make an ordinary user of {root.email}
-            </.button>
-          </.confirm>
-        </li>
-      </ul>
 
       <.form
         for={@root_form}
@@ -302,6 +286,24 @@ defmodule RescordWeb.AccountComponents do
           <.button type="submit">Make a root user</.button>
         </footer>
       </.form>
+
+      <ul>
+        <li :for={root <- @roots} id={"root-#{root.id}"}>
+          {root.email}
+          <.confirm
+            :if={root.id != @current_user.id}
+            id={"revoke-root-#{root.id}"}
+            summary="Revoke"
+            label={"Revoke the root role of #{root.email}"}
+            icon="no-symbol"
+          >
+            <p>The user stays, with the organisations and the roles that they have.</p>
+            <.button variant="danger" phx-click="revoke_root" phx-value-id={root.id}>
+              Revoke the root role of {root.email}
+            </.button>
+          </.confirm>
+        </li>
+      </ul>
     </section>
     """
   end

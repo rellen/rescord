@@ -299,7 +299,9 @@ defmodule RescordWeb.PhotoPagesTest do
   test "a member makes, renames and removes an album", context do
     context.conn
     |> visit(context.path)
-    |> assert_has(region("Albums"), text: "No album yet.")
+    |> assert_has(region("Albums"),
+      text: "No album yet. An album keeps some of the photos together. Add one with New album."
+    )
     |> fill_in("Name of the album", with: "Recovery")
     |> click_button("Add the album")
     |> assert_has(status(), text: "The album is added.")

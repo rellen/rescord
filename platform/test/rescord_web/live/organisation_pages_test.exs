@@ -12,7 +12,14 @@ defmodule RescordWeb.OrganisationPagesTest do
   use RescordWeb.Roles
 
   import Phoenix.LiveViewTest,
-    only: [element: 2, render_async: 1, render_change: 2, render_click: 3, render_submit: 3]
+    only: [
+      element: 2,
+      live: 2,
+      render_async: 1,
+      render_change: 2,
+      render_click: 3,
+      render_submit: 3
+    ]
 
   import Rescord.AccountsFixtures
   import Swoosh.TestAssertions
@@ -149,6 +156,15 @@ defmodule RescordWeb.OrganisationPagesTest do
       |> assert_has(main(), text: "This server runs Rescord #{Mix.Project.config()[:version]}.")
     end
 
+    test "the forms of the root page come before their lists", context do
+      {:ok, view, _html} = build_conn() |> sign_in(context.root) |> live(~p"/root")
+      html = render_async(view)
+      position = fn text -> html |> :binary.match(text) |> elem(0) end
+
+      assert position.(~s(id="new-organisation")) < position.("<table")
+      assert position.(~s(id="new-root")) < position.(~s(id="root-#{context.root.id}"))
+    end
+
     test "closes each open page of a user who gets or loses the root grant", context do
       other = root!()
       plain = user!()
@@ -157,7 +173,7 @@ defmodule RescordWeb.OrganisationPagesTest do
       RescordWeb.Endpoint.subscribe(topic.(plain))
 
       # The open pages of a root user who is one no more lose that grant.
-      step = "Make an ordinary user of #{other.email}"
+      step = "Revoke the root role of #{other.email}"
 
       session =
         context.conn

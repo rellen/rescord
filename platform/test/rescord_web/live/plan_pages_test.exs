@@ -65,6 +65,7 @@ defmodule RescordWeb.PlanPagesTest do
       context.conn
       |> visit(context.path)
       |> assert_has(plans(), text: "No plan yet.")
+      |> assert_has(plans(), text: "Add one with New plan.")
       |> fill_in("Name", with: "Kitten vaccines")
       |> fill_in("Task of step 1", with: "First vaccine")
       |> fill_in("Day of step 1", with: "0")

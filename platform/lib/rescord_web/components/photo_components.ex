@@ -88,7 +88,10 @@ defmodule RescordWeb.PhotoComponents do
           </li>
         </ul>
       </nav>
-      <p :if={@albums == []}>No album yet. An album keeps some of the photos together.</p>
+      <p :if={@albums == []}>
+        No album yet. An album keeps some of the photos together.{if @can_make?,
+          do: " Add one with New album."}
+      </p>
 
       <details :if={@can_make?} id="make-album-details">
         <summary><.icon name="plus" /> New album</summary>
@@ -230,7 +233,9 @@ defmodule RescordWeb.PhotoComponents do
 
   def grid(assigns) do
     ~H"""
-    <p :if={@items == []} id="no-photos">No photo here yet.</p>
+    <p :if={@items == []} id="no-photos">
+      No photo here yet.{if @can.add?, do: " Add some with Add photos."}
+    </p>
     <ul :if={@items != []} id="photos">
       <li :for={item <- @items} id={"item-#{ref(item)}"}>
         <.card

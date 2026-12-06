@@ -14,13 +14,16 @@ defmodule RescordWeb.TransferComponents do
   attr :partnerships, :list, required: true
   attr :organisation, :map, required: true
   attr :can_answer?, :boolean, required: true
+  attr :can_ask?, :boolean, default: false
   attr :can_end?, :boolean, required: true
 
   def partnerships(assigns) do
     ~H"""
     <section aria-labelledby="partners-heading">
       <h2 id="partners-heading">Partnerships</h2>
-      <p :if={@partnerships == []}>There is no partner refuge yet.</p>
+      <p :if={@partnerships == []}>
+        There is no partner refuge yet.{if @can_ask?, do: " Ask one with the form above."}
+      </p>
       <div
         :if={@partnerships != []}
         role="region"
@@ -135,7 +138,42 @@ defmodule RescordWeb.TransferComponents do
         partner when you ask it. A refuge that uses Rescord at another address is on another
         server: you swap partner cards with it.
       </p>
-      <p :if={@remote == []}>There is no partner refuge on another server yet.</p>
+      <div :if={@can_record?}>
+        <h3>The partner card of this organisation</h3>
+        <p>
+          Give this card to the refuge on the other server, by email or on paper. It holds no
+          secret. Before the first file, read the fingerprint (the letters and numbers below) to
+          each other by phone or in person. If the two are not the same, do not use the card.
+        </p>
+        <.input
+          id="own-card"
+          name="own_card"
+          type="textarea"
+          label="Partner card"
+          value={@card}
+          readonly
+        />
+        <p>Fingerprint: <code id="own-fingerprint">{@fingerprint}</code></p>
+
+        <form id="record" phx-change={Drafts.event("record")} phx-submit="record">
+          <.input
+            id="record-card"
+            name="remote[card]"
+            type="textarea"
+            label="The partner card of the other refuge"
+            hint="Paste the text that the other refuge gave you."
+            value={Drafts.value(@drafts, "record", ["remote", "card"], "")}
+            maxlength="2000"
+            required
+          />
+          <footer><.button type="submit">Record the partner</.button></footer>
+        </form>
+      </div>
+
+      <p :if={@remote == []}>
+        There is no partner refuge on another server yet.{if @can_record?,
+          do: " Record one with the form above."}
+      </p>
       <div
         :if={@remote != []}
         role="region"
@@ -173,38 +211,6 @@ defmodule RescordWeb.TransferComponents do
             </tr>
           </tbody>
         </table>
-      </div>
-
-      <div :if={@can_record?}>
-        <h3>The partner card of this organisation</h3>
-        <p>
-          Give this card to the refuge on the other server, by email or on paper. It holds no
-          secret. Before the first file, read the fingerprint (the letters and numbers below) to
-          each other by phone or in person. If the two are not the same, do not use the card.
-        </p>
-        <.input
-          id="own-card"
-          name="own_card"
-          type="textarea"
-          label="Partner card"
-          value={@card}
-          readonly
-        />
-        <p>Fingerprint: <code id="own-fingerprint">{@fingerprint}</code></p>
-
-        <form id="record" phx-change={Drafts.event("record")} phx-submit="record">
-          <.input
-            id="record-card"
-            name="remote[card]"
-            type="textarea"
-            label="The partner card of the other refuge"
-            hint="Paste the text that the other refuge gave you."
-            value={Drafts.value(@drafts, "record", ["remote", "card"], "")}
-            maxlength="2000"
-            required
-          />
-          <footer><.button type="submit">Record the partner</.button></footer>
-        </form>
       </div>
     </section>
     """

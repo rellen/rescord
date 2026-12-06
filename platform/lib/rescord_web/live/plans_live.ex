@@ -277,6 +277,7 @@ defmodule RescordWeb.PlansLive do
       <.plans_list
         :if={!@editing}
         plans={@plans}
+        can_add?={@can_add?}
         organisation={@organisation}
         can_revise?={@can_revise?}
         can_remove?={@can_remove?}

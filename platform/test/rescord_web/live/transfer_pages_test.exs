@@ -81,7 +81,9 @@ defmodule RescordWeb.TransferPagesTest do
   test "an administrator asks a refuge, and the other one accepts", context do
     context.wattle_admin
     |> visit_as(~p"/o/#{context.wattle.short_name}/partners")
-    |> assert_has(partnerships(), text: "There is no partner refuge yet.")
+    |> assert_has(partnerships(),
+      text: "There is no partner refuge yet. Ask one with the form above."
+    )
     |> fill_in("Short name of the refuge", with: context.banksia.short_name)
     |> click(button("Ask the refuge"))
     |> assert_has(partnerships() |> row(~r/^Banksia Rise\b/), state: "info", text: "Asked")
@@ -200,12 +202,42 @@ defmodule RescordWeb.TransferPagesTest do
     |> assert_path(~p"/o/#{context.banksia.short_name}/transfers")
   end
 
+  # An add form comes before the list that it adds to (AGENTS.md, "New").
+  defp before?(html, first, second) do
+    {a, _} = :binary.match(html, first)
+    {b, _} = :binary.match(html, second)
+    a < b
+  end
+
+  test "the forms of the partners come before the tables", context do
+    partners!(context)
+    path = ~p"/o/#{context.wattle.short_name}/partners"
+    html = build_conn() |> sign_in(context.wattle_admin) |> get(path) |> html_response(200)
+
+    assert before?(html, ~s(id="ask-heading"), ~s(id="partners-heading"))
+    assert before?(html, ~s(id="record"), ~s(There is no partner refuge on another server yet))
+  end
+
+  test "the forms of the transfers come before the tables", context do
+    path = ~p"/o/#{context.wattle.short_name}/transfers"
+    html = build_conn() |> sign_in(context.wattle_admin) |> get(path) |> html_response(200)
+
+    for form <- ["send-heading", "export-heading", "import-heading"],
+        table <- ["received-heading", "sent-heading"] do
+      assert before?(html, ~s(id="#{form}"), ~s(id="#{table}")), "#{form} after #{table}"
+    end
+
+    assert html =~ "You have sent no resident yet. Send one with a form above."
+  end
+
   test "a member reads the transfers, and has no form", context do
     partners!(context)
 
     context.wattle_member
     |> visit_as(~p"/o/#{context.wattle.short_name}/transfers")
     |> refute_has(main() |> region("Send a resident"))
+    |> assert_has(main(), text: "You have sent no resident yet.")
+    |> refute_has(main(), text: "Send one with a form above.")
     |> unwrap(
       &render_submit(&1, "send", %{
         "transfer" => %{"resident_id" => context.biscuit.id, "partner_id" => context.banksia.id}
@@ -245,7 +277,9 @@ defmodule RescordWeb.TransferPagesTest do
       session =
         context.banksia_admin
         |> visit_as(~p"/o/#{context.banksia.short_name}/partners")
-        |> assert_has(partnerships(), text: "There is no partner refuge yet.")
+        |> assert_has(partnerships(),
+          text: "There is no partner refuge yet. Ask one with the form above."
+        )
 
       {:ok, asked} =
         Transfers.ask_partner(context.wattle, context.banksia.short_name,
@@ -261,7 +295,10 @@ defmodule RescordWeb.TransferPagesTest do
       {_, stranger} = member!(other, :administrator, context.root)
       outside = visit_as(stranger, ~p"/o/#{other.short_name}/partners")
       Transfers.accept_partner!(asked, actor: context.banksia_admin)
-      assert_has(outside, partnerships(), text: "There is no partner refuge yet.")
+
+      assert_has(outside, partnerships(),
+        text: "There is no partner refuge yet. Ask one with the form above."
+      )
     end
 
     test "shows a transfer that arrives, and its answer at the refuge that sent it", context do

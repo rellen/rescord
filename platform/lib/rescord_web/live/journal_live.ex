@@ -730,7 +730,10 @@ defmodule RescordWeb.JournalLive do
           <:filter field="happened_at" type="date_range" label="Date" />
           <:empty :let={found}>
             <p :if={found.filtered?}>No entry matches the search and the filters.</p>
-            <p :if={not found.filtered? and is_nil(@episode)}>The journal has no entry yet.</p>
+            <p :if={not found.filtered? and is_nil(@episode)}>
+              The journal has no entry yet.{if @can_write?,
+                do: " Write the first one with New journal entry."}
+            </p>
             <p :if={not found.filtered? and @episode}>No entry is about this condition.</p>
           </:empty>
           <:item :let={entry}>

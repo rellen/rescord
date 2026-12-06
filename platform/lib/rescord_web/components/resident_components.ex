@@ -400,7 +400,10 @@ defmodule RescordWeb.ResidentComponents do
       <.problems list={@problems} at={@problems_at} here={:relations} />
 
       <h3>Parents</h3>
-      <p :if={@relations.parents == []}>No parent is recorded.</p>
+      <p :if={@relations.parents == []}>
+        No parent is recorded.{if can?(@role, :parent, :record) and @other_residents != [],
+          do: " Add one with Add a parent."}
+      </p>
       <ul :if={@relations.parents != []}>
         <li :for={link <- @relations.parents}>
           {ResidentWords.kin(link.role)}:

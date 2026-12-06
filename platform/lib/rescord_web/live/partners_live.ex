@@ -176,14 +176,15 @@ defmodule RescordWeb.PartnersLive do
 
       <.problems list={@problems} />
 
+      <.ask_form :if={@can_ask?} drafts={@drafts} />
+
       <.partnerships
         partnerships={@partnerships}
         organisation={@organisation}
         can_answer?={@can_answer?}
         can_end?={@can_end?}
+        can_ask?={@can_ask?}
       />
-
-      <.ask_form :if={@can_ask?} drafts={@drafts} />
 
       <.remote_partners
         remote={@remote}
