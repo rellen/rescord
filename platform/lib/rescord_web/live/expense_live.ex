@@ -264,7 +264,7 @@ defmodule RescordWeb.ExpenseLive do
             navigate={~p"/o/#{@organisation.short_name}/expenses/#{@expense.id}/edit"}
             data-variant="secondary"
           >
-            <.icon name="pencil" /> Change
+            <.icon name="pencil" /> Correct
           </.link>
           <.confirm
             :if={@can.withdraw?}

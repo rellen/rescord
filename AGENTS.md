@@ -1017,7 +1017,9 @@ in `CHANGELOG.md` names the KF number.
   shape. `RescordWeb.ConsistencyTest` reads each page of
   `RescordWeb.PagesFixtures` and fails on a `data-confirm`, a danger button
   outside a confirm step, a breadcrumb of its own, a page below the menu
-  with no breadcrumb, and a submit button outside the footer of its form:
+  with no breadcrumb, a submit button outside the footer of its form, and
+  an alert in `main` that `<.problems>` did not draw (a notice of the state of
+  Ruby has its id in the test):
   - **The way back** is the breadcrumb of the header, never a button or a
     paragraph: `<:crumb navigate={...}>Residents</:crumb>` in `<.header>`,
     one for each page above this one, the section first. A page of the
@@ -1031,7 +1033,10 @@ in `CHANGELOG.md` names the KF number.
   - **A write that succeeds says so** with a flash, also when the page
     opens again: "The placement is recorded.", "The routine Feed the hens
     is paused." A sentence, the thing first, the verb in the past
-    participle, a full stop.
+    participle, a full stop. No bare "Saved.": say what was saved. This holds for
+    a switch too ("Notifications for these comments are on.") and for the
+    event of a part that several pages share (`RescordWeb.DeviceEvents`, the
+    comments widget).
   - **"New"** is the first part below the header and its problems, above
     the table or list of the page.
   - **A form ends with a `<footer>`** that holds its submit button first,
@@ -1386,7 +1391,7 @@ in `CHANGELOG.md` names the KF number.
   tick box takes a `hint` too. The sentence of a collection for nothing
   yet says what the thing is in a few words and where to add one, or who
   can: "No group yet. A group is residents you care for together, such
-  as a litter. Make one with New group below." A word of Rescord (lot,
+  as a litter. Add one with New group." A word of Rescord (lot,
   placement, partner card, feed, power) is explained where it first
   shows on a page. No words only in a `title` attribute, or in anything
   that shows only on hover or focus (WCAG 1.4.13).

@@ -165,6 +165,8 @@ defmodule RescordWeb.RolesLive do
 
       <.problems :if={is_nil(@refused)} list={@problems} />
 
+      <.new_role :if={@can_define?} refused={@refused} problems={@problems} drafts={@drafts} />
+
       <.roles_list
         roles={@roles}
         counts={@counts}
@@ -174,8 +176,6 @@ defmodule RescordWeb.RolesLive do
         problems={@problems}
         drafts={@drafts}
       />
-
-      <.new_role :if={@can_define?} refused={@refused} problems={@problems} drafts={@drafts} />
     </Layouts.app>
     """
   end

@@ -138,7 +138,9 @@ defmodule RescordWeb.RosterLive do
   defp when_words(occurrence), do: "#{occurrence.shift.name} on #{TaskWords.day(occurrence.day)}"
 
   defp days_words(1, occurrence), do: when_words(occurrence)
-  defp days_words(count, occurrence), do: "#{occurrence.shift.name} on #{count} days"
+
+  defp days_words(count, occurrence),
+    do: "#{occurrence.shift.name} on #{RescordWeb.Locale.count(count, "day", "days")}"
 
   @impl true
   def handle_event("sign_up", %{"shift_id" => shift_id, "day" => day} = params, socket) do

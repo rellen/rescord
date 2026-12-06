@@ -179,13 +179,31 @@ defmodule RescordWeb.ConsistencyTest do
        "is below a page of the menu and has no breadcrumb"},
       {loose_submits(document) == [],
        "has a submit button that is not in the footer of its form: " <>
-         Enum.join(loose_submits(document), ", ")}
+         Enum.join(loose_submits(document), ", ")},
+      {own_alerts(document) == [],
+       "has an alert that does not come from <.problems>: " <>
+         Enum.join(own_alerts(document), ", ")}
     ]
     |> Enum.reject(&elem(&1, 0))
     |> Enum.map(fn {_kept, words} -> "#{path} #{words}" end)
   end
 
   defp count(document, selector), do: document |> LazyHTML.query(selector) |> Enum.count()
+
+  # Each alert of `main` is drawn by `<.problems>`, with its icon (issue 35).
+  # A notice of the state of Ruby, or of its last test, is an alert of its own,
+  # named by its id: it says where Ruby stands, and no form was refused. The
+  # warning of an allergy is a `div`: it warns, and refuses nothing.
+  @state_alerts ~w(ruby-stopped ruby-offline ruby-problem test-result)
+
+  defp own_alerts(document) do
+    document
+    |> LazyHTML.query(~s(main p[role="alert"], main span[role="alert"]))
+    |> Enum.filter(&(count(&1, "svg") == 0))
+    |> Enum.map(&(&1 |> LazyHTML.attribute("id") |> List.first()))
+    |> Enum.reject(&(&1 in @state_alerts))
+    |> Enum.map(&(&1 || "an alert with no id"))
+  end
 
   # The ids of the forms of `main` with a submit button outside their
   # footer. A form in a row of a table or a list has no footer.

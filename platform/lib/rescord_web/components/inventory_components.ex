@@ -803,7 +803,7 @@ defmodule RescordWeb.InventoryComponents do
         />
         <:empty :let={found}>
           <p :if={found.filtered?}>No item matches the search and the filters.</p>
-          <p :if={not found.filtered?}>The inventory has no item yet. Add one with New item below.</p>
+          <p :if={not found.filtered?}>The inventory has no item yet. Add one with New item.</p>
         </:empty>
         <:col :let={item} field="name" label="Item" sort search>
           <.link navigate={item_path(@organisation, item)}>{item.name}</.link>

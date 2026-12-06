@@ -106,7 +106,7 @@ defmodule RescordWeb.HousingLive do
 
       <p :if={@tree == []}>
         No location yet. A location is a building, a room or a pen where residents live.{if @can_add?,
-          do: " Add one with New location below.",
+          do: " Add one with New location.",
           else: " An administrator adds them."}
       </p>
       <.place :for={node <- @tree} node={node} organisation={@organisation} level={2} />

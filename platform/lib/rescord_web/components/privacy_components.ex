@@ -137,11 +137,11 @@ defmodule RescordWeb.PrivacyComponents do
       <h2 id="privacy-settings-heading">Settings of privacy</h2>
       <dl :if={not @can_change?}>
         <dt>Money records keep the email of an erased person for</dt>
-        <dd>{@settings.money_years} years</dd>
+        <dd>{RescordWeb.Locale.count(@settings.money_years, "year", "years")}</dd>
         <dt>A former member is pseudonymised after</dt>
         <dd>{months(@settings.pseudonymise_after_months)}</dd>
         <dt>A closed request stays for</dt>
-        <dd>{@settings.closed_request_years} years</dd>
+        <dd>{RescordWeb.Locale.count(@settings.closed_request_years, "year", "years")}</dd>
       </dl>
       <.form
         :if={@can_change?}
@@ -205,8 +205,7 @@ defmodule RescordWeb.PrivacyComponents do
   end
 
   defp months(nil), do: "never"
-  defp months(1), do: "1 month"
-  defp months(months), do: "#{months} months"
+  defp months(months), do: RescordWeb.Locale.count(months, "month", "months")
 
   attr :hold_until, :any,
     required: true,

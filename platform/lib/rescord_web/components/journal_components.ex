@@ -460,11 +460,10 @@ defmodule RescordWeb.JournalComponents do
           <progress value={entry.progress} max="100" aria-label={"Sent of #{entry.client_name}"}>
             {entry.progress} percent
           </progress>
-          <span :for={error <- upload_errors(@upload, entry)} role="alert">{UploadWords.of(
-            error,
-            entry,
-            &upload_words/1
-          )}</span>
+          <.problems list={
+            for error <- upload_errors(@upload, entry),
+                do: UploadWords.of(error, entry, &upload_words/1)
+          } />
           <.button
             type="button"
             phx-click="cancel_file"

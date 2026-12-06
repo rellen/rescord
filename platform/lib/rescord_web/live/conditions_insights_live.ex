@@ -91,11 +91,12 @@ defmodule RescordWeb.ConditionsInsightsLive do
   defp total(count), do: %{level: :total, words: JournalWords.number(count)}
 
   defp summary(%{new: 0, ongoing: 0}, mondays),
-    do: "No condition started in the last #{length(mondays)} weeks, and none goes on now."
+    do:
+      "No condition started in the last #{Locale.count(length(mondays), "week", "weeks")}, and none goes on now."
 
   defp summary(%{new: 0} = counts, mondays),
     do:
-      "No condition started in the last #{length(mondays)} weeks. " <>
+      "No condition started in the last #{Locale.count(length(mondays), "week", "weeks")}. " <>
         "#{Locale.count(counts.ongoing, "case goes", "cases go")} on now."
 
   defp summary(counts, mondays) do
@@ -107,7 +108,7 @@ defmodule RescordWeb.ConditionsInsightsLive do
         _best -> {to_string(row.condition.label), count, monday}
       end
 
-    "#{Locale.count(counts.new, "new case", "new cases")} in the last #{length(mondays)} weeks, " <>
+    "#{Locale.count(counts.new, "new case", "new cases")} in the last #{Locale.count(length(mondays), "week", "weeks")}, " <>
       "and #{Locale.count(counts.ongoing, "case goes", "cases go")} on now. " <>
       "The most in one week was #{Locale.count(count, "new case", "new cases")} of #{condition}, " <>
       "in the week of #{Locale.date(monday)}."
@@ -133,7 +134,7 @@ defmodule RescordWeb.ConditionsInsightsLive do
       <section aria-labelledby="weeks-heading">
         <h2 id="weeks-heading">New cases of each condition</h2>
         <p>
-          The conditions that started in each of the last {@weeks} weeks, and the cases that go on
+          The conditions that started in each of the last {Locale.count(@weeks, "week", "weeks")}, and the cases that go on
           now. The more new cases of a condition in a week, the stronger the colour. A condition
           starts with a diagnosis in the journal.
         </p>

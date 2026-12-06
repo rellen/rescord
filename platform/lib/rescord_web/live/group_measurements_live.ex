@@ -330,8 +330,8 @@ defmodule RescordWeb.GroupMeasurementsLive do
     %{resident_id => %{value: values, note: Enum.map(notes, &elem(&1, 1))}}
   end
 
-  defp recorded_words(1), do: "Recorded 1 measurement."
-  defp recorded_words(count), do: "Recorded #{count} measurements."
+  defp recorded_words(count),
+    do: "Recorded #{RescordWeb.Locale.count(count, "measurement", "measurements")}."
 
   # The page again after a save, with the kind of the save, its unit, and
   # the form open.

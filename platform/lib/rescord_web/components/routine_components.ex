@@ -35,6 +35,7 @@ defmodule RescordWeb.RoutineComponents do
       </p>
       <.routine_form
         button="Save the routine"
+        cancel={~p"/o/#{@organisation.short_name}/routines"}
         form={@form}
         pattern={@pattern}
         weekdays={@weekdays}
@@ -48,7 +49,6 @@ defmodule RescordWeb.RoutineComponents do
         problems={@problems}
         refused_form?={@refused_form?}
       />
-      <p><.link navigate={~p"/o/#{@organisation.short_name}/routines"}>Change nothing</.link></p>
     </section>
     """
   end
@@ -212,6 +212,7 @@ defmodule RescordWeb.RoutineComponents do
   attr :locations, :list, required: true
   attr :members, :list, required: true
   attr :problems, :list, required: true
+  attr :cancel, :any, default: nil, doc: "where Cancel goes, for a form that is a page of its own"
   attr :refused_form?, :boolean, required: true
   attr :rest, :global
 
@@ -318,7 +319,10 @@ defmodule RescordWeb.RoutineComponents do
         max="400"
       />
       <.input field={@form[:note]} type="text" label="Note" maxlength="1000" />
-      <footer><.button type="submit">{@button}</.button></footer>
+      <footer>
+        <.button type="submit">{@button}</.button>
+        <.button :if={@cancel} navigate={@cancel}>Cancel</.button>
+      </footer>
     </.form>
     """
   end

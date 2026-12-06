@@ -208,6 +208,9 @@ defmodule RescordWeb.ShiftsLive do
       <.header icon={Icons.section(:roster)}>
         <:crumb navigate={~p"/o/#{@organisation.short_name}/tasks"}>Tasks</:crumb>
         <:crumb navigate={~p"/o/#{@organisation.short_name}/roster"}>Roster</:crumb>
+        <:crumb :if={@editing} navigate={~p"/o/#{@organisation.short_name}/roster/shifts"}>
+          Shifts
+        </:crumb>
         Shifts
         <:subtitle>
           The times at which volunteers come, and how many people each one needs. A shift

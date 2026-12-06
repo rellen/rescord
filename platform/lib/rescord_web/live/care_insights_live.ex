@@ -248,11 +248,11 @@ defmodule RescordWeb.CareInsightsLive do
     total = Enum.sum_by(coming, fn {_, counts} -> counts.total end)
 
     if total == 0 do
-      "No task is due in the next #{length(coming)} days."
+      "No task is due in the next #{Locale.count(length(coming), "day", "days")}."
     else
       {busiest, counts} = Enum.max_by(coming, fn {_, counts} -> counts.total end)
 
-      "#{InsightWords.tasks(total)} are due in the next #{length(coming)} days. " <>
+      "#{InsightWords.tasks(total)} are due in the next #{Locale.count(length(coming), "day", "days")}. " <>
         "#{Locale.day(busiest)} has the most, #{InsightWords.tasks(counts.total)}."
     end
   end
@@ -287,7 +287,7 @@ defmodule RescordWeb.CareInsightsLive do
       <section aria-labelledby="calendar-heading">
         <h2 id="calendar-heading">Tasks done on time</h2>
         <p>
-          The last {@weeks} weeks. The more of its tasks a day had done by their time, or within
+          The last {Locale.count(@weeks, "week", "weeks")}. The more of its tasks a day had done by their time, or within
           an hour after it, the stronger the colour of its square. A dot is a day with a task
           skipped or overdue.
         </p>

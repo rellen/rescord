@@ -109,11 +109,11 @@ defmodule RescordWeb.HoursInsightsLive do
     total = done |> Map.values() |> Enum.sum()
 
     if total == 0 do
-      "No task was done in the last #{weeks} weeks."
+      "No task was done in the last #{Locale.count(weeks, "week", "weeks")}."
     else
       {{day, hour}, most} = Enum.max_by(done, fn {key, count} -> {count, key} end)
 
-      "#{Locale.count(total, "task was done", "tasks were done")} in the last #{weeks} weeks. " <>
+      "#{Locale.count(total, "task was done", "tasks were done")} in the last #{Locale.count(weeks, "week", "weeks")}. " <>
         "The busiest hour was " <>
         "#{Locale.weekday(weekday(day))} from #{Locale.time(Time.new!(hour, 0, 0))}, " <>
         "with #{Locale.count(most, "task done", "tasks done")}."
@@ -163,7 +163,7 @@ defmodule RescordWeb.HoursInsightsLive do
       <section aria-labelledby="done-heading">
         <h2 id="done-heading">Tasks done in each hour</h2>
         <p>
-          The tasks of the last {@weeks} weeks, from {Locale.date(@first)}, by the day and the hour
+          The tasks of the last {Locale.count(@weeks, "week", "weeks")}, from {Locale.date(@first)}, by the day and the hour
           in which they were done. The more tasks, the larger the dot.
         </p>
         <figure>

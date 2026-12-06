@@ -337,10 +337,12 @@ defmodule RescordWeb.TasksLive do
 
   defp chosen_words(0, "done"), do: "No chosen task was still due."
   defp chosen_words(0, "taken"), do: "No chosen task was left to take."
-  defp chosen_words(1, "done"), do: "Marked 1 task done."
-  defp chosen_words(count, "done"), do: "Marked #{count} tasks done."
-  defp chosen_words(1, "taken"), do: "Took 1 task."
-  defp chosen_words(count, "taken"), do: "Took #{count} tasks."
+
+  defp chosen_words(count, "done"),
+    do: "Marked #{RescordWeb.Locale.count(count, "task", "tasks")} done."
+
+  defp chosen_words(count, "taken"),
+    do: "Took #{RescordWeb.Locale.count(count, "task", "tasks")}."
 
   # The members of a form: each id that the browser sent. Ash refuses an id
   # that is no id.

@@ -213,7 +213,9 @@ defmodule RescordWeb.MeasurementComponents do
   defp short_change({:same, _amount}), do: "The same"
 
   defp count_words(1), do: "The measurement"
-  defp count_words(count), do: "The #{count} measurements"
+
+  defp count_words(count),
+    do: "The #{RescordWeb.Locale.count(count, "measurement", "measurements")}"
 
   defp unit_words(%Series{unit_label: nil}), do: ""
   defp unit_words(%Series{unit_label: label}), do: ", in #{label}"
@@ -224,7 +226,7 @@ defmodule RescordWeb.MeasurementComponents do
 
   defp others_words(others, series),
     do:
-      "#{length(others)} measurements are not in the chart: they are not in #{unit_name(series)}. The table has them."
+      "#{RescordWeb.Locale.count(length(others), "measurement", "measurements")} are not in the chart: they are not in #{unit_name(series)}. The table has them."
 
   defp unit_name(%Series{unit_label: nil}), do: "the unit of the newest one, which has none"
   defp unit_name(%Series{unit_label: label}), do: "#{label}, or in a unit that converts to it"

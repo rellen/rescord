@@ -322,7 +322,7 @@ defmodule RescordWeb.ExpensePagesTest do
       |> fill_in("Paid to", with: "Southside Vet")
       |> fill_in("Amount, in Australian dollars", with: "190")
       |> click(button("Save and send for a decision"))
-      |> assert_has(status(), text: "The expense is changed. It waits for a decision.")
+      |> assert_has(status(), text: "The expense is corrected. It waits for a decision.")
 
       assert read!(context, expense).state == :submitted
       assert read!(context, expense).payee == "Southside Vet"
@@ -353,7 +353,7 @@ defmodule RescordWeb.ExpensePagesTest do
         |> assert_has(card() |> definition("Note"), text: "After hours")
         |> assert_has(history(), text: "recorded the expense.")
         |> assert_has(history(), text: "added the receipt invoice.pdf.")
-        |> assert_has(main() |> link("Change"))
+        |> assert_has(main() |> link("Correct"))
         |> refute_has(main() |> region("Decision"))
         |> refute_has(main() |> region("Payment"))
 
@@ -669,7 +669,7 @@ defmodule RescordWeb.ExpensePagesTest do
       session
       |> fill_in("GST in the amount (optional)", with: "")
       |> click(button("Save and send for a decision"))
-      |> assert_has(status(), text: "The expense is changed.")
+      |> assert_has(status(), text: "The expense is corrected.")
 
       assert read!(context, expense).tax == nil
     end

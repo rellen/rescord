@@ -76,7 +76,7 @@ defmodule RescordWeb.HealthComponents do
               </.state>
             </td>
             <td>
-              {row.count}
+              {RescordWeb.Locale.number(row.count)}
               <details :if={row.ids != []}>
                 <summary>Ids</summary>
                 <ul>

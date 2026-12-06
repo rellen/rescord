@@ -303,10 +303,10 @@ defmodule RescordWeb.TransferComponents do
         <label for={@upload.ref}>Transfer file</label>
         <.live_file_input upload={@upload} />
         <.problems list={Enum.map(upload_errors(@upload), &import_words/1)} />
-        <p :for={entry <- @upload.entries} id={"import-#{entry.ref}"}>
-          {entry.client_name}
-          <span :for={error <- upload_errors(@upload, entry)} role="alert">{import_words(error)}</span>
-        </p>
+        <div :for={entry <- @upload.entries} id={"import-#{entry.ref}"}>
+          <p>{entry.client_name}</p>
+          <.problems list={for error <- upload_errors(@upload, entry), do: import_words(error)} />
+        </div>
         <footer>
           <.button type="submit"><.icon name="arrow-up-tray" /> Import the file</.button>
         </footer>
@@ -832,10 +832,7 @@ defmodule RescordWeb.TransferComponents do
   end
 
   defp album_size(album) do
-    case length(List.wrap(album["photos"])) do
-      1 -> "1 photo"
-      count -> "#{count} photos"
-    end
+    RescordWeb.Locale.count(length(List.wrap(album["photos"])), "photo", "photos")
   end
 
   # The path of a file of the copy. A file exported to another server is

@@ -88,7 +88,7 @@ defmodule RescordWeb.GroupsLive do
 
       <p :if={@groups == []}>
         No group yet. A group is residents you care for together, such as a litter.{if @can_form?,
-          do: " Make one with New group below."}
+          do: " Add one with New group."}
       </p>
       <.groups_table :if={@groups != []} groups={@groups} organisation={@organisation} />
     </Layouts.app>

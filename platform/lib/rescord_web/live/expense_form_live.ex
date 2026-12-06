@@ -54,12 +54,12 @@ defmodule RescordWeb.ExpenseFormLive do
              true <- Expenses.can?(role, user, expense, :revise) do
           {:ok,
            socket
-           |> assign(page_title: "Change #{expense.description}", expense: expense)
+           |> assign(page_title: "Correct the expense", expense: expense)
            |> assign_choices()
            |> assign_form(fields_of(expense))
            |> allow_receipts()}
         else
-          _no_expense -> {:ok, back(socket, "There is no such expense to change.")}
+          _no_expense -> {:ok, back(socket, "There is no such expense to correct.")}
         end
     end
   end
@@ -265,7 +265,7 @@ defmodule RescordWeb.ExpenseFormLive do
   defp saved_words(%{assigns: %{expense: nil}}, _expense),
     do: "The expense is recorded. It waits for a decision."
 
-  defp saved_words(_socket, _expense), do: "The expense is changed. It waits for a decision."
+  defp saved_words(_socket, _expense), do: "The expense is corrected. It waits for a decision."
 
   defp receipt_words(problems),
     do: "The expense is saved, but a receipt did not go in. #{Enum.join(problems, ". ")}"
@@ -289,7 +289,7 @@ defmodule RescordWeb.ExpenseFormLive do
         >
           {@expense.description}
         </:crumb>
-        {if @expense, do: "Change the expense", else: "Record an expense"}
+        {if @expense, do: "Correct the expense", else: "Record an expense"}
         <:subtitle :if={is_nil(@expense)}>
           Something that you or {@organisation.name} paid for
         </:subtitle>
@@ -327,16 +327,13 @@ defmodule RescordWeb.ExpenseFormLive do
           <.button type="submit" variant="primary">
             {if @expense, do: "Save and send for a decision", else: "Send for a decision"}
           </.button>
-          <.link
-            navigate={
-              if @expense,
-                do: ~p"/o/#{@organisation.short_name}/expenses/#{@expense.id}",
-                else: ~p"/o/#{@organisation.short_name}/expenses"
-            }
-            data-variant="secondary"
-          >
+          <.button navigate={
+            if @expense,
+              do: ~p"/o/#{@organisation.short_name}/expenses/#{@expense.id}",
+              else: ~p"/o/#{@organisation.short_name}/expenses"
+          }>
             Cancel
-          </.link>
+          </.button>
         </footer>
       </.form>
     </Layouts.app>

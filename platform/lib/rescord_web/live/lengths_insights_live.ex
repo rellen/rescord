@@ -128,7 +128,7 @@ defmodule RescordWeb.LengthsInsightsLive do
 
   defp summary(group) do
     base =
-      "#{Locale.count(group.count, "resident", "residents")}, and #{group.in_care} in care now."
+      "#{Locale.count(group.count, "resident", "residents")}, and #{Locale.number(group.in_care)} in care now."
 
     case group.half do
       nil -> base <> " Fewer than half have left."

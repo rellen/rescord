@@ -145,8 +145,9 @@ defmodule RescordWeb.RoleComponents do
 
   @doc "The number of members of a role, in words."
   def members_words(0), do: "No member has this role."
-  def members_words(1), do: "1 member has this role."
-  def members_words(count), do: "#{count} members have this role."
+
+  def members_words(count),
+    do: "#{RescordWeb.Locale.count(count, "member has", "members have")} this role."
 
   # The fields of the form of a role: what the person sent when the action
   # refused it, or the role as it is.

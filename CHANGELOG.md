@@ -1391,6 +1391,14 @@ release (ADR 0047).
 
 ### Changed
 
+- The pages follow one way for each pattern a little closer (issue 35): taking a
+  resident out of a group is behind the same step as the other removals; the pages of
+  privacy and of a shift to change show their way back; the page to change a routine
+  ends with Cancel; a new role and a new calendar feed come before the list, not after
+  it; an expense is corrected, not changed; counts such as years, weeks and devices
+  are written in the number format of the organisation; and an error of a file that a
+  person chose is drawn as the other problems of a form are. A test now holds that
+  each alert on a page is drawn the same way.
 - The Elixir code is reformatted with Quokka, a plugin of `mix format` that
   also rewrites the code to one style, and CI checks it with Credo
   (issue 30, ADR 0147). Nothing changes in a release or in what Rescord
@@ -1740,6 +1748,14 @@ release (ADR 0047).
 
 ### Fixed
 
+- "Check again" on a transfer whose files failed the check no longer stops the page
+  with an error after it worked. The page now says "The files of the transfer of X are
+  checked again." (issue 35).
+- A write that said nothing now says what it did (issue 35): the devices of the
+  notifications and ntfy, "Mark all read", following the comments of a record, a
+  calendar feed that is made, a request that is recorded in the privacy page, and
+  resolving, muting or reopening a fault. A page of the root user that said "Saved."
+  now says what was saved, and its Save button names it ("Save the settings").
 - A page of an organisation no longer stops when the count of new
   notifications in its header cannot be read: the header keeps the number
   it had, and counts again at the next change.

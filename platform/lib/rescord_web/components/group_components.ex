@@ -147,8 +147,13 @@ defmodule RescordWeb.GroupComponents do
 
   def leave_form(assigns) do
     ~H"""
-    <details id={"leave-details-#{@member.id}"}>
-      <summary><.icon name="minus" /> Take out</summary>
+    <.confirm
+      id={"leave-details-#{@member.id}"}
+      summary="Take out"
+      label={"Take out #{@member.resident.name || "the resident with no name"}"}
+      icon="minus"
+    >
+      <p>The resident leaves the group. The group stays.</p>
       <form id={"leave-#{@member.id}"} phx-submit="leave">
         <input type="hidden" name="member_id" value={@member.id} />
         <.input
@@ -159,12 +164,12 @@ defmodule RescordWeb.GroupComponents do
           value=""
         />
         <footer>
-          <.button type="submit">
+          <.button type="submit" variant="danger">
             Take {@member.resident.name || "the resident with no name"} out of the group
           </.button>
         </footer>
       </form>
-    </details>
+    </.confirm>
     """
   end
 

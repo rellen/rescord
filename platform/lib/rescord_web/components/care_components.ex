@@ -123,7 +123,7 @@ defmodule RescordWeb.CareComponents do
         <p :if={@now.tasks == []}>Nothing is left to do today.</p>
         <details :if={@now.finished != []} id="now-finished">
           <summary>
-            Done or skipped today ({length(@now.finished)})
+            Done or skipped today ({RescordWeb.Locale.number(length(@now.finished))})
           </summary>
           <ul data-layout="rows">
             <.task_row
