@@ -29,7 +29,8 @@ defmodule RescordWeb.ShortcutPagesTest do
     context.conn
     |> visit(context.base <> "/tasks")
     |> assert_has("main[data-shortcuts=on]")
-    |> assert_has("footer button[data-opens=shortcuts][aria-keyshortcuts='?']",
+    |> assert_has(
+      "footer button[command=show-modal][commandfor=shortcuts][aria-keyshortcuts='?']",
       text: "Keyboard shortcuts"
     )
     |> assert_has("dialog#shortcuts[phx-update=ignore] h2", text: "Keyboard shortcuts")
@@ -74,6 +75,6 @@ defmodule RescordWeb.ShortcutPagesTest do
     build_conn()
     |> visit(~p"/colophon")
     |> assert_has("h3#keyboard-shortcuts", text: "Keyboard shortcuts")
-    |> assert_has("main table[data-shortcuts-list] kbd", text: "?")
+    |> assert_has("main table kbd", text: "?")
   end
 end

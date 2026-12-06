@@ -19,9 +19,12 @@
 //   - Escape closes the open form in a <details> that has the focus, and
 //     gives the focus to its summary. It works in a field too, and stays
 //     when the letters are off.
-//   - A button with `data-opens` opens the dialog of that id, and one with
-//     `data-closes` closes it. The dialog has no form: a page test of a
-//     page with no form holds that it has none.
+//   - The button of the footer opens the dialog with `command="show-modal"`
+//     and `commandfor`, and its Close button closes it with
+//     `command="close"`: the browser does both (ADR 0145). A browser with no
+//     invoker commands gets the same from the click handler below. The
+//     dialog has no form: a page test of a page with no form holds that it
+//     has none.
 
 const FIELD =
   'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"]), select, textarea, [contenteditable]:not([contenteditable="false"])'
@@ -131,15 +134,16 @@ export function listen(target: Document = document): void {
     }
   })
 
+  // The invoker commands, for a browser that has none (Safari before 26.2).
+  if ("commandForElement" in HTMLButtonElement.prototype) return
+
   target.addEventListener("click", (event: MouseEvent) => {
-    const closer = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-closes]") : null
-    const shown = closer && document.getElementById(closer.dataset.closes ?? "")
-    if (shown instanceof HTMLDialogElement) return shown.close()
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[commandfor]") : null
+    const dialog = button && document.getElementById(button.getAttribute("commandfor") ?? "")
+    if (!(dialog instanceof HTMLDialogElement)) return
 
-    const opener = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-opens]") : null
-    const dialog = opener && document.getElementById(opener.dataset.opens ?? "")
-    if (!(dialog instanceof HTMLDialogElement) || dialog.open) return
-
-    dialog.showModal()
+    const command = button.getAttribute("command")
+    if (command === "close") dialog.close()
+    if (command === "show-modal" && !dialog.open) dialog.showModal()
   })
 }

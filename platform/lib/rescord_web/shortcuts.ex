@@ -106,7 +106,7 @@ defmodule RescordWeb.Shortcuts do
     assigns = assign(assigns, shortcuts: @shortcuts)
 
     ~H"""
-    <table data-shortcuts-list>
+    <table>
       <caption :if={@caption}>{@caption}</caption>
       <thead>
         <tr>
@@ -155,7 +155,7 @@ defmodule RescordWeb.Shortcuts do
         notifications.
       </p>
       <.list />
-      <p><button type="button" data-closes="shortcuts" autofocus>Close</button></p>
+      <p><button type="button" command="close" commandfor="shortcuts" autofocus>Close</button></p>
     </dialog>
     """
   end

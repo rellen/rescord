@@ -302,7 +302,8 @@ defmodule RescordWeb.Layouts do
           <li :if={@shortcuts}>
             <button
               type="button"
-              data-opens="shortcuts"
+              command="show-modal"
+              commandfor="shortcuts"
               data-shortcut="?"
               aria-keyshortcuts="?"
               aria-haspopup="dialog"

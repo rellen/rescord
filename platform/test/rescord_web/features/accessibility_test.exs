@@ -418,6 +418,10 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> focused(shortcuts() |> button("Close"))
     |> press(":focus", "Escape")
     |> refute_has(shortcuts())
+    # The browser opens and closes the dialog (`commandfor`, ADR 0145).
+    |> press("body", "?")
+    |> press(":focus", "Enter")
+    |> refute_has(shortcuts())
     |> press("body", "g")
     |> press("body", "r")
     # The "g" in the field of the new task is a word not sent (issue 48).
