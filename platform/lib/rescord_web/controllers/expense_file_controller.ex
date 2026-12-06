@@ -24,8 +24,9 @@ defmodule RescordWeb.ExpenseFileController do
     with %{} = user <- conn.assigns[:current_user],
          {:ok, organisation, _member} <- Accounts.organisation_for(user, short_name),
          options = [actor: user, tenant: organisation],
-         {:ok, expenses} <- Expenses.report(limits(params), options),
-         people = Accounts.labels(options, held: true) do
+         {:ok, expenses} <- Expenses.report(limits(params), options) do
+      people = Accounts.labels(options, held: true)
+
       # The words of the file are in the locale of the organisation.
       RescordWeb.Locale.put(organisation)
       rows = Enum.map(expenses, &ExpenseWords.csv_row(&1, organisation, people))

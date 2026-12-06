@@ -16,8 +16,9 @@ defmodule Rescord.Reports.Facts.TaskSheet do
 
     with {:ok, on} <- Facts.day(arguments[:on], options, now),
          {:ok, tasks} <- Tasks.day(on, options),
-         {:ok, late} <- late(on == today, on, options, now),
-         people = Accounts.labels(options) do
+         {:ok, late} <- late(on == today, on, options, now) do
+      people = Accounts.labels(options)
+
       {:ok,
        %{
          on: on,

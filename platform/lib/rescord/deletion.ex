@@ -460,7 +460,7 @@ defmodule Rescord.Deletion do
     Logger.notice(
       "The organisation #{organisation.id} was deleted from the database" <>
         if(actor, do: " by the root user #{actor.id}", else: " again after a restore"),
-      organisation_id: organisation.id
+      organisation: organisation.id
     )
 
     {:ok, counts}
@@ -601,15 +601,13 @@ defmodule Rescord.Deletion do
       dir ->
         path = Path.join([dir, "files", id])
 
-        cond do
-          not File.exists?(path) ->
-            {:absent, path}
-
-          true ->
-            case File.rm_rf(path) do
-              {:ok, _paths} -> {:deleted, path}
-              {:error, reason, _file} -> {:kept, path, reason}
-            end
+        if File.exists?(path) do
+          case File.rm_rf(path) do
+            {:ok, _paths} -> {:deleted, path}
+            {:error, reason, _file} -> {:kept, path, reason}
+          end
+        else
+          {:absent, path}
         end
     end
   end

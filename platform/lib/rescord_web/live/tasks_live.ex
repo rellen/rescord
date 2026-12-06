@@ -358,25 +358,26 @@ defmodule RescordWeb.TasksLive do
   # now: another member can be the reason. After a write it says what it did
   # (issue 35): "The task Feed the hens is done."
   defp act(socket, id, done, action) when is_binary(id) do
-    with {:ok, %{} = task} <-
-           Tasks.task_of_day(socket.assigns.day, id, day_options(socket.assigns)) do
-      socket =
-        case action.(task) do
-          {:ok, _task} ->
-            socket
-            |> assign(problems: [])
-            |> put_flash(:info, "The task #{task.title} #{done}.")
+    case Tasks.task_of_day(socket.assigns.day, id, day_options(socket.assigns)) do
+      {:ok, %{} = task} ->
+        socket =
+          case action.(task) do
+            {:ok, _task} ->
+              socket
+              |> assign(problems: [])
+              |> put_flash(:info, "The task #{task.title} #{done}.")
 
-          {:error, error} ->
-            assign(socket, problems: Accounts.error_messages(error))
-        end
+            {:error, error} ->
+              assign(socket, problems: Accounts.error_messages(error))
+          end
 
-      {:noreply,
-       socket
-       |> assign(refused_form?: false, now: DateTime.utc_now())
-       |> Cinder.Refresh.refresh_table("tasks")}
-    else
-      _not_on_the_page -> {:noreply, socket}
+        {:noreply,
+         socket
+         |> assign(refused_form?: false, now: DateTime.utc_now())
+         |> Cinder.Refresh.refresh_table("tasks")}
+
+      _not_on_the_page ->
+        {:noreply, socket}
     end
   end
 

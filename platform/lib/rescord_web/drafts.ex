@@ -75,9 +75,8 @@ defmodule RescordWeb.Drafts do
   def forget(socket, id), do: assign(socket, :drafts, Map.delete(socket.assigns.drafts, id))
 
   defp handle_event(@assign <> name, params, socket) when is_map(params) do
-    with {key, %Phoenix.HTML.Form{} = form} <- form_assign(socket.assigns, name) do
-      {:halt, assign(socket, key, typed(form, params))}
-    else
+    case form_assign(socket.assigns, name) do
+      {key, %Phoenix.HTML.Form{} = form} -> {:halt, assign(socket, key, typed(form, params))}
       _none -> {:halt, socket}
     end
   end

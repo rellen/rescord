@@ -140,40 +140,49 @@ defmodule RescordWeb.Widgets.Comments do
   ## Events
 
   defp handle_event("post", %{"widget" => key, "comment" => %{} = fields}, socket) do
-    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key) do
-      body = non_blank(fields["body"])
-      allowed = MapSet.new(state.others, &elem(&1, 0))
-      told = for id <- List.wrap(fields["told"]), is_binary(id), id in allowed, uniq: true, do: id
+    case Widget.fetch(socket, __MODULE__, key) do
+      {:ok, state} ->
+        body = non_blank(fields["body"])
+        allowed = MapSet.new(state.others, &elem(&1, 0))
 
-      case Comments.write(state.subject, %{body: body, told_ids: told}, options(socket)) do
-        {:ok, _comment} ->
-          {:noreply,
-           socket
-           |> put_flash(:info, "The comment is written.")
-           |> Phoenix.LiveView.push_event("rescord:clear", %{id: form_id(key)})
-           |> again(key, &%{&1 | problems: [], draft: "", told: []})}
+        told =
+          for id <- List.wrap(fields["told"]), is_binary(id), id in allowed, uniq: true, do: id
 
-        {:error, error} ->
-          problems = for {_field, words} <- Comments.problems(error), do: words
+        case Comments.write(state.subject, %{body: body, told_ids: told}, options(socket)) do
+          {:ok, _comment} ->
+            {:noreply,
+             socket
+             |> put_flash(:info, "The comment is written.")
+             |> Phoenix.LiveView.push_event("rescord:clear", %{id: form_id(key)})
+             |> again(key, &%{&1 | problems: [], draft: "", told: []})}
 
-          {:noreply,
-           Widget.put(socket, %{state | problems: problems, draft: body || "", told: told})}
-      end
-    else
-      :error -> {:noreply, socket}
+          {:error, error} ->
+            problems = for {_field, words} <- Comments.problems(error), do: words
+
+            {:noreply,
+             Widget.put(socket, %{state | problems: problems, draft: body || "", told: told})}
+        end
+
+      :error ->
+        {:noreply, socket}
     end
   end
 
   # What the person types stays in the widget until they send it (issue 48).
   defp handle_event("draft", %{"widget" => key, "comment" => %{} = fields}, socket) do
-    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key) do
-      allowed = MapSet.new(state.others, &elem(&1, 0))
-      told = for id <- List.wrap(fields["told"]), is_binary(id), id in allowed, uniq: true, do: id
-      body = if is_binary(fields["body"]), do: fields["body"], else: state.draft
+    case Widget.fetch(socket, __MODULE__, key) do
+      {:ok, state} ->
+        allowed = MapSet.new(state.others, &elem(&1, 0))
 
-      {:noreply, Widget.put(socket, %{state | draft: body, told: told})}
-    else
-      :error -> {:noreply, socket}
+        told =
+          for id <- List.wrap(fields["told"]), is_binary(id), id in allowed, uniq: true, do: id
+
+        body = if is_binary(fields["body"]), do: fields["body"], else: state.draft
+
+        {:noreply, Widget.put(socket, %{state | draft: body, told: told})}
+
+      :error ->
+        {:noreply, socket}
     end
   end
 
@@ -210,20 +219,24 @@ defmodule RescordWeb.Widgets.Comments do
     do: act(socket, key, id, "The comment is deleted.", &Comments.delete_comment/2)
 
   defp handle_event("follow", %{"widget" => key}, socket) do
-    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key) do
-      Comments.follow(state.subject, options(socket))
-      {:noreply, again(socket, key)}
-    else
-      :error -> {:noreply, socket}
+    case Widget.fetch(socket, __MODULE__, key) do
+      {:ok, state} ->
+        Comments.follow(state.subject, options(socket))
+        {:noreply, again(socket, key)}
+
+      :error ->
+        {:noreply, socket}
     end
   end
 
   defp handle_event("unfollow", %{"widget" => key}, socket) do
-    with {:ok, state} <- Widget.fetch(socket, __MODULE__, key) do
-      Comments.unfollow(state.subject, options(socket))
-      {:noreply, again(socket, key)}
-    else
-      :error -> {:noreply, socket}
+    case Widget.fetch(socket, __MODULE__, key) do
+      {:ok, state} ->
+        Comments.unfollow(state.subject, options(socket))
+        {:noreply, again(socket, key)}
+
+      :error ->
+        {:noreply, socket}
     end
   end
 

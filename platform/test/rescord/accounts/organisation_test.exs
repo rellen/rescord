@@ -463,8 +463,10 @@ defmodule Rescord.Accounts.OrganisationTest do
       users =
         version
         |> Ash.read!(authorize?: false)
-        |> Enum.filter(&(&1.version_source_id == context.organisation.id))
-        |> Enum.filter(&(&1.version_action_name == :set_time_zone))
+        |> Enum.filter(
+          &(&1.version_source_id == context.organisation.id and
+              &1.version_action_name == :set_time_zone)
+        )
         |> Enum.map(& &1.user_id)
 
       assert Enum.sort(users) == Enum.sort([context.administrator.id, context.root.id])
@@ -573,8 +575,10 @@ defmodule Rescord.Accounts.OrganisationTest do
       users =
         version
         |> Ash.read!(authorize?: false)
-        |> Enum.filter(&(&1.version_source_id == context.organisation.id))
-        |> Enum.filter(&(&1.version_action_name == :set_locale))
+        |> Enum.filter(
+          &(&1.version_source_id == context.organisation.id and
+              &1.version_action_name == :set_locale)
+        )
         |> Enum.map(& &1.user_id)
 
       assert Enum.sort(users) == Enum.sort([context.administrator.id, context.root.id])
@@ -644,8 +648,10 @@ defmodule Rescord.Accounts.OrganisationTest do
       users =
         version
         |> Ash.read!(authorize?: false)
-        |> Enum.filter(&(&1.version_source_id == context.organisation.id))
-        |> Enum.filter(&(&1.version_action_name == :set_paper_size))
+        |> Enum.filter(
+          &(&1.version_source_id == context.organisation.id and
+              &1.version_action_name == :set_paper_size)
+        )
         |> Enum.map(& &1.user_id)
 
       assert Enum.sort(users) == Enum.sort([context.administrator.id, context.root.id])

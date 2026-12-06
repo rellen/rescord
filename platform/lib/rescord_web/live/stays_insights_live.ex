@@ -52,8 +52,10 @@ defmodule RescordWeb.StaysInsightsLive do
 
     stays =
       stays
-      |> Enum.filter(&(is_nil(&1.departed_on) or Date.compare(&1.departed_on, first) != :lt))
-      |> Enum.filter(&(Date.compare(&1.arrived_on, today) != :gt))
+      |> Enum.filter(
+        &((is_nil(&1.departed_on) or Date.compare(&1.departed_on, first) != :lt) and
+            Date.compare(&1.arrived_on, today) != :gt)
+      )
       |> Enum.map(&Map.put(&1, :days, Date.diff(&1.departed_on || today, &1.arrived_on)))
       |> sort(order)
 

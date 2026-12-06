@@ -141,7 +141,24 @@
           {Credo.Check.Warning.ExpensiveEmptyEnumCheck, []},
           {Credo.Check.Warning.IExPry, []},
           {Credo.Check.Warning.IoInspect, []},
-          {Credo.Check.Warning.MissedMetadataKeyInLoggerConfig, []},
+          # The fields of a line, as `Rescord.Log.fields/0` and config/config.exs
+          # name them, and the two keys that the handler of the faults reads and
+          # the format of a line leaves out on purpose (ADR 0125).
+          {Credo.Check.Warning.MissedMetadataKeyInLoggerConfig,
+           [
+             metadata_keys: [
+               :request_id,
+               :user,
+               :organisation,
+               :job,
+               :worker,
+               :queue,
+               :attempt,
+               :route,
+               :rescord_fault,
+               :rescord_faults
+             ]
+           ]},
           {Credo.Check.Warning.OperationOnSameValues, []},
           {Credo.Check.Warning.OperationWithConstantResult, []},
           {Credo.Check.Warning.RaiseInsideRescue, []},

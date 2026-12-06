@@ -173,27 +173,31 @@ defmodule Rescord.Faults do
   """
   @spec send_test(keyword) :: {:ok, Settings.t()} | {:error, term}
   def send_test(opts) do
-    with {:ok, %Settings{dsn_hint: hint} = settings} when is_binary(hint) <- row(opts) do
-      fault =
-        Rescord.Log.Fault.new(
-          :warning,
-          "A test of the faults",
-          :test,
-          "Rescord.Faults.send_test/1"
+    case row(opts) do
+      {:ok, %Settings{dsn_hint: hint} = settings} when is_binary(hint) ->
+        fault =
+          Rescord.Log.Fault.new(
+            :warning,
+            "A test of the faults",
+            :test,
+            "Rescord.Faults.send_test/1"
+          )
+
+        {result, status} = Reporters.Sentry.outcome(Reporters.Sentry.post(fault, settings))
+        Logger.info("A test of the sender of faults: #{result}")
+
+        Ash.update(
+          settings,
+          %{tested_at: DateTime.utc_now(), test_result: result, test_status: status},
+          action: :note_test,
+          authorize?: false
         )
 
-      {result, status} = Reporters.Sentry.outcome(Reporters.Sentry.post(fault, settings))
-      Logger.info("A test of the sender of faults: #{result}")
+      {:ok, %Settings{}} ->
+        {:error, :no_dsn}
 
-      Ash.update(
-        settings,
-        %{tested_at: DateTime.utc_now(), test_result: result, test_status: status},
-        action: :note_test,
-        authorize?: false
-      )
-    else
-      {:ok, %Settings{}} -> {:error, :no_dsn}
-      other -> other
+      other ->
+        other
     end
   end
 
@@ -369,17 +373,20 @@ defmodule Rescord.Faults do
   """
   @spec prune(DateTime.t()) :: :ok | {:error, term}
   def prune(now \\ DateTime.utc_now()) do
-    with {:ok, settings} <- settings_for_collector() do
-      before = DateTime.add(now, -settings.keep_days, :day)
+    case settings_for_collector() do
+      {:ok, settings} ->
+        before = DateTime.add(now, -settings.keep_days, :day)
 
-      case Fault
-           |> Ash.Query.filter(last_at < ^before)
-           |> Ash.bulk_destroy(:forget, %{}, authorize?: false, strategy: [:atomic]) do
-        %Ash.BulkResult{status: :success} -> :ok
-        %Ash.BulkResult{errors: errors} -> {:error, errors}
-      end
-    else
-      :error -> {:error, :no_settings}
+        Fault
+        |> Ash.Query.filter(last_at < ^before)
+        |> Ash.bulk_destroy(:forget, %{}, authorize?: false, strategy: [:atomic])
+        |> case do
+          %Ash.BulkResult{status: :success} -> :ok
+          %Ash.BulkResult{errors: errors} -> {:error, errors}
+        end
+
+      :error ->
+        {:error, :no_settings}
     end
   end
 

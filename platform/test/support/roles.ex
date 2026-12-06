@@ -611,8 +611,7 @@ defmodule RescordWeb.Roles do
       scope
       |> inside(root)
       |> candidates(locator)
-      |> Enum.filter(&level?(&1, locator.level))
-      |> Enum.filter(&named?(&1, locator, root))
+      |> Enum.filter(&(level?(&1, locator.level) and named?(&1, locator, root)))
     end)
   end
 

@@ -66,14 +66,16 @@ defmodule Rescord.Transfers.Changes.ImportTransfer do
   end
 
   defp partner(to_id, refuge_id) when is_binary(refuge_id) do
-    with {:ok, refuge_id} <- Ecto.UUID.cast(refuge_id) do
-      RemotePartner
-      |> Ash.Query.filter(
-        organisation_id == ^to_id and refuge_id == ^refuge_id and state == :active
-      )
-      |> Ash.read_one!(authorize?: false)
-    else
-      :error -> nil
+    case Ecto.UUID.cast(refuge_id) do
+      {:ok, refuge_id} ->
+        RemotePartner
+        |> Ash.Query.filter(
+          organisation_id == ^to_id and refuge_id == ^refuge_id and state == :active
+        )
+        |> Ash.read_one!(authorize?: false)
+
+      :error ->
+        nil
     end
   end
 

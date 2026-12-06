@@ -194,17 +194,21 @@ defmodule Rescord.Transfers.Actions.CopyFiles do
   # The filter of `fail` holds the state `sending`: a transfer in another
   # state stays as it is.
   defp fail(transfer_id, failure, opts) do
-    with {:ok, %Transfer{} = transfer} <- read(transfer_id) do
-      transfer
-      |> Ash.Changeset.for_update(:fail, %{failure: failure}, opts)
-      |> Ash.update()
-      |> case do
-        {:ok, _failed} -> :ok
-        error -> with :stopped <- stopped_or(error), do: :ok
-      end
-    else
-      {:ok, nil} -> :ok
-      {:error, error} -> {:error, error}
+    case read(transfer_id) do
+      {:ok, %Transfer{} = transfer} ->
+        transfer
+        |> Ash.Changeset.for_update(:fail, %{failure: failure}, opts)
+        |> Ash.update()
+        |> case do
+          {:ok, _failed} -> :ok
+          error -> with :stopped <- stopped_or(error), do: :ok
+        end
+
+      {:ok, nil} ->
+        :ok
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 

@@ -20,6 +20,9 @@ defmodule RescordWeb.ConnCase do
   # A test support module may use any boundary, and any test may use it (ADR 0009).
   use Boundary, top_level?: true, check: [in: false, out: false]
 
+  # A session of PhoenixTest on a live page. PhoenixTest names no type for it.
+  @typep live_session :: %PhoenixTest.Live{}
+
   using do
     quote do
       # The setup checks out the SQL sandbox, so every test here needs
@@ -52,7 +55,7 @@ defmodule RescordWeb.ConnCase do
   the read.
   """
   @spec render_changes(Phoenix.LiveViewTest.View.t()) :: String.t()
-  @spec render_changes(%PhoenixTest.Live{}) :: %PhoenixTest.Live{}
+  @spec render_changes(live_session) :: live_session
   def render_changes(%PhoenixTest.Live{} = session),
     do: PhoenixTest.unwrap(session, &render_changes/1)
 

@@ -297,21 +297,25 @@ defmodule Rescord.Usage do
   """
   @spec send_test(keyword) :: {:ok, Settings.t()} | {:error, term}
   def send_test(opts) do
-    with {:ok, %Settings{endpoint: endpoint} = settings} when is_binary(endpoint) <- row(opts) do
-      {result, status} =
-        outcome(Sender.post(settings, Document.test(settings.format, settings.installation_id)))
+    case row(opts) do
+      {:ok, %Settings{endpoint: endpoint} = settings} when is_binary(endpoint) ->
+        {result, status} =
+          outcome(Sender.post(settings, Document.test(settings.format, settings.installation_id)))
 
-      Logger.info("A test of the usage counts: #{result}")
+        Logger.info("A test of the usage counts: #{result}")
 
-      Ash.update(
-        settings,
-        %{tested_at: DateTime.utc_now(), test_result: result, test_status: status},
-        action: :note_test,
-        authorize?: false
-      )
-    else
-      {:ok, %Settings{}} -> {:error, :no_endpoint}
-      other -> other
+        Ash.update(
+          settings,
+          %{tested_at: DateTime.utc_now(), test_result: result, test_status: status},
+          action: :note_test,
+          authorize?: false
+        )
+
+      {:ok, %Settings{}} ->
+        {:error, :no_endpoint}
+
+      other ->
+        other
     end
   end
 

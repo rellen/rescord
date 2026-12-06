@@ -396,40 +396,44 @@ defmodule Rescord.Expenses do
   """
   @spec history(String.t(), keyword) :: {:ok, [event]} | {:error, :not_found | term}
   def history(id, opts \\ []) do
-    with {:ok, %Expense{}} <- expense(id, opts) do
-      inner = [tenant: Keyword.fetch!(opts, :tenant), authorize?: false]
+    case expense(id, opts) do
+      {:ok, %Expense{}} ->
+        inner = [tenant: Keyword.fetch!(opts, :tenant), authorize?: false]
 
-      of_expense =
-        Expense.Version
-        |> Ash.Query.filter(version_source_id == ^id)
-        |> Ash.read!(inner)
-        |> Enum.map(&event(&1, &1.version_action_name, &1.changes))
+        of_expense =
+          Expense.Version
+          |> Ash.Query.filter(version_source_id == ^id)
+          |> Ash.read!(inner)
+          |> Enum.map(&event(&1, &1.version_action_name, &1.changes))
 
-      attached =
-        Receipt.Version
-        |> Ash.Query.filter(
-          version_action_type == :create and fragment("(?->>'expense_id') = ?", changes, ^id)
-        )
-        |> Ash.read!(inner)
+        attached =
+          Receipt.Version
+          |> Ash.Query.filter(
+            version_action_type == :create and fragment("(?->>'expense_id') = ?", changes, ^id)
+          )
+          |> Ash.read!(inner)
 
-      names = Map.new(attached, &{&1.version_source_id, %{"name" => &1.changes["name"]}})
-      receipt_ids = Map.keys(names)
+        names = Map.new(attached, &{&1.version_source_id, %{"name" => &1.changes["name"]}})
+        receipt_ids = Map.keys(names)
 
-      taken_off =
-        Receipt.Version
-        |> Ash.Query.filter(
-          version_source_id in ^receipt_ids and version_action_name in [:remove, :discard]
-        )
-        |> Ash.read!(inner)
+        taken_off =
+          Receipt.Version
+          |> Ash.Query.filter(
+            version_source_id in ^receipt_ids and version_action_name in [:remove, :discard]
+          )
+          |> Ash.read!(inner)
 
-      of_receipts =
-        Enum.map(attached, &event(&1, :attach, names[&1.version_source_id])) ++
-          Enum.map(taken_off, &event(&1, :take_off, names[&1.version_source_id]))
+        of_receipts =
+          Enum.map(attached, &event(&1, :attach, names[&1.version_source_id])) ++
+            Enum.map(taken_off, &event(&1, :take_off, names[&1.version_source_id]))
 
-      {:ok, Enum.sort_by(of_expense ++ of_receipts, & &1.at, {:desc, DateTime})}
-    else
-      {:ok, nil} -> {:error, :not_found}
-      {:error, error} -> {:error, error}
+        {:ok, Enum.sort_by(of_expense ++ of_receipts, & &1.at, {:desc, DateTime})}
+
+      {:ok, nil} ->
+        {:error, :not_found}
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 

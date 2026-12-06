@@ -117,9 +117,8 @@ defmodule Rescord.Transfers.Actions.CheckFiles do
   defp clean(transfer, file, key, bytes, type, tries) do
     case Images.clean(bytes) do
       {:ok, cleaned} ->
-        with :ok <- Storage.put(key, cleaned, type) do
-          Files.put_file_size(transfer.id, file["id"], byte_size(cleaned))
-        else
+        case Storage.put(key, cleaned, type) do
+          :ok -> Files.put_file_size(transfer.id, file["id"], byte_size(cleaned))
           {:error, error} -> {:retry, :unreadable, error}
         end
 

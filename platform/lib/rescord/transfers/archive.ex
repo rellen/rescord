@@ -152,13 +152,14 @@ defmodule Rescord.Transfers.Archive do
 
     if Map.keys(named) |> Enum.sort() == Map.keys(present) |> Enum.sort() and
          Enum.all?(named, fn {id, file} ->
-           bytes = present[id]
-
-           byte_size(bytes) == file["size"] and
-             Rescord.Journal.file_type(bytes) == file["content_type"]
+           same_file?(present[id], file)
          end),
        do: {:ok, present},
        else: {:error, :files}
+  end
+
+  defp same_file?(bytes, file) do
+    byte_size(bytes) == file["size"] and Rescord.Journal.file_type(bytes) == file["content_type"]
   end
 
   defp parts(list) when is_list(list) do

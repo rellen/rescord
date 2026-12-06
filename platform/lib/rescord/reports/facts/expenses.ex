@@ -21,8 +21,9 @@ defmodule Rescord.Reports.Facts.Expenses do
       {:error, Facts.invalid(:to, "is before the first day")}
     else
       with {:ok, expenses} <- Expenses.report(%{from: from, to: to}, options),
-           {:ok, owed} <- Expenses.report(%{status: :to_pay_back}, options),
-           people = Accounts.labels(options, held: true) do
+           {:ok, owed} <- Expenses.report(%{status: :to_pay_back}, options) do
+        people = Accounts.labels(options, held: true)
+
         {:ok,
          %{
            from: from,
