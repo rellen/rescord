@@ -169,8 +169,7 @@ defmodule Rescord.Storage.S3 do
   end
 
   defp page_event({:startElement, _uri, ~c"ListBucketResult", _qualified, _attributes}, _, page)
-       when page.path == [],
-       do: %{page | listing?: true, path: [~c"ListBucketResult"], text: ""}
+       when page.path == [], do: %{page | listing?: true, path: [~c"ListBucketResult"], text: ""}
 
   defp page_event({:startElement, _uri, name, _qualified, _attributes}, _location, page),
     do: %{page | path: [name | page.path], text: ""}

@@ -18,10 +18,10 @@ defmodule Rescord.Rosters.Changes.DropSignups do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Rosters
   alias Rescord.Rosters.Signup
+
+  require Ash.Query
 
   @impl true
   def change(changeset, opts, _context) do
@@ -72,7 +72,7 @@ defmodule Rescord.Rosters.Changes.DropSignups do
       |> Ash.read!(Keyword.delete(internal, :context))
       |> Enum.filter(fn signup ->
         {starts, _ends} = Rosters.span(before, signup.day, tenant)
-        DateTime.compare(starts, now) == :gt
+        DateTime.after?(starts, now)
       end)
 
     {dropped, kept} =

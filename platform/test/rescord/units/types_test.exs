@@ -9,7 +9,6 @@ defmodule Rescord.Units.TypesTest do
   alias Rescord.Units
   alias Rescord.Units.Quantity
   alias Rescord.Units.Types
-
   alias Rescord.UnitsFixtures.Bottle
 
   defp quantity!(text) do
@@ -24,8 +23,7 @@ defmodule Rescord.Units.TypesTest do
 
   defp fill(input), do: Bottle |> Ash.Changeset.for_create(:fill, input) |> Ash.create()
 
-  defp messages(%Ash.Error.Invalid{errors: errors}),
-    do: Enum.map(errors, &{&1.field, &1.message})
+  defp messages(%Ash.Error.Invalid{errors: errors}), do: Enum.map(errors, &{&1.field, &1.message})
 
   describe "the type of a quantity" do
     test "reads a quantity, a text and a map" do

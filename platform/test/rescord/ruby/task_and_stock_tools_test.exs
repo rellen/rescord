@@ -21,8 +21,8 @@ defmodule Rescord.Ruby.TaskAndStockToolsTest do
   import Rescord.RubyFixtures
 
   alias Rescord.{Accounts, Inventory, Locations, Ruby, Tasks}
-  alias Rescord.Ruby.{ScriptedModel, Toolbox}
   alias Rescord.Ruby.LLM.Client
+  alias Rescord.Ruby.{ScriptedModel, Toolbox}
 
   @zone "Australia/Brisbane"
 

@@ -21,11 +21,11 @@ defmodule Rescord.Journal.Validations.Value do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Journal.Measurement
   alias Rescord.Lists
   alias Rescord.Units
+
+  require Ash.Query
 
   @positive [:mass, :length, :volume]
 

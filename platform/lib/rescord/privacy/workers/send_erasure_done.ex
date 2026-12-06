@@ -13,9 +13,9 @@ defmodule Rescord.Privacy.Workers.SendErasureDone do
 
   use Oban.Worker, queue: :default, max_attempts: 10
 
-  require Rescord.Log
-
   alias Rescord.Privacy
+
+  require Rescord.Log
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: args}) do

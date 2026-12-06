@@ -127,7 +127,7 @@ defmodule RescordWeb.ReportWords do
 
   @doc "The places of a resident in one line, or `nil` for a resident with no place."
   def homes([]), do: nil
-  def homes(paths), do: paths |> Enum.map(&path/1) |> Enum.join("; ")
+  def homes(paths), do: paths |> Enum.map_join("; ", &path/1)
 
   @doc "The date of birth of a resident with its age on a day, or `nil`."
   def born(%{born_on: nil}, _on), do: nil

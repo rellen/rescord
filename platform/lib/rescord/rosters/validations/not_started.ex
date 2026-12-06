@@ -17,7 +17,7 @@ defmodule Rescord.Rosters.Validations.NotStarted do
       {:ok, %{} = shift} ->
         {starts, _ends} = Rosters.span(shift, signup.day, tenant)
 
-        if DateTime.compare(starts, DateTime.utc_now()) == :gt,
+        if DateTime.after?(starts, DateTime.utc_now()),
           do: :ok,
           else: {:error, field: :day, message: "has started already"}
 

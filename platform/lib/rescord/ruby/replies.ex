@@ -11,10 +11,10 @@ defmodule Rescord.Ruby.Replies do
   `:gone`.
   """
 
-  require Ash.Query
-
   alias AshAi.Transcript
   alias Rescord.Ruby.Message
+
+  require Ash.Query
 
   @doc """
   Makes the reply to a message of a member, with no word yet. `:taken`

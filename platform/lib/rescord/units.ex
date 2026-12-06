@@ -341,8 +341,7 @@ defmodule Rescord.Units do
   def multiply(
         %Quantity{unit: %Unit{numerator: nil}} = amount,
         %Quantity{unit: %Unit{numerator: %Unit{}}} = rate
-      ),
-      do: multiply(rate, amount)
+      ), do: multiply(rate, amount)
 
   def multiply(%Quantity{}, %Quantity{}), do: {:error, :units_do_not_fit}
 

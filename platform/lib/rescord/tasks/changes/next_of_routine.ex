@@ -11,9 +11,9 @@ defmodule Rescord.Tasks.Changes.NextOfRoutine do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Tasks.Routine
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do

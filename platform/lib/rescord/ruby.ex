@@ -66,13 +66,13 @@ defmodule Rescord.Ruby do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  alias Rescord.Ruby.LLM
-  alias Rescord.Ruby.LLM.{Ping, Profile}
-  require Ash.Query
-
   alias Rescord.Accounts.Checks.Granted
   alias Rescord.Accounts.User
   alias Rescord.Ruby.{Conversation, Events, Message, Provider, Settings, Steps, Usage}
+  alias Rescord.Ruby.LLM
+  alias Rescord.Ruby.LLM.{Ping, Profile}
+
+  require Ash.Query
 
   # How each kind of record that a conversation can be about is read, and
   # what it loads for its name: the name of a resident is a calculation.

@@ -7,9 +7,9 @@ defmodule Rescord.Accounts.Validations.RoleNotInUse do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Accounts.Member
+
+  require Ash.Query
 
   @impl true
   def validate(%{data: %{key: key}}, _opts, _context) when not is_nil(key),

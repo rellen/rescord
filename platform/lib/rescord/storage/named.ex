@@ -43,7 +43,7 @@ defmodule Rescord.Storage.Named do
 
     # A temporal record has a row for each version, with the same keys.
     from(row in table, distinct: true, select: map(row, ^fields))
-    |> Repo.all(prefix: schema(organisation_id), timeout: :timer.minutes(5))
+    |> Repo.all(prefix: schema(organisation_id), timeout: to_timeout(minute: 5))
     |> Enum.flat_map(fn row ->
       id = Ecto.UUID.load!(row.id)
       for column <- columns, key = row[column], is_binary(key), do: {key, kind, id}

@@ -59,11 +59,10 @@ defmodule RescordWeb.LogTest do
 
     log =
       capture_log(fn ->
-        catch_exit(
-          view
-          |> form("#note", %{note: "the note that a person typed"})
-          |> render_submit()
-        )
+        view
+        |> form("#note", %{note: "the note that a person typed"})
+        |> render_submit()
+        |> catch_exit()
 
         Process.sleep(100)
       end)

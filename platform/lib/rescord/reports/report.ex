@@ -76,14 +76,14 @@ defmodule Rescord.Reports.Report do
   rate_limit do
     backend Rescord.RateLimit
 
-    action :resident_record, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :cage_card, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :register, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :movements, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :task_sheet, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :stock, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :housing, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
-    action :expenses, limit: 30, per: :timer.minutes(1), key: &__MODULE__.person_key/2
+    action :resident_record, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :cage_card, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :register, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :movements, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :task_sheet, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :stock, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :housing, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
+    action :expenses, limit: 30, per: to_timeout(minute: 1), key: &__MODULE__.person_key/2
   end
 
   actions do

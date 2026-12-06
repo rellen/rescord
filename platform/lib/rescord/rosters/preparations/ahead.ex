@@ -8,10 +8,10 @@ defmodule Rescord.Rosters.Preparations.Ahead do
 
   use Ash.Resource.Preparation
 
-  require Ash.Query
-
   alias Rescord.Rosters
   alias Rescord.Rosters.Shift
+
+  require Ash.Query
 
   @impl true
   def prepare(query, _opts, _context) do
@@ -40,7 +40,7 @@ defmodule Rescord.Rosters.Preparations.Ahead do
 
            shift ->
              {starts, _ends} = Rosters.span(shift, signup.day, tenant)
-             DateTime.compare(starts, now) == :gt
+             DateTime.after?(starts, now)
          end
        end)}
     end)

@@ -13,7 +13,6 @@ defmodule RescordWeb.DraftPagesTest do
   use RescordWeb.Roles
 
   import Phoenix.LiveViewTest, only: [render: 1, render_hook: 3]
-
   import Rescord.AccountsFixtures
 
   alias Rescord.Inventory

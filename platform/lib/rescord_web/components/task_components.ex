@@ -345,7 +345,7 @@ defmodule RescordWeb.TaskComponents do
   # A former member is in `people` (ADR 0105).
   def who(%{assignee_ids: ids}, members, user, people) do
     ids
-    |> Enum.map(fn id ->
+    |> Enum.map_join(", ", fn id ->
       Enum.find_value(members, fn {email, user_id} -> if user_id == id, do: email end) ||
         cond do
           id == user.id -> to_string(user.email)
@@ -353,7 +353,6 @@ defmodule RescordWeb.TaskComponents do
           true -> "A former member"
         end
     end)
-    |> Enum.join(", ")
   end
 
   @doc """

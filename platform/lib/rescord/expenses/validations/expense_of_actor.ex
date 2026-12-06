@@ -8,9 +8,9 @@ defmodule Rescord.Expenses.Validations.ExpenseOfActor do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Expenses.Expense
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, context) do

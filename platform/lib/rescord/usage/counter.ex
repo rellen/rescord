@@ -17,7 +17,7 @@ defmodule Rescord.Usage.Counter do
   use GenServer
 
   @table __MODULE__
-  @every :timer.minutes(1)
+  @every to_timeout(minute: 1)
 
   @typedoc "A key of the table: the day, the feature, the kind and the item."
   @type key :: {Date.t(), atom, atom, String.t()}

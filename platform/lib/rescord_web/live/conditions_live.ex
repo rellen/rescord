@@ -74,8 +74,7 @@ defmodule RescordWeb.ConditionsLive do
   @impl true
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  defp month_options,
-    do: Enum.map(@months, &{"The last #{&1} months", Integer.to_string(&1)})
+  defp month_options, do: Enum.map(@months, &{"The last #{&1} months", Integer.to_string(&1)})
 
   # The rows of a list of counts.
   defp condition_rows(rows),

@@ -48,8 +48,7 @@ defmodule Rescord.Redaction do
     count
   end
 
-  defp prefix(version, nil),
-    do: AshPostgres.DataLayer.Info.schema(version) || "public"
+  defp prefix(version, nil), do: AshPostgres.DataLayer.Info.schema(version) || "public"
 
   defp prefix(_version, "org_" <> _ = schema), do: schema
   defp prefix(_version, tenant), do: Ash.ToTenant.to_tenant(tenant, nil)

@@ -16,9 +16,9 @@ defmodule Rescord.Journal.Changes.ReleaseEntries do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Journal.JournalEntry
+
+  require Ash.Query
 
   # The change reads and writes through Ash only, as of the instant of the action.
   @impl true

@@ -33,16 +33,15 @@ defmodule Rescord.Calendars do
   `Rescord.Calendars.ICalendar` writes the text of a calendar.
   """
 
-  require Rescord.Log
-
   use Ash.Domain,
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.{Accounts, Inventory, Residents, Rosters, Tasks}
   alias Rescord.Calendars.{Feed, Token}
+
+  require Ash.Query
+  require Rescord.Log
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -280,6 +279,5 @@ defmodule Rescord.Calendars do
   @spec role_reads_each?(term) :: boolean
   def role_reads_each?(:root), do: true
 
-  def role_reads_each?(role),
-    do: Accounts.Grants.scope(role, Feed, :read) == {:ok, :all}
+  def role_reads_each?(role), do: Accounts.Grants.scope(role, Feed, :read) == {:ok, :all}
 end

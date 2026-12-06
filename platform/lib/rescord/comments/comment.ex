@@ -69,7 +69,7 @@ defmodule Rescord.Comments.Comment do
   # forgets it (ADR 0020).
   rate_limit do
     backend Rescord.RateLimit
-    action :write, limit: 10, per: :timer.minutes(1), key: &__MODULE__.writer_key/2
+    action :write, limit: 10, per: to_timeout(minute: 1), key: &__MODULE__.writer_key/2
   end
 
   paper_trail do

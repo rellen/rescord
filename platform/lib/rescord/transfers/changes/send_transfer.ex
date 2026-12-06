@@ -25,11 +25,11 @@ defmodule Rescord.Transfers.Changes.SendTransfer do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Ash.Changeset
   alias Rescord.Accounts
   alias Rescord.Transfers.{Partnership, Snapshot}
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do

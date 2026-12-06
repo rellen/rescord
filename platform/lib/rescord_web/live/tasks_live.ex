@@ -32,8 +32,6 @@ defmodule RescordWeb.TasksLive do
   """
 
   use RescordWeb, :live_view
-
-  on_mount {RescordWeb.SavedViews, :tasks}
   use Cinder.UrlSync
 
   import RescordWeb.TaskComponents
@@ -41,6 +39,7 @@ defmodule RescordWeb.TasksLive do
   alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Rosters, Tasks}
   alias RescordWeb.{Choice, SavedViewComponents, TaskWords}
 
+  on_mount {RescordWeb.SavedViews, :tasks}
   @impl true
   def mount(_params, _session, socket) do
     options = options(socket)

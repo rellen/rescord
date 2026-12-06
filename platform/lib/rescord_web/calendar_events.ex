@@ -165,9 +165,8 @@ defmodule RescordWeb.CalendarEvents do
     end
   end
 
-  defp state(%{state: :skipped, skip_reason: reason}, %{with_notes: true})
-       when is_binary(reason),
-       do: "#{TaskWords.phase(:skipped)}. #{reason}"
+  defp state(%{state: :skipped, skip_reason: reason}, %{with_notes: true}) when is_binary(reason),
+    do: "#{TaskWords.phase(:skipped)}. #{reason}"
 
   defp state(%{state: state}, _feed), do: TaskWords.phase(state)
 

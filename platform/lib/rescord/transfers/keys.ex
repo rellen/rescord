@@ -18,9 +18,9 @@ defmodule Rescord.Transfers.Keys do
   first file. A card holds no secret.
   """
 
-  require Ash.Query
-
   alias Rescord.Transfers.{Crypto, RefugeKey}
+
+  require Ash.Query
 
   @prefix "RESCORD-PARTNER-1."
 

@@ -14,10 +14,10 @@ defmodule Rescord.Notifications.Channels.Ntfy do
 
   @behaviour Rescord.Notifications.Channel
 
+  alias Rescord.Notifications.{Channel, Message, NtfyTopic, Secrets, Settings}
+
   require Ash.Query
   require Rescord.Log
-
-  alias Rescord.Notifications.{Channel, Message, NtfyTopic, Secrets, Settings}
 
   @impl true
   def key, do: :ntfy

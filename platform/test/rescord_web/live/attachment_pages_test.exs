@@ -20,10 +20,10 @@ defmodule RescordWeb.AttachmentPagesTest do
   import Rescord.ResidentsFixtures
   import Rescord.StorageFixtures
 
-  require Ecto.Query
-
   alias Rescord.Journal
   alias Rescord.Storage.Scan
+
+  require Ecto.Query
 
   @moduletag :tmp_dir
 
@@ -197,12 +197,12 @@ defmodule RescordWeb.AttachmentPagesTest do
 
     path = ~p"/o/#{context.organisation.short_name}/attachments/#{attachment.id}"
 
-    assert response(get(build_conn() |> sign_in(context.administrator), path), 200) == pdf()
+    assert build_conn() |> sign_in(context.administrator) |> get(path) |> response(200) == pdf()
 
     other = organisation!(context.root, "Other")
     {_, outsider} = member!(other, :administrator, context.root)
 
-    assert response(get(build_conn() |> sign_in(outsider), path), 404)
+    assert build_conn() |> sign_in(outsider) |> get(path) |> response(404)
     assert response(get(build_conn(), path), 404)
 
     # An id that is no attachment, and one that is no id, look the same.

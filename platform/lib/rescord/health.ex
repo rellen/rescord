@@ -27,12 +27,12 @@ defmodule Rescord.Health do
     otp_app: :rescord,
     extensions: [AshBoundary]
 
+  alias Rescord.Health.{Checks, Result}
+  alias Rescord.Repo
+
   require Ash.Query
   require Logger
   require Rescord.Log
-
-  alias Rescord.Health.{Checks, Result}
-  alias Rescord.Repo
 
   boundary do
     check aliases: true
@@ -409,7 +409,7 @@ defmodule Rescord.Health do
   defp last_runs do
     %{rows: rows} =
       Repo.query!(
-        "select \"check\", min(checked_at) from health_results group by \"check\"",
+        ~s{select "check", min(checked_at) from health_results group by "check"},
         []
       )
 

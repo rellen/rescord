@@ -7,9 +7,9 @@ defmodule Rescord.Transfers.Validations.NewRemotePartner do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Transfers.RemotePartner
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, _context) do

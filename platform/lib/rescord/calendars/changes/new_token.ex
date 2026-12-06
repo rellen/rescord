@@ -16,10 +16,10 @@ defmodule Rescord.Calendars.Changes.NewToken do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Accounts
   alias Rescord.Calendars.{Feed, Token}
+
+  require Ash.Query
 
   # The feeds that one member can have at one time.
   @limit 10

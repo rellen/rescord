@@ -36,9 +36,9 @@ defmodule Rescord.Transfers.Actions.CopyFiles do
 
   use Ash.Resource.Actions.Implementation
 
-  require Rescord.Log
-
   alias Rescord.Transfers.{Files, Transfer}
+
+  require Rescord.Log
 
   @impl true
   def run(input, _opts, context) do

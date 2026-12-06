@@ -358,7 +358,11 @@ defmodule RescordWeb.ReportPagesTest do
 
     for _number <- 1..30 do
       assert {:allow, _count} =
-               Rescord.RateLimit.hit("reports/person/#{context.member.id}", :timer.minutes(1), 30)
+               Rescord.RateLimit.hit(
+                 "reports/person/#{context.member.id}",
+                 to_timeout(minute: 1),
+                 30
+               )
     end
 
     conn = get(conn, "#{home}/reports/stock.pdf")

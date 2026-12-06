@@ -18,12 +18,12 @@ defmodule Rescord.Transfers.CopyFilesTest do
   import Rescord.ResidentsFixtures
   import Rescord.StorageFixtures
 
-  require Ash.Query
-  require Ecto.Query
-
   alias Rescord.{Photos, Storage, Transfers}
   alias Rescord.Storage.Disk
   alias Rescord.Transfers.Transfer
+
+  require Ash.Query
+  require Ecto.Query
 
   @moduletag :tmp_dir
 
@@ -104,8 +104,7 @@ defmodule Rescord.Transfers.CopyFilesTest do
 
   defp drain(opts \\ []), do: Oban.drain_queue([queue: :transfers] ++ opts)
 
-  defp reload(transfer),
-    do: Ash.get!(Transfer, transfer.id, authorize?: false)
+  defp reload(transfer), do: Ash.get!(Transfer, transfer.id, authorize?: false)
 
   defp transfer_files(context) do
     {:ok, files} = Storage.files()

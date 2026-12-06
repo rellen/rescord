@@ -23,7 +23,7 @@ defmodule RescordWeb.RubyReadPagesTest do
 
   setup context do
     # The use is of a month of UTC: the rows of a test are of its day.
-    clear_of_edge(:timer.hours(24))
+    clear_of_edge(to_timeout(day: 1))
 
     root = root!()
     organisation = organisation!(root, "Wattle Creek")

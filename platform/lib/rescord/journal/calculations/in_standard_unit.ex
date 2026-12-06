@@ -17,8 +17,7 @@ defmodule Rescord.Journal.Calculations.InStandardUnit do
   def temporal_safe?(_opts), do: true
 
   @impl true
-  def load(_query, _opts, _context),
-    do: [unit: [:label], measure_kind: [standard_unit: [:label]]]
+  def load(_query, _opts, _context), do: [unit: [:label], measure_kind: [standard_unit: [:label]]]
 
   @impl true
   def calculate(records, opts, _context) do

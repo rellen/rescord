@@ -12,9 +12,9 @@ defmodule Rescord.Photos.Changes.EndPhotoTies do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Photos.{AlbumPhoto, ProfilePhoto}
+
+  require Ash.Query
 
   # The change reads and writes through Ash only, as of the instant of the action.
   @impl true

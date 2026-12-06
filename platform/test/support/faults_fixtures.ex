@@ -12,7 +12,7 @@ defmodule Rescord.FaultsFixtures do
 
   @doc "Stores a fault with `words`, and gives its row."
   def fault!(words, level \\ :error) do
-    fault = %Fault{
+    fault = %{
       Fault.new(level, words, :refused, "RescordWeb.SomePage.mount/3", [
         {RescordWeb.SomePage, :mount, 3, [file: ~c"lib/rescord_web/live/some_page.ex", line: 9]}
       ])

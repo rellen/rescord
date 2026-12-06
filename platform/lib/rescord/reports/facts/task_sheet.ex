@@ -36,7 +36,7 @@ defmodule Rescord.Reports.Facts.TaskSheet do
     {start, _next} = Accounts.day_range(options[:tenant], on)
 
     with {:ok, overdue} <- Tasks.overdue(now, options) do
-      {:ok, Enum.filter(overdue, &(DateTime.compare(&1.due_at, start) == :lt))}
+      {:ok, Enum.filter(overdue, &DateTime.before?(&1.due_at, start))}
     end
   end
 end

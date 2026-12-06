@@ -20,11 +20,11 @@ defmodule Rescord.Privacy.Validations.FitsExtension do
       Date.compare(to, due) != :gt ->
         {:error, field: :extended_to, message: "is not after the day that the request is due"}
 
-      Date.compare(to, Date.shift(due, month: 2)) == :gt ->
+      Date.after?(to, Date.shift(due, month: 2)) ->
         {:error,
          field: :extended_to, message: "is more than two months after the day that it was due"}
 
-      Date.compare(told, due) == :gt ->
+      Date.after?(told, due) ->
         {:error, field: :told_of_extension_on, message: "is after the first month"}
 
       true ->

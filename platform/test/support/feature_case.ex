@@ -31,15 +31,14 @@ defmodule RescordWeb.FeatureCase do
 
     quote do
       use PhoenixTest.Playwright.Case, unquote(opts)
-
-      # The setup checks out the SQL sandbox (ADR 0006), and drives a browser.
-      @moduletag :postgres
-      @moduletag unquote(tag)
-
       use RescordWeb, :verified_routes
 
       import Rescord.AccountsFixtures
       import RescordWeb.FeatureCase
+
+      # The setup checks out the SQL sandbox (ADR 0006), and drives a browser.
+      @moduletag :postgres
+      @moduletag unquote(tag)
     end
   end
 

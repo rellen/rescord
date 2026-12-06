@@ -22,7 +22,6 @@ defmodule Mix.Tasks.Rescord.DataAttributes do
   """
 
   use Mix.Task
-
   use Boundary, top_level?: true
 
   @markup ["lib/rescord_web/**/*.ex", "lib/rescord_web/**/*.heex"]
@@ -105,8 +104,7 @@ defmodule Mix.Tasks.Rescord.DataAttributes do
 
   defp close(<<_, rest::binary>>, at, depth, false), do: close(rest, at + 1, depth, false)
 
-  defp styled?(styles, name),
-    do: Regex.match?(~r/\[data-#{name}(?=[\]=~|^$*\s])/, styles)
+  defp styled?(styles, name), do: Regex.match?(~r/\[data-#{name}(?=[\]=~|^$*\s])/, styles)
 
   defp scripted?(scripts, name) do
     camel =

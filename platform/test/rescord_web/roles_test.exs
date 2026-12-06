@@ -160,10 +160,10 @@ defmodule RescordWeb.RolesTest do
   end
 
   test "a browser test gets a selector of Playwright by role and name" do
-    assert playwright(region("Lots") |> button("Take off B-1")) ==
+    assert region("Lots") |> button("Take off B-1") |> playwright() ==
              ~s(internal:role=region[name="Lots"s] >> internal:role=button[name="Take off B-1"s])
 
-    assert playwright(main() |> heading(level: 1)) ==
+    assert main() |> heading(level: 1) |> playwright() ==
              "internal:role=main >> internal:role=heading[level=1]"
 
     assert playwright(field("Weight")) == ~s(internal:label="Weight"s)

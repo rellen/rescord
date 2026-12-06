@@ -23,7 +23,7 @@ defmodule RescordWeb.RubyRatingPagesTest do
 
   setup context do
     # The counts of the settings are of a month of UTC.
-    clear_of_edge(:timer.hours(24))
+    clear_of_edge(to_timeout(day: 1))
 
     root = root!()
     organisation = organisation!(root, "Wattle Creek")

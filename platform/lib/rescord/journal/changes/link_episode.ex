@@ -46,9 +46,9 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Journal.{Diagnosis, Episode, JournalEntry, Prescription}
+
+  require Ash.Query
 
   # The change reads and writes through Ash only, as of the instant of the
   # action, and it does not read the clock.
@@ -328,7 +328,7 @@ defmodule Rescord.Journal.Changes.LinkEpisode do
   # before the first day of the episode.
   defp last_day(changeset, episode) do
     day = day_of(changeset)
-    if Date.compare(day, episode.started_on) == :lt, do: episode.started_on, else: day
+    if Date.before?(day, episode.started_on), do: episode.started_on, else: day
   end
 
   # The certainty that the entry gives: the argument, or the one of its

@@ -92,7 +92,7 @@ defmodule Rescord.Ruby.Message do
   # action. The count is of this node, and a restart forgets it.
   rate_limit do
     backend Rescord.RateLimit
-    action :say, limit: 6, per: :timer.minutes(1), key: &__MODULE__.minute_key/2
+    action :say, limit: 6, per: to_timeout(minute: 1), key: &__MODULE__.minute_key/2
   end
 
   # What was wrong is the member's own, until they send the answer to the
@@ -132,7 +132,7 @@ defmodule Rescord.Ruby.Message do
       change Changes.Say
 
       change {AshRateLimiter.Change,
-              limit: 120, per: :timer.hours(24), key: &__MODULE__.day_key/2}
+              limit: 120, per: to_timeout(day: 1), key: &__MODULE__.day_key/2}
 
       change run_oban_trigger(:respond)
     end
@@ -394,8 +394,7 @@ defmodule Rescord.Ruby.Message do
   def day_key(_changeset, context), do: person_key("day", context)
 
   # One count for each person, in each organisation where they ask.
-  defp person_key(span, %{actor: %{id: id}}) when is_binary(id),
-    do: "ruby/say/#{span}/#{id}"
+  defp person_key(span, %{actor: %{id: id}}) when is_binary(id), do: "ruby/say/#{span}/#{id}"
 
   defp person_key(span, _context), do: "ruby/say/#{span}/nobody"
 end

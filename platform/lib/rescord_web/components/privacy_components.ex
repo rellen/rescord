@@ -64,8 +64,7 @@ defmodule RescordWeb.PrivacyComponents do
   def person(_people, %{former_number: number}) when is_integer(number),
     do: "Former member #{number}"
 
-  def person(people, request),
-    do: Map.get(people, request.user_id, "A former member")
+  def person(people, request), do: Map.get(people, request.user_id, "A former member")
 
   @doc "The day that a request is due, after any extension."
   @spec due(map) :: Date.t()

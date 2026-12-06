@@ -50,7 +50,6 @@ defmodule Mix.Tasks.Rescord.Ruby.Eval do
   """
 
   use Mix.Task
-
   use Boundary, top_level?: true, deps: [Rescord.Ruby, Rescord.Ruby.Eval.Seed]
 
   alias Rescord.Ruby.Eval

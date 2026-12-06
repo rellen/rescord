@@ -16,9 +16,9 @@ defmodule Rescord.Tasks.Changes.SkipTaskLeftAlone do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Tasks.{Task, TaskSubject}
+
+  require Ash.Query
 
   @impl true
   def change(changeset, opts, context) do

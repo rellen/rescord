@@ -49,7 +49,7 @@ defmodule Rescord.Reports.Facts do
       is_nil(given) ->
         {:ok, today}
 
-      checks[:past_only?] && Date.compare(given, today) == :gt ->
+      checks[:past_only?] && Date.after?(given, today) ->
         {:error, invalid(checks[:field] || :on, "is after today")}
 
       true ->
@@ -71,7 +71,7 @@ defmodule Rescord.Reports.Facts do
   def past(%Date{} = date, options, now) do
     {_start, next} = Rescord.Accounts.day_range(options[:tenant], date)
 
-    if DateTime.compare(next, now) == :gt,
+    if DateTime.after?(next, now),
       do: [],
       else: [as_of: DateTime.add(next, -1, :microsecond)]
   end

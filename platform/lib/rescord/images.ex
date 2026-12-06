@@ -32,11 +32,11 @@ defmodule Rescord.Images do
   before the metadata goes, as a suggestion for the date of the photo.
   """
 
-  require Rescord.Log
-
   alias Rescord.Images.Limit
   alias Rescord.Storage.Errors.RefusedFile
   alias Vix.Vips.Image, as: Vimage
+
+  require Rescord.Log
 
   @max_pixels 100_000_000
   @max_side 4096

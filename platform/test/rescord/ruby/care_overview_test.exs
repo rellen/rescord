@@ -21,8 +21,8 @@ defmodule Rescord.Ruby.CareOverviewTest do
   import Rescord.RubyFixtures
 
   alias Rescord.{Accounts, Journal, Residents, Ruby}
-  alias Rescord.Ruby.{ScriptedModel, Toolbox}
   alias Rescord.Ruby.LLM.Client
+  alias Rescord.Ruby.{ScriptedModel, Toolbox}
 
   @zone "Australia/Brisbane"
 

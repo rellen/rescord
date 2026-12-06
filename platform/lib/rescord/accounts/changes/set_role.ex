@@ -16,9 +16,9 @@ defmodule Rescord.Accounts.Changes.SetRole do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Accounts.Role
+
+  require Ash.Query
 
   @impl true
   def change(changeset, opts, _context) do

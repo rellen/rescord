@@ -12,7 +12,7 @@ defmodule RescordWeb.RosterWords do
   """
   @spec times(map) :: String.t()
   def times(%{start_time: start_time, end_time: end_time}) do
-    if Time.compare(end_time, start_time) == :gt,
+    if Time.after?(end_time, start_time),
       do: "#{TaskWords.time(start_time)} to #{TaskWords.time(end_time)}",
       else: "#{TaskWords.time(start_time)} to #{TaskWords.time(end_time)} the next day"
   end

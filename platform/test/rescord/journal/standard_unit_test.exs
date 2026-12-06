@@ -63,8 +63,7 @@ defmodule Rescord.Journal.StandardUnitTest do
   end
 
   # The digits of a number, with no zero at its end: 610 g is `0.610` kg.
-  defp number(%Decimal{} = value),
-    do: value |> Decimal.normalize() |> Decimal.to_string(:normal)
+  defp number(%Decimal{} = value), do: value |> Decimal.normalize() |> Decimal.to_string(:normal)
 
   describe "a new measurement of a kind with a standard unit" do
     setup context do

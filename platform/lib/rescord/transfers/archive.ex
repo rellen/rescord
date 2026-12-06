@@ -107,8 +107,7 @@ defmodule Rescord.Transfers.Archive do
   defp frame(
          <<"RSCD", @version, header_size::32, header::binary-size(header_size),
            signature_size::16, signature::binary-size(signature_size), payload::binary>>
-       ),
-       do: {:ok, header, signature, payload}
+       ), do: {:ok, header, signature, payload}
 
   defp frame(_bytes), do: {:error, :format}
 

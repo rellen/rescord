@@ -28,10 +28,10 @@ defmodule Rescord.Inventory.Changes.RecordMovement do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Ash.Changeset
   alias Rescord.Inventory.{Levels, Lot, StockMovement}
+
+  require Ash.Query
 
   # The change reads through Ash only, and the level is that of now: a
   # movement is not written as of a past instant.
@@ -68,7 +68,7 @@ defmodule Rescord.Inventory.Changes.RecordMovement do
         Changeset.force_change_attribute(changeset, :happened_at, now)
 
       %DateTime{} = happened_at ->
-        if DateTime.compare(happened_at, now) == :gt,
+        if DateTime.after?(happened_at, now),
           do: Changeset.add_error(changeset, field: :happened_at, message: "cannot be after now"),
           else: changeset
     end

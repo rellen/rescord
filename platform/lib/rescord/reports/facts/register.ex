@@ -13,11 +13,11 @@ defmodule Rescord.Reports.Facts.Register do
 
   @behaviour Rescord.Reports.Facts
 
-  require Ash.Query
-
   alias Rescord.Reports.Facts
   alias Rescord.Residents
   alias Rescord.Residents.Resident
+
+  require Ash.Query
 
   @load [
     :name,

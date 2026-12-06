@@ -88,7 +88,7 @@ defmodule Rescord.MailTest do
         doc = doc(email)
 
         for selector <- ["img", "link", "script", "iframe", "object", "video", "audio"] do
-          assert doc |> LazyHTML.query(selector) |> Enum.count() == 0,
+          assert doc |> LazyHTML.query(selector) |> Enum.empty?(),
                  "the email has a #{selector}"
         end
 

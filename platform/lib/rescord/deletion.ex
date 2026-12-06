@@ -79,11 +79,11 @@ defmodule Rescord.Deletion do
     top_level?: true,
     deps: [Rescord, Rescord.Accounts, Rescord.Export, Rescord.Privacy]
 
-  require Logger
-  require Rescord.Log
-
   alias Rescord.{Accounts, Correlation, Privacy, Repo, Storage}
   alias Rescord.Accounts.{Member, Organisation}
+
+  require Logger
+  require Rescord.Log
 
   # The transfers between the organisation ($1) and another refuge. Those
   # that the other refuge of this server accepted stay with it (ADR 0042).
@@ -530,8 +530,7 @@ defmodule Rescord.Deletion do
 
   defp same_code(_plan, nil), do: :ok
 
-  defp same_code(plan, code),
-    do: if(code(plan) == code, do: :ok, else: {:refused, :changed})
+  defp same_code(plan, code), do: if(code(plan) == code, do: :ok, else: {:refused, :changed})
 
   defp forget_accounts(users, options) do
     Enum.reduce_while(users, :ok, fn user, :ok ->

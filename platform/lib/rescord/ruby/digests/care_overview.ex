@@ -149,7 +149,7 @@ defmodule Rescord.Ruby.Digests.CareOverview do
 
     rows
     |> Enum.map(&{&1, last_on(&1.last_measured_at, tenant)})
-    |> Enum.filter(fn {_row, on} -> is_nil(on) or Date.compare(on, since) == :lt end)
+    |> Enum.filter(fn {_row, on} -> is_nil(on) or Date.before?(on, since) end)
     # None ever first, then the longest ago.
     |> Enum.sort_by(fn {_row, on} -> if on, do: {1, Date.to_gregorian_days(on)}, else: {0, 0} end)
     |> Enum.map(fn {row, on} ->

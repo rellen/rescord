@@ -20,10 +20,10 @@ defmodule Rescord.Health.Alerts do
   which tries again a fault that can pass, 5 times at most.
   """
 
-  require Ash.Query
-
   alias Rescord.Health.{Result, Watcher}
   alias Rescord.Notifications.{Channel, Message}
+
+  require Ash.Query
 
   @again_after_hours 24
 

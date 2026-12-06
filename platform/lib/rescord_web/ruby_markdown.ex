@@ -151,8 +151,7 @@ defmodule RescordWeb.RubyMarkdown do
   defp rewrite(%MDEx.HtmlBlock{literal: literal}),
     do: %MDEx.Paragraph{nodes: [%MDEx.Text{literal: String.trim_trailing(literal)}]}
 
-  defp rewrite(%MDEx.Heading{level: level} = heading),
-    do: %{heading | level: min(level + 2, 6)}
+  defp rewrite(%MDEx.Heading{level: level} = heading), do: %{heading | level: min(level + 2, 6)}
 
   defp rewrite(%MDEx.HtmlInline{literal: literal}), do: %MDEx.Text{literal: literal}
   defp rewrite(%{nodes: nodes}), do: %MDEx.Text{literal: words(nodes)}

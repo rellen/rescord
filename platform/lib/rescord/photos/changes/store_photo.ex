@@ -23,8 +23,8 @@ defmodule Rescord.Photos.Changes.StorePhoto do
   use Ash.Resource.Change
 
   alias Rescord.{Accounts, Images, Storage}
-  alias Rescord.Storage.Upload
   alias Rescord.Storage.Errors.RefusedFile
+  alias Rescord.Storage.Upload
 
   @max_size 20_000_000
 

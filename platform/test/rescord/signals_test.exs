@@ -15,12 +15,12 @@ defmodule Rescord.SignalsTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  require Ash.Query
-
   alias Rescord.{Accounts, Locations, Residents, Tasks}
   alias Rescord.Locations.Placement
   alias Rescord.Residents.Signals
   alias Rescord.Tasks.{Routine, TaskSubject}
+
+  require Ash.Query
 
   setup do
     root = root!()

@@ -12,10 +12,10 @@ defmodule Rescord.Accounts.Changes.Invite do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Accounts
   alias Rescord.Accounts.User
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, _context) do

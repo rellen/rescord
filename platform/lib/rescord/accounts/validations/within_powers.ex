@@ -13,9 +13,9 @@ defmodule Rescord.Accounts.Validations.WithinPowers do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Accounts.{Checks.Granted, Role, User}
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, context) do

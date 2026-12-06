@@ -46,7 +46,7 @@ defmodule Rescord.Health.Checks.StoreFiles do
   @impl true
   def cadence, do: :weekly
   @impl true
-  def timeout, do: :timer.minutes(15)
+  def timeout, do: to_timeout(minute: 15)
   @impl true
   def own_job?, do: true
   @impl true
@@ -105,7 +105,7 @@ defmodule Rescord.Health.Checks.StoreFiles do
     Repo.query!(
       "select distinct id, key, size from #{table(%{prefix: prefix}, name)} where key is not null",
       [],
-      timeout: :timer.minutes(5)
+      timeout: to_timeout(minute: 5)
     ).rows
   end
 

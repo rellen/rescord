@@ -14,8 +14,6 @@ defmodule Rescord.Residents do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain, AshAi]
 
-  require Ash.Query
-
   alias Rescord.Residents.{
     Absence,
     Arrival,
@@ -31,6 +29,8 @@ defmodule Rescord.Residents do
     ResidentIdentifier,
     ResidentName
   }
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

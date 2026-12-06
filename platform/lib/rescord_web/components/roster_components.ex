@@ -98,7 +98,7 @@ defmodule RescordWeb.RosterComponents do
       assign(assigns,
         id: id,
         mine: mine,
-        ahead?: DateTime.compare(occurrence.starts, assigns.now) == :gt,
+        ahead?: DateTime.after?(occurrence.starts, assigns.now),
         count: length(occurrence.signups),
         when_words: "#{occurrence.shift.name} on #{TaskWords.day(occurrence.day)}",
         others: Enum.reject(assigns.members, fn {_email, id} -> MapSet.member?(on, id) end)

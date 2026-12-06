@@ -42,12 +42,12 @@ defmodule Rescord.Export do
     # A page that sends one table as a file writes it with the same CSV.
     exports: [CSV]
 
-  require Rescord.Log
-
   alias Rescord.Accounts
   alias Rescord.Accounts.{Member, Organisation, Role}
   alias Rescord.Export.CSV
   alias Rescord.Export.Errors.{InvalidDate, Unreadable}
+
+  require Rescord.Log
 
   @domains [
     Rescord.Lists,
@@ -202,12 +202,12 @@ defmodule Rescord.Export do
 
   # The end of the day in the time zone of the organisation, and not after now.
   defp instant(organisation, %Date{} = date, now) do
-    if Date.compare(date, Accounts.local_date(organisation, now)) == :gt do
+    if Date.after?(date, Accounts.local_date(organisation, now)) do
       {:error, InvalidDate.exception(reason: :after_today)}
     else
       {_start, next} = Accounts.day_range(organisation, date)
       last = DateTime.add(next, -1, :microsecond)
-      {:ok, if(DateTime.compare(last, now) == :gt, do: now, else: last)}
+      {:ok, if(DateTime.after?(last, now), do: now, else: last)}
     end
   end
 

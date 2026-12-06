@@ -96,7 +96,7 @@ defmodule Rescord.Faults.Collector do
     Process.send_after(self(), :minute, @minute)
 
     for {_fingerprint, {_reports, held, %Fault{} = fault}} <- state.seen, held > 0 do
-      report(%Fault{fault | count: held}, state)
+      report(%{fault | count: held}, state)
     end
 
     {:noreply, %{state | seen: %{}, settings: read_settings(state.settings)}}
@@ -108,7 +108,7 @@ defmodule Rescord.Faults.Collector do
   defp accept(%Fault{fingerprint: fingerprint} = fault, state) do
     case Map.get(state.seen, fingerprint, {0, 0, nil}) do
       {reports, held, _last} when reports < @per_minute ->
-        report(%Fault{fault | count: fault.count + held}, state)
+        report(%{fault | count: fault.count + held}, state)
         %{state | seen: Map.put(state.seen, fingerprint, {reports + 1, 0, nil})}
 
       {reports, held, _last} ->

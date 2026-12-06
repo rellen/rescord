@@ -35,6 +35,10 @@ defmodule Rescord.Accounts.Grants do
   names no resource of another domain.
   """
 
+  alias Rescord.Accounts.{Member, Organisation, Role, SavedView}
+
+  require Ash.Expr
+
   @doc "The grants that each role has: the reads of the domain."
   @callback reads() :: [{module, atom, atom}]
 
@@ -45,10 +49,6 @@ defmodule Rescord.Accounts.Grants do
   @callback filter(module, atom) :: Ash.Expr.t() | boolean | nil
 
   @optional_callbacks filter: 2
-
-  require Ash.Expr
-
-  alias Rescord.Accounts.{Member, Organisation, Role, SavedView}
 
   @type role :: Ash.Resource.record() | :administrator | :member | nil
   @type scope :: :all | atom

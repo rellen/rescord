@@ -13,12 +13,12 @@ defmodule Rescord.Notifications.Changes.Deliver do
   is gone, sends nothing.
   """
 
-  require Rescord.Log
-
   use Ash.Resource.Change
 
   alias Rescord.{Accounts, Notifications}
   alias Rescord.Notifications.{Channel, Message}
+
+  require Rescord.Log
 
   @tries 5
 

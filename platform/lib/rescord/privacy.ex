@@ -56,10 +56,10 @@ defmodule Rescord.Privacy do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Rescord.Log
-
   alias Rescord.{Accounts, Correlation, Expenses, Redaction, Repo, Storage}
   alias Rescord.Privacy.{InstanceSettings, Request, Settings}
+
+  require Rescord.Log
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -740,8 +740,7 @@ defmodule Rescord.Privacy do
   def marker_key(organisation_id, member_id),
     do: Storage.key(organisation_id, ["erasures", member_id])
 
-  defp marker("org_" <> organisation_id, erased, user),
-    do: marker(organisation_id, erased, user)
+  defp marker("org_" <> organisation_id, erased, user), do: marker(organisation_id, erased, user)
 
   defp marker(%{id: organisation_id}, erased, user), do: marker(organisation_id, erased, user)
 

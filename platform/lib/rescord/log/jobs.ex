@@ -20,9 +20,9 @@ defmodule Rescord.Log.Jobs do
   (`Oban.Telemetry.attach_default_logger/1`), which writes them.
   """
 
-  require Rescord.Log
-
   alias Rescord.Log
+
+  require Rescord.Log
 
   @handler "rescord-log-jobs"
 

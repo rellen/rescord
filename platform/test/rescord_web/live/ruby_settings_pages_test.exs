@@ -434,7 +434,7 @@ defmodule RescordWeb.RubySettingsPagesTest do
 
       settings = Ruby.settings(context.organisation)
       assert settings.agreed_destination == "address:https://elsewhere.example.org/v1"
-      assert DateTime.compare(settings.agreed_at, context.first.agreed_at) == :gt
+      assert DateTime.after?(settings.agreed_at, context.first.agreed_at)
       assert Ruby.status(context.organisation) == :on
     end
 

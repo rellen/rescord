@@ -7,9 +7,9 @@ defmodule Rescord.Residents.Validations.ParentIsNotYoung do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Residents.ParentLink
+
+  require Ash.Query
 
   # The validation reads through Ash only, as of the instant of the action.
   @impl true

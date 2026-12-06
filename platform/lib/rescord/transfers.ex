@@ -20,9 +20,9 @@ defmodule Rescord.Transfers do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Transfers.{Archive, Keys, Partnership, RemotePartner, Snapshot, Transfer}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

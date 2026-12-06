@@ -13,11 +13,11 @@ defmodule Rescord.UsageTest do
 
   import Rescord.AccountsFixtures
 
-  require Ash.Query
-
   alias Rescord.Repo
   alias Rescord.Usage
   alias Rescord.Usage.{Actions, Count, Counter, Document, Features, Settings}
+
+  require Ash.Query
 
   @mode {Rescord.Usage, :mode}
 

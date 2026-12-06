@@ -63,9 +63,6 @@ defmodule Rescord.Ruby.Changes.Respond do
 
   use Ash.Resource.Change
 
-  require Logger
-  require Rescord.Log
-
   alias AshAi.Transcript
   alias Rescord.Accounts.User
 
@@ -83,6 +80,9 @@ defmodule Rescord.Ruby.Changes.Respond do
   }
 
   alias Rescord.Ruby.LLM.{Client, Cost}
+
+  require Logger
+  require Rescord.Log
 
   # The words so far go to the row at most this often. The parts go when
   # a turn of the model or a result of a tool is whole.

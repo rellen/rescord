@@ -21,9 +21,9 @@ defmodule Rescord.Comments do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Comments.{Comment, Follow, Subject}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -155,7 +155,7 @@ defmodule Rescord.Comments do
 
     Follow
     |> Ash.Query.filter(^Ash.Expr.ref(column) == ^id)
-    |> Ash.read!(Keyword.merge(opts, authorize?: false))
+    |> Ash.read!(Keyword.put(opts, :authorize?, false))
     |> Enum.map(& &1.user_id)
   end
 
@@ -228,8 +228,7 @@ defmodule Rescord.Comments do
   defp problem(%Ash.Error.Changes.StaleRecord{}), do: [{nil, "The comment is gone"}]
 
   defp problem(%Ash.Error.Changes.InvalidAttribute{field: :body, message: message} = error)
-       when is_binary(message),
-       do: [{:body, with_values(message, Map.get(error, :vars))}]
+       when is_binary(message), do: [{:body, with_values(message, Map.get(error, :vars))}]
 
   defp problem(%{field: field, message: message} = error)
        when is_atom(field) and not is_nil(field) and is_binary(message),

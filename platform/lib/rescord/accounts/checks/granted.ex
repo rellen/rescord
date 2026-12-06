@@ -11,9 +11,9 @@ defmodule Rescord.Accounts.Checks.Granted do
 
   use Ash.Policy.FilterCheck
 
-  require Ash.Query
-
   alias Rescord.Accounts.{Grants, Member, User}
+
+  require Ash.Query
 
   @impl true
   def describe(_opts), do: "the role of the actor in the organisation has a grant for the action"

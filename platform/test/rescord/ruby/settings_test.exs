@@ -60,8 +60,7 @@ defmodule Rescord.Ruby.SettingsTest do
     )
   end
 
-  defp rows(context),
-    do: Ash.read!(Settings, tenant: context.organisation, authorize?: false)
+  defp rows(context), do: Ash.read!(Settings, tenant: context.organisation, authorize?: false)
 
   describe "an organisation with no settings" do
     test "has Ruby off, and nothing to turn on while the server offers no provider", context do
@@ -122,11 +121,9 @@ defmodule Rescord.Ruby.SettingsTest do
       {:ok, _settings} = turn_on!(context, provider)
 
       assert {:ok, changed} =
-               Ruby.save_settings(
-                 %{enabled: true, provider_id: provider.id, agreed_to: "anthropic"}
-                 |> Map.merge(%{allowance: 500, retention_days: 30}),
-                 context.admin
-               )
+               %{enabled: true, provider_id: provider.id, agreed_to: "anthropic"}
+               |> Map.merge(%{allowance: 500, retention_days: 30})
+               |> Ruby.save_settings(context.admin)
 
       assert changed.allowance == 500
       assert changed.retention_days == 30
@@ -339,7 +336,7 @@ defmodule Rescord.Ruby.SettingsTest do
       assert {:ok, again} = turn_on!(context, moved)
       assert again.agreed_destination == "address:https://elsewhere.example.org/v1"
       assert again.agreed_words =~ "elsewhere.example.org"
-      assert DateTime.compare(again.agreed_at, first.agreed_at) == :gt
+      assert DateTime.after?(again.agreed_at, first.agreed_at)
       assert Ruby.status(context.organisation) == :on
       assert Ruby.available?(context.asker, context.organisation)
     end

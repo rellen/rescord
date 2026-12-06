@@ -79,8 +79,7 @@ defmodule RescordWeb.UsageWords do
   def result(:status, status), do: {"alert", "The address answered #{status}"}
   def result(:unreachable, _status), do: {"alert", "No answer from the address"}
 
-  def result(:sealed, _status),
-    do: {"alert", "This server cannot open the token: type it again"}
+  def result(:sealed, _status), do: {"alert", "This server cannot open the token: type it again"}
 
   @doc "The token, as the page shows it: never the token itself."
   @spec token(map) :: String.t()

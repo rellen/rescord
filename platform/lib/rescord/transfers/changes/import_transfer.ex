@@ -14,12 +14,12 @@ defmodule Rescord.Transfers.Changes.ImportTransfer do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Ash.Changeset
   alias Rescord.Accounts
   alias Rescord.Transfers.{Archive, Files, Keys, RemotePartner}
   alias Rescord.Transfers.Changes.SendTransfer
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do

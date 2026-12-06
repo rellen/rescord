@@ -26,11 +26,11 @@ defmodule Rescord.Ruby.Eval do
   """
 
   alias AshAi.Transcript
-  alias Rescord.Ruby.{Reason, Toolbox}
   alias Rescord.Ruby.Changes.Say
   alias Rescord.Ruby.Eval.{Case, Cases, Score}
   alias Rescord.Ruby.LLM
   alias Rescord.Ruby.LLM.{Client, Cost, Profile}
+  alias Rescord.Ruby.{Reason, Toolbox}
 
   # The share of the cases of a group that pass each run. A group with no
   # bar is reported, and decides nothing.

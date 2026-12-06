@@ -21,9 +21,9 @@ defmodule Rescord.Ruby.Allowance do
   asked.
   """
 
-  require Ash.Query
-
   alias Rescord.Ruby.Usage
+
+  require Ash.Query
 
   # Millionths of a dollar in one cent.
   @cent 10_000

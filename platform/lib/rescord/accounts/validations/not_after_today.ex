@@ -34,7 +34,7 @@ defmodule Rescord.Accounts.Validations.NotAfterToday do
 
     case Ash.Changeset.get_attribute(changeset, attribute) do
       %Date{} = date ->
-        if Date.compare(date, today(changeset)) == :gt do
+        if Date.after?(date, today(changeset)) do
           {:error, field: attribute, message: "cannot be after today"}
         else
           :ok

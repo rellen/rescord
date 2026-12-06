@@ -247,13 +247,13 @@ defmodule RescordWeb.ShiftComponents do
   end
 
   @doc "Whether the last day of a shift is before `today`."
-  def ended?(%{ends_on: %Date{} = ends_on}, today), do: Date.compare(ends_on, today) == :lt
+  def ended?(%{ends_on: %Date{} = ends_on}, today), do: Date.before?(ends_on, today)
   def ended?(_shift, _today), do: false
 
   defp state_words(shift, today) do
     cond do
       ended?(shift, today) -> "Finished"
-      Date.compare(shift.starts_on, today) == :gt -> "Not started"
+      Date.after?(shift.starts_on, today) -> "Not started"
       true -> "Runs"
     end
   end
@@ -261,7 +261,7 @@ defmodule RescordWeb.ShiftComponents do
   defp state_kind(shift, today) do
     cond do
       ended?(shift, today) -> "none"
-      Date.compare(shift.starts_on, today) == :gt -> "info"
+      Date.after?(shift.starts_on, today) -> "info"
       true -> "ok"
     end
   end

@@ -20,10 +20,10 @@ defmodule Rescord.Transfers.StoppedCopies do
 
   import Ecto.Query, only: [from: 2]
 
-  require Ash.Query
-
   alias Rescord.Repo
   alias Rescord.Transfers.Transfer
+
+  require Ash.Query
 
   # The states of an Oban job that runs again, or runs now.
   @live ~w(available scheduled executing retryable)

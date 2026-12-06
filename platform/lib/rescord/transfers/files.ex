@@ -80,7 +80,7 @@ defmodule Rescord.Transfers.Files do
       where: transfer.to_organisation_id == type(^organisation_id, Ecto.UUID),
       select: {transfer.id, transfer.snapshot, transfer.sources, transfer.files_copied}
     )
-    |> Repo.all(timeout: :timer.minutes(5))
+    |> Repo.all(timeout: to_timeout(minute: 5))
     |> Enum.flat_map(fn {id, copy, sources, copied} ->
       transfer_id = Ecto.UUID.load!(id)
 
@@ -122,7 +122,7 @@ defmodule Rescord.Transfers.Files do
           not is_nil(transfer.to_organisation_id),
       select: {transfer.id, transfer.to_organisation_id, transfer.snapshot}
     )
-    |> Repo.all(timeout: :timer.minutes(5))
+    |> Repo.all(timeout: to_timeout(minute: 5))
     |> Enum.flat_map(fn {id, to_id, copy} ->
       if Enum.any?(Snapshot.files(copy || %{}), &(&1["id"] == file_id)) do
         transfer_id = Ecto.UUID.load!(id)

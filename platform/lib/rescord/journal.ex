@@ -17,9 +17,9 @@ defmodule Rescord.Journal do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Journal.{EntryKind, Episode, JournalEntry, Series}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -439,8 +439,7 @@ defmodule Rescord.Journal do
   defp episode_order(%{ended_on: nil} = episode),
     do: {0, -Date.to_gregorian_days(episode.started_on), episode.id}
 
-  defp episode_order(episode),
-    do: {1, -Date.to_gregorian_days(episode.ended_on), episode.id}
+  defp episode_order(episode), do: {1, -Date.to_gregorian_days(episode.ended_on), episode.id}
 
   @doc "One condition of a resident, as `episodes_of/2` gives it, or `nil`."
   def episode_with_facts(id, opts \\ []),
@@ -742,9 +741,8 @@ defmodule Rescord.Journal do
   what to show. The policy decides when the action runs.
   """
   @spec role_can_episode?(atom | nil, atom) :: boolean
-  def role_can_episode?(role, action)
-      when action in [:resolve, :reopen, :revise, :remove],
-      do: Rescord.Accounts.granted?(role, Episode, action)
+  def role_can_episode?(role, action) when action in [:resolve, :reopen, :revise, :remove],
+    do: Rescord.Accounts.granted?(role, Episode, action)
 
   @doc """
   Whether a role can run an action of an allergy of a resident at all
@@ -913,9 +911,7 @@ defmodule Rescord.Journal do
            given_today:
              given
              |> Enum.map(& &1.happened_at)
-             |> Enum.filter(
-               &(DateTime.compare(&1, from) != :lt and DateTime.compare(&1, to) == :lt)
-             )
+             |> Enum.filter(&(DateTime.compare(&1, from) != :lt and DateTime.before?(&1, to)))
              |> Enum.sort(DateTime),
            newest: newest && %{at: newest.happened_at, author_id: newest.author_id}
          }
@@ -1416,7 +1412,7 @@ defmodule Rescord.Journal do
     vaccine = same_vaccine(entry.vaccination.vaccine)
 
     Enum.any?(others, fn other ->
-      other.id != entry.id and DateTime.compare(other.happened_at, entry.happened_at) == :gt and
+      other.id != entry.id and DateTime.after?(other.happened_at, entry.happened_at) and
         same_vaccine(other.vaccination.vaccine) == vaccine
     end)
   end

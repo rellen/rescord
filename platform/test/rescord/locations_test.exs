@@ -14,8 +14,8 @@ defmodule Rescord.LocationsTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Locations, Residents}
   alias Rescord.Accounts.Errors.InvalidTime
+  alias Rescord.{Locations, Residents}
 
   setup do
     root = root!()

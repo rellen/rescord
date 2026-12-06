@@ -13,10 +13,10 @@ defmodule Rescord.Storage.Upload do
   `put/3` puts the file and its thumbnail in the store.
   """
 
-  require Rescord.Log
-
   alias Rescord.{Images, Storage}
   alias Rescord.Storage.Errors.RefusedFile
+
+  require Rescord.Log
 
   @max_size 20_000_000
 

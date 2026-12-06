@@ -12,12 +12,12 @@ defmodule Rescord.Tasks do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain, AshAi]
 
+  alias Rescord.Tasks.Changes.SyncTasks
+  alias Rescord.Tasks.{Plan, PlanRun, Routine, Task, TaskSubject}
+
   require Ash.Expr
   require Ash.Query
   require Rescord.Log
-
-  alias Rescord.Tasks.Changes.SyncTasks
-  alias Rescord.Tasks.{Plan, PlanRun, Routine, Task, TaskSubject}
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -661,7 +661,7 @@ defmodule Rescord.Tasks do
   """
   @spec phase(map, DateTime.t()) :: :overdue | :due | :done | :skipped
   def phase(%{state: :due, due_at: due_at}, %DateTime{} = now) do
-    if DateTime.compare(due_at, now) == :lt, do: :overdue, else: :due
+    if DateTime.before?(due_at, now), do: :overdue, else: :due
   end
 
   def phase(%{state: state}, _now), do: state
@@ -672,8 +672,7 @@ defmodule Rescord.Tasks do
   end
 
   defp subject_name(%TaskSubject{resident: %{} = resident})
-       when not is_struct(resident, Ash.NotLoaded),
-       do: resident.name || "A resident with no name"
+       when not is_struct(resident, Ash.NotLoaded), do: resident.name || "A resident with no name"
 
   defp subject_name(%TaskSubject{group: %{members: _} = group}),
     do: Rescord.Residents.group_name(group)
@@ -966,8 +965,7 @@ defmodule Rescord.Tasks do
     do: role_can?(role, :complete)
 
   def role_can_complete?(role, %{prescription_id: nil} = task)
-      when not is_map_key(task, :vaccination_id),
-      do: role_can?(role, :complete)
+      when not is_map_key(task, :vaccination_id), do: role_can?(role, :complete)
 
   def role_can_complete?(role, _task),
     do: role_can?(role, :complete) and Rescord.Journal.role_can_write?(role)

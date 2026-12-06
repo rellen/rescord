@@ -23,6 +23,10 @@ defmodule Rescord.History do
       ]
   """
 
+  require Ash.Expr
+  require Ash.Query
+  require Ash.Sort
+
   @typedoc """
   One change of a record:
 
@@ -56,10 +60,6 @@ defmodule Rescord.History do
     end)
     |> Enum.sort_by(& &1.at, DateTime)
   end
-
-  require Ash.Expr
-  require Ash.Query
-  require Ash.Sort
 
   @far_past ~U[0001-01-01 00:00:00Z]
   @far_future ~U[9999-12-31 23:59:59Z]

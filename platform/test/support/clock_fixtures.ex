@@ -17,7 +17,7 @@ defmodule Rescord.ClockFixtures do
 
   alias Rescord.Accounts
 
-  @margin :timer.seconds(15)
+  @margin to_timeout(second: 15)
 
   @doc """
   Waits past the next midnight of the organisation when it is less than

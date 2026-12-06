@@ -19,13 +19,12 @@ defmodule Rescord.Accounts do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Logger
-  require Rescord.Log
+  alias Rescord.Accounts.Errors.InvalidTime
+  alias Rescord.Accounts.{Grants, Member, Organisation, User}
 
   require Ash.Query
-
-  alias Rescord.Accounts.{Grants, Member, Organisation, User}
-  alias Rescord.Accounts.Errors.InvalidTime
+  require Logger
+  require Rescord.Log
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -889,8 +888,7 @@ defmodule Rescord.Accounts do
   defp own_message(%{field: field} = error) when not is_nil(field),
     do: "#{field_words(field)} #{own_message(%{error | field: nil})}"
 
-  defp own_message(%{bread_crumbs: _} = error),
-    do: Exception.message(%{error | bread_crumbs: []})
+  defp own_message(%{bread_crumbs: _} = error), do: Exception.message(%{error | bread_crumbs: []})
 
   defp own_message(error), do: Exception.message(error)
 

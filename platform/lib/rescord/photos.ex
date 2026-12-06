@@ -17,10 +17,10 @@ defmodule Rescord.Photos do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.{Journal, Storage}
   alias Rescord.Photos.{Album, AlbumPhoto, Photo, ProfilePhoto}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

@@ -24,17 +24,18 @@ defmodule RescordWeb.ConnCase do
     quote do
       # The setup checks out the SQL sandbox, so every test here needs
       # Postgres (ADR 0006).
+      use RescordWeb, :verified_routes
+
+      import Phoenix.ConnTest
+      import Plug.Conn
+      import RescordWeb.ConnCase
+
       @moduletag :postgres
 
       # The default endpoint for testing
       @endpoint RescordWeb.Endpoint
 
-      use RescordWeb, :verified_routes
-
       # Import conveniences for testing with connections
-      import Plug.Conn
-      import Phoenix.ConnTest
-      import RescordWeb.ConnCase
     end
   end
 
@@ -72,7 +73,7 @@ defmodule RescordWeb.ConnCase do
   @spec with_slow_changes((-> result)) :: result when result: term
   def with_slow_changes(fun) when is_function(fun, 0) do
     before = Application.fetch_env!(:rescord, RescordWeb.LiveChanges)
-    Application.put_env(:rescord, RescordWeb.LiveChanges, wait: :timer.minutes(1))
+    Application.put_env(:rescord, RescordWeb.LiveChanges, wait: to_timeout(minute: 1))
 
     try do
       fun.()

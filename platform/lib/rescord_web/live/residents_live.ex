@@ -27,8 +27,6 @@ defmodule RescordWeb.ResidentsLive do
   """
 
   use RescordWeb, :live_view
-
-  on_mount {RescordWeb.SavedViews, :residents}
   use Cinder.UrlSync
 
   alias Rescord.{Accounts, Lists, Locations, Photos, Residents}
@@ -41,6 +39,7 @@ defmodule RescordWeb.ResidentsLive do
     SavedViewComponents
   }
 
+  on_mount {RescordWeb.SavedViews, :residents}
   @impl true
   def mount(_params, _session, socket) do
     role = socket.assigns.role

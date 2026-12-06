@@ -329,7 +329,7 @@ defmodule Rescord.Release.FilesTest do
              ]
 
       assert report.named.count == 5
-      assert kept.key in keys(Disk.files() |> elem(1))
+      assert kept.key in (Disk.files() |> elem(1) |> keys())
     end
   end
 

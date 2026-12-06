@@ -88,7 +88,7 @@ defmodule RescordWeb.StoryLive do
         Enum.filter(
           entries,
           &(DateTime.compare(&1.happened_at, from) != :lt and
-              DateTime.compare(&1.happened_at, to) == :lt)
+              DateTime.before?(&1.happened_at, to))
         ),
       series: shown_series(series, from, to)
     )

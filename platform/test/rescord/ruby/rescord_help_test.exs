@@ -18,8 +18,8 @@ defmodule Rescord.Ruby.RescordHelpTest do
 
   alias Rescord.Accounts
   alias Rescord.Ruby
-  alias Rescord.Ruby.{Help, ScriptedModel, Steps, Toolbox}
   alias Rescord.Ruby.Digests.RescordHelp
+  alias Rescord.Ruby.{Help, ScriptedModel, Steps, Toolbox}
   alias Rescord.Ruby.LLM.Client
 
   setup do

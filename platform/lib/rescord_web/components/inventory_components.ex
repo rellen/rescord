@@ -10,10 +10,10 @@ defmodule RescordWeb.InventoryComponents do
 
   use RescordWeb, :html
 
-  import RescordWeb.ToolComponents, only: [strength_controls: 1]
-  import Shoddy.Strings, only: [upcase_first: 1]
   import RescordWeb.ChartComponents, only: [line_chart: 1]
   import RescordWeb.InsightComponents, only: [key: 1]
+  import RescordWeb.ToolComponents, only: [strength_controls: 1]
+  import Shoddy.Strings, only: [upcase_first: 1]
 
   alias Rescord.{Accounts, Dosage, Inventory}
   alias RescordWeb.{InventoryWords, Locale, ResidentWords, TaskWords, ToolWords}

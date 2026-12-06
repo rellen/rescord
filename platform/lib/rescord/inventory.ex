@@ -19,9 +19,9 @@ defmodule Rescord.Inventory do
     otp_app: :rescord,
     extensions: [AshAi, AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Inventory.{Item, Levels, Lot, ReorderLevel, StockMovement, Supplier}
+
+  require Ash.Query
 
   # The tool of the assistant (ADR 0069): the items by name, to turn a
   # name into an item. The stock is the digest `stock_levels`.

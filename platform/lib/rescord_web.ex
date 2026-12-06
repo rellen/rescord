@@ -59,17 +59,17 @@ defmodule RescordWeb do
     exports: [Endpoint, LogRoute, Telemetry, Usage],
     check: [aliases: true, apps: [:ash]]
 
-  def static_paths,
-    do: ~w(assets fonts images favicon.ico robots.txt manifest.webmanifest sw.js)
+  def static_paths, do: ~w(assets fonts images favicon.ico robots.txt manifest.webmanifest sw.js)
 
   def router do
     quote do
       use Phoenix.Router, helpers: false
 
-      # Import common connection and controller functions to use in pipelines
-      import Plug.Conn
       import Phoenix.Controller
       import Phoenix.LiveView.Router
+
+      # Import common connection and controller functions to use in pipelines
+      import Plug.Conn
     end
   end
 
@@ -82,7 +82,6 @@ defmodule RescordWeb do
   def controller do
     quote do
       use Phoenix.Controller, formats: [:html, :json]
-
       use Gettext, backend: RescordWeb.Gettext
 
       import Plug.Conn
@@ -97,11 +96,11 @@ defmodule RescordWeb do
 
       # The text of a field of a form, or nil for a blank one or for a value
       # that is not text, which a forged event can send.
+      import RescordWeb.Input, only: [typed_form: 2]
+      import Shoddy.Maps, only: [text_fields: 1]
       import Shoddy.Strings, only: [non_blank: 1]
 
       # A form drawn again from what the browser sent keeps only text.
-      import Shoddy.Maps, only: [text_fields: 1]
-      import RescordWeb.Input, only: [typed_form: 2]
 
       # A page that shows what another person changed (ADR 0096).
       alias RescordWeb.LiveChanges
@@ -170,10 +169,10 @@ defmodule RescordWeb do
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS
+      alias RescordWeb.Drafts
       alias RescordWeb.Icons
       alias RescordWeb.Layouts
       # The words that a person typed and has not sent (issue 48).
-      alias RescordWeb.Drafts
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

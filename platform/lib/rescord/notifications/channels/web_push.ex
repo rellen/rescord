@@ -16,10 +16,10 @@ defmodule Rescord.Notifications.Channels.WebPush do
 
   @behaviour Rescord.Notifications.Channel
 
+  alias Rescord.Notifications.{Channel, Message, PushSubscription, Secrets, Settings, WebPush}
+
   require Ash.Query
   require Rescord.Log
-
-  alias Rescord.Notifications.{Channel, Message, PushSubscription, Secrets, Settings, WebPush}
 
   # A message that waits more than a day at the push service is no news.
   @ttl 24 * 60 * 60
@@ -29,8 +29,7 @@ defmodule Rescord.Notifications.Channels.WebPush do
 
   @impl true
   def ready?(%Settings{push_on: true, vapid_public_key: key, contact: contact})
-      when is_binary(key) and is_binary(contact),
-      do: true
+      when is_binary(key) and is_binary(contact), do: true
 
   def ready?(_settings), do: false
 
@@ -95,8 +94,7 @@ defmodule Rescord.Notifications.Channels.WebPush do
     do: forget(subscription)
 
   defp answer({:ok, %Req.Response{status: status}}, _subscription)
-       when status == 429 or status >= 500,
-       do: {:retry, :push_service}
+       when status == 429 or status >= 500, do: {:retry, :push_service}
 
   defp answer({:ok, %Req.Response{status: status}}, _subscription) do
     Rescord.Log.failure(:warning, "A push service refused a message", {:status, status})

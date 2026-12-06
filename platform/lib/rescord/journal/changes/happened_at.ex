@@ -21,7 +21,7 @@ defmodule Rescord.Journal.Changes.HappenedAt do
         Ash.Changeset.force_change_attribute(changeset, :happened_at, now)
 
       %DateTime{} = happened_at ->
-        if DateTime.compare(happened_at, now) == :gt do
+        if DateTime.after?(happened_at, now) do
           Ash.Changeset.add_error(changeset, field: :happened_at, message: "cannot be after now")
         else
           changeset

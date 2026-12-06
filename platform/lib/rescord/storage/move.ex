@@ -109,8 +109,7 @@ defmodule Rescord.Storage.Move do
 
   @doc "The number of files of the report that the run has finished."
   @spec done(t) :: non_neg_integer
-  def done(%__MODULE__{} = report),
-    do: report.copied + report.same + length(report.failed)
+  def done(%__MODULE__{} = report), do: report.copied + report.same + length(report.failed)
 
   @doc "Whether each file of `from` is in `to`, with the same bytes."
   @spec complete?(t) :: boolean
@@ -212,8 +211,7 @@ defmodule Rescord.Storage.Move do
   defp failure_words(:put, reason),
     do: "the new store did not take it: #{Storage.reason_words(reason)}"
 
-  defp failure_words(:check, :differs),
-    do: "the new store gives back other bytes than it took"
+  defp failure_words(:check, :differs), do: "the new store gives back other bytes than it took"
 
   defp failure_words(:check, reason),
     do: "the new store did not give it back: #{Storage.reason_words(reason)}"

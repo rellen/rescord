@@ -6,10 +6,10 @@ defmodule Rescord.Ruby.LLM.EnvironmentTest do
   """
   use ExUnit.Case, async: false
 
-  @moduletag capture_log: true
-
   alias Rescord.FakeAnthropic
   alias Rescord.Ruby.LLM.Profile
+
+  @moduletag capture_log: true
 
   @names ~w(ANTHROPIC_API_KEY OPENAI_API_KEY OLLAMA_API_KEY)
   @stray "sk-of-the-environment-not-a-key"

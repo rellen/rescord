@@ -46,11 +46,11 @@ defmodule Rescord.Images.Workers.Complete do
 
   import Ecto.Query
 
-  require Rescord.Log
-
   alias Rescord.{Images, Repo, Storage}
   alias Rescord.Storage.Errors.RefusedFile
   alias Rescord.Storage.Upload
+
+  require Rescord.Log
 
   @batch 50
   @kinds ["attachments", "photos"]

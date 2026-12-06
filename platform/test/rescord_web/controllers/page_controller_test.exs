@@ -72,7 +72,7 @@ defmodule RescordWeb.PageControllerTest do
       version = "Rescord #{Application.spec(:rescord, :vsn)}"
 
       refute text(page(conn, ~p"/"), contentinfo()) =~ version
-      assert text(conn |> signed_in() |> page(~p"/"), contentinfo()) =~ version
+      assert conn |> signed_in() |> page(~p"/") |> text(contentinfo()) =~ version
     end
 
     test "each person can read the colophon, with the statement about accessibility", %{

@@ -67,11 +67,11 @@ defmodule Rescord.Accounts.Member do
   rate_limit do
     backend Rescord.RateLimit
 
-    action :invite_member, limit: 50, per: :timer.hours(1), key: &__MODULE__.inviter_key/2
+    action :invite_member, limit: 50, per: to_timeout(hour: 1), key: &__MODULE__.inviter_key/2
 
     action :invite_administrator,
       limit: 50,
-      per: :timer.hours(1),
+      per: to_timeout(hour: 1),
       key: &__MODULE__.inviter_key/2
   end
 

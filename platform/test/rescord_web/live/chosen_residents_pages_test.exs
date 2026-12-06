@@ -13,7 +13,6 @@ defmodule RescordWeb.ChosenResidentsPagesTest do
   use RescordWeb.Roles
 
   import Phoenix.LiveViewTest, only: [element: 2, render_async: 1, render_click: 1]
-
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 

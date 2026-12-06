@@ -21,9 +21,9 @@ defmodule Rescord.Log do
   fails.
   """
 
-  require Logger
-
   alias Rescord.Log.{Fault, Jobs, Translator}
+
+  require Logger
 
   @context [:user, :organisation, :job, :worker, :queue, :attempt, :route]
 
@@ -164,8 +164,7 @@ defmodule Rescord.Log do
   # map with the detail, and the detail holds the value. `Shoddy.Terms.shape/2`
   # shows no map, so the kind takes the place of the map.
   defp postgres_code(%{__exception__: true, postgres: %{code: code}} = error)
-       when is_atom(code) and not is_nil(code),
-       do: %{error | postgres: code}
+       when is_atom(code) and not is_nil(code), do: %{error | postgres: code}
 
   defp postgres_code(failure), do: failure
 

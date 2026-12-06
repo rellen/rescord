@@ -16,11 +16,11 @@ defmodule Rescord.Residents.Actions.PutInGroup do
 
   use Ash.Resource.Actions.Implementation
 
-  require Ash.Query
-
   alias Rescord.{Accounts, Residents}
-  alias Rescord.Residents.{GroupMember, Resident}
   alias Rescord.Residents.Errors.ResidentRefused
+  alias Rescord.Residents.{GroupMember, Resident}
+
+  require Ash.Query
 
   @impl true
   def run(input, _opts, context) do

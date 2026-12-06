@@ -15,11 +15,11 @@ defmodule Rescord.RoutinesTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  require Ash.Query
-
   alias Rescord.{Accounts, Journal, Tasks}
   alias Rescord.Tasks.Changes.SyncTasks
   alias Rescord.Tasks.{Routine, Task}
+
+  require Ash.Query
 
   setup do
     root = root!()
@@ -75,7 +75,7 @@ defmodule Rescord.RoutinesTest do
   defp expected(context, time, days) do
     for day <- 0..days,
         instant = Accounts.local_instant(context.organisation, Date.add(context.today, day), time),
-        DateTime.compare(instant, context.now) == :gt do
+        DateTime.after?(instant, context.now) do
       instant
     end
   end

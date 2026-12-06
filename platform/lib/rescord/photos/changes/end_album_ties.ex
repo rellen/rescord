@@ -8,9 +8,9 @@ defmodule Rescord.Photos.Changes.EndAlbumTies do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Photos.AlbumPhoto
+
+  require Ash.Query
 
   # The change reads and writes through Ash only, as of the instant of the action.
   @impl true

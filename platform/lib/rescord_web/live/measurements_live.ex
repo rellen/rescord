@@ -18,8 +18,8 @@ defmodule RescordWeb.MeasurementsLive do
   import RescordWeb.MeasurementComponents
 
   alias Rescord.{Accounts, Journal, Residents}
-  alias RescordWeb.{MeasurementUnits, MeasurementWords}
   alias Rescord.Journal.Series
+  alias RescordWeb.{MeasurementUnits, MeasurementWords}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do

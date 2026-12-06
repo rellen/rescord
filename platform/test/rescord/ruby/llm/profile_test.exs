@@ -1,10 +1,10 @@
 defmodule Rescord.Ruby.LLM.ProfileTest do
   use ExUnit.Case, async: true
 
-  @moduletag capture_log: true
-
   alias Rescord.FakeAnthropic
   alias Rescord.Ruby.LLM.Profile
+
+  @moduletag capture_log: true
 
   @question [ReqLLM.Context.user("hi")]
 
@@ -196,7 +196,7 @@ defmodule Rescord.Ruby.LLM.ProfileTest do
           "http://localhost:8000/v1",
           "http://127.0.0.1:8000/v1"
         ] do
-      assert [] = Profile.problems(%{local | base_url: url} |> Map.put(:api_key, "x"))
+      assert [] = %{local | base_url: url} |> Map.put(:api_key, "x") |> Profile.problems()
     end
 
     # A hosted service has TLS always, also on this machine.

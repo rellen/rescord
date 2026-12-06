@@ -13,12 +13,12 @@ defmodule Rescord.Faults.Reporters.SentryTest do
 
   import Rescord.AccountsFixtures
 
-  require Rescord.Log
-
   alias Rescord.Faults
   alias Rescord.Faults.Collector
   alias Rescord.Faults.Reporters.Sentry
   alias Rescord.Log.Fault
+
+  require Rescord.Log
 
   @sender Rescord.Faults.Reporters.Sentry
 
@@ -68,7 +68,7 @@ defmodule Rescord.Faults.Reporters.SentryTest do
 
     assert [header, %{"type" => "event", "length" => length}, event] = lines(body)
     assert header["event_id"] == event["event_id"]
-    assert byte_size(body |> String.split("\n") |> List.last()) == length
+    assert body |> String.split("\n") |> List.last() |> byte_size() == length
     assert event["event_id"] =~ ~r/\A[0-9a-f]{32}\z/
     assert event["platform"] == "elixir"
     assert event["level"] == "error"
@@ -153,7 +153,7 @@ defmodule Rescord.Faults.Reporters.SentryTest do
       ])
 
     event =
-      %Fault{fault | route: "/x/:id", organisation: "0a", request_id: "F1"} |> Sentry.event("ab")
+      %{fault | route: "/x/:id", organisation: "0a", request_id: "F1"} |> Sentry.event("ab")
 
     assert Enum.sort(Map.keys(event)) ==
              Enum.sort([

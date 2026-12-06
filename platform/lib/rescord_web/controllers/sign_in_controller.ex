@@ -14,7 +14,7 @@ defmodule RescordWeb.SignInController do
   # One client can ask for 20 links in 15 minutes (ADR 0020). The count does
   # not depend on the address, so a refusal says nothing about an account.
   @client_limit 20
-  @client_period :timer.minutes(15)
+  @client_period to_timeout(minute: 15)
 
   def new(conn, _params) do
     render(conn, :new, page_title: "Sign in", terms_url: Rescord.Privacy.terms_url())

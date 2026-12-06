@@ -107,10 +107,9 @@ defmodule Rescord.CalendarsTest do
     test "takes no owner as input", context do
       for input <- [:owner_id, :member_id, :token_hash] do
         assert {:error, %Ash.Error.Invalid{}} =
-                 Calendars.subscribe(
-                   %{name: "My phone"} |> Map.put(input, context.administrator.id),
-                   context.options
-                 )
+                 %{name: "My phone"}
+                 |> Map.put(input, context.administrator.id)
+                 |> Calendars.subscribe(context.options)
       end
     end
 

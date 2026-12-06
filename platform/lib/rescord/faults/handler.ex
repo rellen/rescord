@@ -75,7 +75,7 @@ defmodule Rescord.Faults.Handler do
   def fault(_level, _meta), do: nil
 
   defp with_context(%Fault{} = fault, meta) do
-    %Fault{
+    %{
       fault
       | organisation: id(meta[:organisation]),
         request_id: id(meta[:request_id]),

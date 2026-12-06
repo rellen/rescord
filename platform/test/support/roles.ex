@@ -179,7 +179,7 @@ defmodule RescordWeb.Roles do
       heading(level: 1)
       main() |> heading("Lots", level: 2)
   """
-  def heading(), do: heading(nil, nil, [])
+  def heading, do: heading(nil, nil, [])
   def heading(%__MODULE__{} = scope), do: heading(scope, nil, [])
   def heading(opts) when is_list(opts), do: heading(nil, nil, opts)
   def heading(name), do: heading(nil, name, [])
@@ -393,8 +393,9 @@ defmodule RescordWeb.Roles do
       import PhoenixTest,
         except: [within: 3, assert_has: 2, assert_has: 3, refute_has: 2, refute_has: 3]
 
-      unquote(browser)
       import RescordWeb.Roles
+
+      unquote(browser)
     end
   end
 
@@ -779,7 +780,7 @@ defmodule RescordWeb.Roles do
   # other of those words, below the part of the page that `within/3` gives.
   defp narrow(node, words, root) do
     tag = node |> LazyHTML.tag() |> List.first()
-    tops = root |> Enum.map(&LazyHTML.to_html/1) |> MapSet.new()
+    tops = root |> MapSet.new(&LazyHTML.to_html/1)
 
     node
     |> LazyHTML.parent_node()

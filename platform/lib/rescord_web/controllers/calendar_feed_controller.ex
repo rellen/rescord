@@ -31,7 +31,7 @@ defmodule RescordWeb.CalendarFeedController do
   # The requests of one client address in one period, for all feeds. A
   # calendar app reads a feed a few times in an hour at most.
   @client_limit 60
-  @client_period :timer.minutes(1)
+  @client_period to_timeout(minute: 1)
 
   @doc "The requests that one client address gets in one minute."
   @spec client_limit() :: pos_integer

@@ -7,9 +7,9 @@ defmodule Rescord.Journal.Validations.EntryOfOrganisation do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Journal.JournalEntry
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, context) do

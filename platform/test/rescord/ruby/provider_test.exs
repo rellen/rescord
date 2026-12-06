@@ -249,7 +249,7 @@ defmodule Rescord.Ruby.ProviderTest do
       assert {:ok, changed} = Ruby.set_provider_key(tested, "sk-test-another-key", actor: root)
 
       assert changed.key_hint == "-key"
-      assert DateTime.compare(changed.key_set_at, provider.key_set_at) == :gt
+      assert DateTime.after?(changed.key_set_at, provider.key_set_at)
       assert changed.tested_at == nil
       assert changed.test_result == nil
       assert {:ok, %{api_key: "sk-test-another-key"}} = LLM.profile_of(changed)

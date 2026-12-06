@@ -34,7 +34,7 @@ defmodule Rescord.Journal.Validations.EpisodeDays do
     end
   end
 
-  defp after?(%Date{} = one, %Date{} = other), do: Date.compare(one, other) == :gt
+  defp after?(%Date{} = one, %Date{} = other), do: Date.after?(one, other)
   defp after?(_one, _other), do: false
 
   @doc """

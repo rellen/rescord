@@ -188,8 +188,7 @@ defmodule Rescord.Storage do
   def size_words(bytes) when bytes < 1_000, do: "#{bytes} B"
   def size_words(bytes) when bytes < 1_000_000, do: "#{Float.round(bytes / 1_000, 1)} kB"
 
-  def size_words(bytes) when bytes < 1_000_000_000,
-    do: "#{Float.round(bytes / 1_000_000, 1)} MB"
+  def size_words(bytes) when bytes < 1_000_000_000, do: "#{Float.round(bytes / 1_000_000, 1)} MB"
 
   def size_words(bytes), do: "#{Float.round(bytes / 1_000_000_000, 2)} GB"
 

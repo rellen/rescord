@@ -19,9 +19,9 @@ defmodule Rescord.Privacy.Grants do
 
   @behaviour Rescord.Accounts.Grants
 
-  alias Rescord.Privacy.{Request, Settings}
-
   import Ash.Expr, only: [expr: 1, actor: 1]
+
+  alias Rescord.Privacy.{Request, Settings}
 
   @impl true
   def reads, do: [{Request, :ask, :all}, {Request, :read, :own}]

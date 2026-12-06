@@ -541,8 +541,7 @@ defmodule RescordWeb.JournalLive do
   def handle_info(_message, socket), do: {:noreply, socket}
 
   # Runs an action on the condition that the page shows.
-  defp with_episode(%{assigns: %{episode: nil}} = socket, _words, _action),
-    do: {:noreply, socket}
+  defp with_episode(%{assigns: %{episode: nil}} = socket, _words, _action), do: {:noreply, socket}
 
   defp with_episode(socket, words, action),
     do: socket.assigns.episode |> action.() |> after_episode(socket, words)

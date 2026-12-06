@@ -49,6 +49,7 @@ defmodule Rescord.HealthTest do
     defmodule Writes do
       @moduledoc false
       use Rescord.Health.Check
+
       def name, do: :clock
       def scope, do: :server
       def cadence, do: :hourly
@@ -64,6 +65,7 @@ defmodule Rescord.HealthTest do
     defmodule Slow do
       @moduledoc false
       use Rescord.Health.Check
+
       def name, do: :clock
       def scope, do: :server
       def cadence, do: :hourly

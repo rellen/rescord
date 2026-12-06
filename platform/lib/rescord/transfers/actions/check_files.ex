@@ -36,12 +36,12 @@ defmodule Rescord.Transfers.Actions.CheckFiles do
 
   use Ash.Resource.Actions.Implementation
 
-  require Rescord.Log
-
   alias Rescord.{Images, Storage}
   alias Rescord.Storage.Errors.RefusedFile
   alias Rescord.Storage.Scan
   alias Rescord.Transfers.{Files, Snapshot, Transfer}
+
+  require Rescord.Log
 
   # A photo that finds each slot of libvips taken waits this long, at most
   # this many times, before the job tries again later.

@@ -49,8 +49,7 @@ defmodule RescordWeb.PhotoController do
 
   defp send_attachment(conn, _params, _read, _name), do: not_found(conn)
 
-  defp send_photo(conn, %{"organisation" => short_name, "id" => id}, which)
-       when is_binary(id) do
+  defp send_photo(conn, %{"organisation" => short_name, "id" => id}, which) when is_binary(id) do
     with {:ok, options} <- options(conn, short_name, id),
          {:ok, photo, bytes} <- Photos.photo_file(id, which, options) do
       # A thumbnail and a display file never change. A photo does not,

@@ -13,7 +13,7 @@ defmodule RescordWeb.CommentWords do
   def instant(organisation, %DateTime{} = instant),
     do: JournalWords.time(Accounts.local_time(organisation, instant))
 
-  @doc "A kind of record, after \"a\" or \"an\"."
+  @doc ~s(A kind of record, after "a" or "an".)
   @spec record(atom) :: String.t()
   def record(:resident), do: "a resident"
   def record(:task), do: "a task"

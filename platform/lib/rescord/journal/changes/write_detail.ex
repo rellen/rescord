@@ -15,9 +15,9 @@ defmodule Rescord.Journal.Changes.WriteDetail do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Journal
+
+  require Ash.Query
 
   @details %{
     diagnosis: {Journal.Diagnosis, [:condition_id, :certainty]},

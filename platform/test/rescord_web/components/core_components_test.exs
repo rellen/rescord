@@ -36,7 +36,7 @@ defmodule RescordWeb.CoreComponentsTest do
 
     assert attribute(doc, "input#title", "aria-invalid") == []
     assert attribute(doc, "input#title", "aria-describedby") == []
-    assert doc |> LazyHTML.query("small") |> Enum.count() == 0
+    assert doc |> LazyHTML.query("small") |> Enum.empty?()
   end
 
   test "a checkbox with errors is invalid inside its label" do
@@ -204,7 +204,7 @@ defmodule RescordWeb.CoreComponentsTest do
       """)
       |> parse()
 
-    assert doc |> LazyHTML.query("[class]") |> Enum.count() == 0
+    assert doc |> LazyHTML.query("[class]") |> Enum.empty?()
     assert doc |> LazyHTML.query(~s(th[scope="col"])) |> Enum.count() == 2
     assert doc |> LazyHTML.query("dl > div > dt + dd") |> Enum.count() == 1
   end

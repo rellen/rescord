@@ -19,10 +19,7 @@ defmodule Rescord.Notifications do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Comments.Subject
-  alias Rescord.{Rosters, Tasks}
 
   alias Rescord.Notifications.{
     Channel,
@@ -33,6 +30,10 @@ defmodule Rescord.Notifications do
     Secrets,
     Settings
   }
+
+  alias Rescord.{Rosters, Tasks}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -586,8 +587,7 @@ defmodule Rescord.Notifications do
     do: [{:ntfy_token, "type the token"}]
 
   defp problem(%{field: field, message: message})
-       when is_atom(field) and not is_nil(field) and is_binary(message),
-       do: [{field, message}]
+       when is_atom(field) and not is_nil(field) and is_binary(message), do: [{field, message}]
 
   defp problem(%{errors: [_ | _]} = inner), do: problems(inner)
   defp problem(_other), do: [{nil, "That did not work"}]

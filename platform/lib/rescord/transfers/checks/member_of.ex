@@ -12,11 +12,11 @@ defmodule Rescord.Transfers.Checks.MemberOf do
 
   use Ash.Policy.FilterCheck
 
-  require Ash.Expr
-
   alias Rescord.Accounts
   alias Rescord.Accounts.User
   alias Rescord.Transfers.{Checks.PowerIn, Transfer}
+
+  require Ash.Expr
 
   @impl true
   def describe(_opts), do: "the actor is a member of an organisation of the record"

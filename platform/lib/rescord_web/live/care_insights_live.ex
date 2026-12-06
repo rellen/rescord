@@ -138,7 +138,7 @@ defmodule RescordWeb.CareInsightsLive do
   end
 
   defp calendar_cell(date, days, today) do
-    if Date.compare(date, today) == :gt do
+    if Date.after?(date, today) do
       %{level: :none, words: ""}
     else
       counts = Map.fetch!(days, date)

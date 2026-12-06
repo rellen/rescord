@@ -110,8 +110,7 @@ defmodule RescordWeb.ReportWords.Expenses do
   defp tax_sum(expenses, currency),
     do: expenses |> Rescord.Expenses.tax_sum() |> ExpenseWords.amounts(currency)
 
-  defp scope(%{all?: true}),
-    do: "Each expense of the organisation with a payment in these days."
+  defp scope(%{all?: true}), do: "Each expense of the organisation with a payment in these days."
 
   defp scope(facts) do
     "Only the expenses that #{reader(facts)} recorded or paid. " <>

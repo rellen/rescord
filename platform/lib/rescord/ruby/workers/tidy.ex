@@ -26,12 +26,12 @@ defmodule Rescord.Ruby.Workers.Tidy do
 
   use Oban.Worker, queue: :default, max_attempts: 3
 
-  require Ash.Query
-  require Rescord.Log
-
   alias Rescord.Accounts
   alias Rescord.Ruby
   alias Rescord.Ruby.{Conversation, Events, Message, Replies}
+
+  require Ash.Query
+  require Rescord.Log
 
   # A reply whose row has not changed for this long has lost its job.
   @hangs_after 6 * 60

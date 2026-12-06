@@ -26,7 +26,6 @@ defmodule Mix.Tasks.Rescord.Seed do
   """
 
   use Mix.Task
-
   use Boundary, top_level?: true, deps: [Rescord.Seed]
 
   @requirements ["app.start"]

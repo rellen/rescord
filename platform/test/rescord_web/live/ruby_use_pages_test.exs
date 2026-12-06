@@ -25,7 +25,7 @@ defmodule RescordWeb.RubyUsePagesTest do
 
   setup context do
     # The use is of a month of UTC: the rows of a test are of its day.
-    clear_of_edge(:timer.hours(24))
+    clear_of_edge(to_timeout(day: 1))
 
     root = root!()
     organisation = organisation!(root, "Wattle Creek")
@@ -71,8 +71,7 @@ defmodule RescordWeb.RubyUsePagesTest do
   defp use_section, do: main() |> region("The use of #{month()}")
   defp members, do: use_section() |> table("The replies and the cost of each member")
 
-  defp month,
-    do: Date.utc_today() |> Date.beginning_of_month() |> RescordWeb.Locale.month()
+  defp month, do: Date.utc_today() |> Date.beginning_of_month() |> RescordWeb.Locale.month()
 
   describe "the use of the month" do
     test "the share of the allowance, and the replies and the cost of each member", context do
@@ -98,7 +97,7 @@ defmodule RescordWeb.RubyUsePagesTest do
       # allowance.
       assert_has(
         session,
-        "label[for=ruby-used] + meter#ruby-used[max=\"2000\"][high=\"1600\"][value=\"1540\"]"
+        ~s(label[for=ruby-used] + meter#ruby-used[max="2000"][high="1600"][value="1540"])
       )
 
       # The largest cost first.

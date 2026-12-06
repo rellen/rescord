@@ -14,9 +14,9 @@ defmodule Rescord.Accounts.Validations.NotTheLastManager do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Accounts.{Member, Role}
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, _context) do

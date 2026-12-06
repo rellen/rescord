@@ -26,10 +26,10 @@ defmodule Rescord.Storage.Scan do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Rescord.Log
-
   alias Rescord.Storage.Errors.RefusedFile
   alias Rescord.Storage.Scan.{Clamd, Settings}
+
+  require Rescord.Log
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

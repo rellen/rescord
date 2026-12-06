@@ -5,9 +5,9 @@ defmodule Rescord.Transfers.Workers.FailStoppedCopies do
   (`config/config.exs`).
   """
 
-  require Rescord.Log
-
   use Oban.Worker, queue: :default, max_attempts: 3
+
+  require Rescord.Log
 
   @impl Oban.Worker
   def perform(%Oban.Job{}) do

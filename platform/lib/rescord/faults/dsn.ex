@@ -31,7 +31,7 @@ defmodule Rescord.Faults.Dsn do
 
       {:ok,
        %{
-         url: URI.to_string(%URI{base | path: "#{prefix}/api/#{project}/envelope/"}),
+         url: URI.to_string(%{base | path: "#{prefix}/api/#{project}/envelope/"}),
          key: key,
          hint: "#{host_and_port(uri)}, project #{project}"
        }}

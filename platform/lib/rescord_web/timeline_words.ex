@@ -143,7 +143,7 @@ defmodule RescordWeb.TimelineWords do
     String.downcase(first) <> rest
   end
 
-  @doc "The heading of a day of the timeline: \"Today\", \"Yesterday\" or the date."
+  @doc ~s(The heading of a day of the timeline: "Today", "Yesterday" or the date.)
   def day(today, today), do: "Today"
 
   def day(day, today) do

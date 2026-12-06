@@ -19,8 +19,8 @@ defmodule Rescord.Ruby.Digests.ResidentProfile do
   keys that end in `_text`. It names no member.
   """
 
-  alias Rescord.{Journal, Locations, Residents}
   alias Rescord.Accounts.Checks.Granted
+  alias Rescord.{Journal, Locations, Residents}
   alias Rescord.Ruby.Digests.{Pick, Shape}
 
   @name "resident_profile"

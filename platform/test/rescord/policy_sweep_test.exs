@@ -41,9 +41,9 @@ defmodule Rescord.PolicySweepTest do
 
   alias Rescord.Accounts
   alias Rescord.Accounts.{Grants, Member, Organisation, SavedView, Token, User}
+  alias Rescord.Comments.{Comment, Follow}
   alias Rescord.Health.Watcher
   alias Rescord.Lists
-  alias Rescord.Comments.{Comment, Follow}
   alias Rescord.Notifications.{Notification, NtfyTopic, Preference, PushSubscription}
   alias Rescord.Privacy.InstanceSettings
   alias Rescord.Ruby.{Conversation, Message}
@@ -250,7 +250,7 @@ defmodule Rescord.PolicySweepTest do
   defp name({resource, action}),
     do: "#{inspect(resource)} #{inspect(action.name)} (#{action.type})"
 
-  defp listed(actions), do: actions |> Enum.map(&("    " <> name(&1))) |> Enum.join("\n")
+  defp listed(actions), do: actions |> Enum.map_join("\n", &("    " <> name(&1)))
 
   describe "each action of each resource" do
     test "is refused to an actor with no grant for it, but for the ones open on purpose",

@@ -15,9 +15,9 @@ defmodule Rescord.Locations.Validations.IsEmpty do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Locations.{LocationParent, Placement}
+
+  require Ash.Query
 
   # The validation reads through Ash only, as of the instant of the action.
   @impl true

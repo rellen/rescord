@@ -7,8 +7,8 @@ defmodule RescordWeb.ShortcutsTest do
 
   use ExUnit.Case, async: true
 
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
   import Phoenix.Component, only: [sigil_H: 2]
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   doctest RescordWeb.Shortcuts
 

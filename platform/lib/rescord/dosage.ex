@@ -335,8 +335,7 @@ defmodule Rescord.Dosage do
           }
         } = quantity
       )
-      when code in @strength_units and per in @strength_per,
-      do: typed?(quantity)
+      when code in @strength_units and per in @strength_per, do: typed?(quantity)
 
   def strength?(_other), do: false
 
@@ -483,8 +482,7 @@ defmodule Rescord.Dosage do
 
   # No zeros after the last digit: 62 and never 62.0, which a person can
   # read as 620.
-  defp tidy(%Quantity{value: value} = quantity),
-    do: %{quantity | value: Decimal.normalize(value)}
+  defp tidy(%Quantity{value: value} = quantity), do: %{quantity | value: Decimal.normalize(value)}
 
   defp notes(%Quantity{} = result) do
     {least, unit} = @least_volume

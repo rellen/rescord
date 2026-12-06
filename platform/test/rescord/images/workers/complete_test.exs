@@ -16,17 +16,16 @@ defmodule Rescord.Images.Workers.CompleteTest do
 
   import ExUnit.CaptureIO
   import ExUnit.CaptureLog
-
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
   import Rescord.StorageFixtures
-
-  require Ecto.Query
 
   alias Ecto.Query
   alias Rescord.{Images, Journal, Photos, Storage, Transfers}
   alias Rescord.Images.Workers.Complete
   alias Rescord.Transfers.{Snapshot, Transfer}
+
+  require Ecto.Query
 
   @moduletag :tmp_dir
 

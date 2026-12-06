@@ -188,17 +188,15 @@ defmodule RescordWeb.Features.PhoneTest do
     )
 
     # The place changed: the words of it, and the button that agrees.
-    fits.(where |> button("Agree, and turn Ruby on"), [])
+    where |> button("Agree, and turn Ruby on") |> fits.([])
 
     offer.(%{name: "Anthropic, for the whole server of the refuges"})
 
     # Two providers: a choice, each with its place.
-    fits.(
-      where
-      |> group("The service of Ruby")
-      |> field("Anthropic, for the whole server of the refuges"),
-      []
-    )
+    where
+    |> group("The service of Ruby")
+    |> field("Anthropic, for the whole server of the refuges")
+    |> fits.([])
   end
 
   @tag browser_context_opts: @phone

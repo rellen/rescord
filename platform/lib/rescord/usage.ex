@@ -40,11 +40,11 @@ defmodule Rescord.Usage do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
+  alias Rescord.Usage.{Count, Counter, Document, Features, Sender, Settings}
+
   require Ash.Query
   require Logger
   require Rescord.Log
-
-  alias Rescord.Usage.{Count, Counter, Document, Features, Sender, Settings}
 
   boundary do
     check aliases: true
@@ -283,7 +283,7 @@ defmodule Rescord.Usage do
   def forget_counts(opts) do
     Counter.clear()
 
-    case Ash.bulk_destroy(Count, :forget, %{}, Keyword.merge(opts, strategy: [:atomic])) do
+    case Ash.bulk_destroy(Count, :forget, %{}, Keyword.put(opts, :strategy, [:atomic])) do
       %Ash.BulkResult{status: :success} -> :ok
       %Ash.BulkResult{errors: errors} -> {:error, errors}
     end
@@ -343,17 +343,15 @@ defmodule Rescord.Usage do
     yesterday = Date.add(today, -1)
 
     first =
-      Enum.max(
-        [
-          settings.sending_since,
-          settings.last_sent_day && Date.add(settings.last_sent_day, 1),
-          Date.add(today, -@catch_up_days)
-        ]
-        |> Enum.reject(&is_nil/1),
-        Date
-      )
+      [
+        settings.sending_since,
+        settings.last_sent_day && Date.add(settings.last_sent_day, 1),
+        Date.add(today, -@catch_up_days)
+      ]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.max(Date)
 
-    if Date.compare(first, yesterday) == :gt do
+    if Date.after?(first, yesterday) do
       :ok
     else
       counts =
@@ -406,7 +404,7 @@ defmodule Rescord.Usage do
   defp before(day, last_sent_day) do
     previous = Date.add(day, -1)
 
-    if last_sent_day && Date.compare(last_sent_day, previous) == :gt,
+    if last_sent_day && Date.after?(last_sent_day, previous),
       do: last_sent_day,
       else: previous
   end

@@ -64,8 +64,7 @@ defmodule Rescord.FakeAnthropic do
   def url(agent), do: "http://127.0.0.1:#{Agent.get(agent, & &1.port)}"
   def requests(agent), do: Agent.get(agent, &Enum.reverse(&1.requests))
 
-  def keep(agent, request),
-    do: Agent.update(agent, &%{&1 | requests: [request | &1.requests]})
+  def keep(agent, request), do: Agent.update(agent, &%{&1 | requests: [request | &1.requests]})
 
   def next(agent, request) do
     Agent.get_and_update(agent, fn state ->
@@ -106,14 +105,11 @@ defmodule Rescord.FakeAnthropic do
       |> send_resp(status, Jason.encode!(body))
     end
 
-    defp respond(conn, {:text, text}),
-      do: stream(conn, text_events(words(text)), "end_turn", 0)
+    defp respond(conn, {:text, text}), do: stream(conn, text_events(words(text)), "end_turn", 0)
 
-    defp respond(conn, {:refusal, text}),
-      do: stream(conn, text_events(words(text)), "refusal", 0)
+    defp respond(conn, {:refusal, text}), do: stream(conn, text_events(words(text)), "refusal", 0)
 
-    defp respond(conn, {:cut, text}),
-      do: stream(conn, text_events(words(text)), "max_tokens", 0)
+    defp respond(conn, {:cut, text}), do: stream(conn, text_events(words(text)), "max_tokens", 0)
 
     defp respond(conn, {:slow, text, ms}),
       do: stream(conn, text_events(words(text)), "end_turn", ms)

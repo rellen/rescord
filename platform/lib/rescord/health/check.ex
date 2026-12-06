@@ -63,6 +63,7 @@ defmodule Rescord.Health.Check do
   defmacro __using__(_opts) do
     quote do
       @behaviour Rescord.Health.Check
+
       import Rescord.Health.Check, only: [query: 1, query: 2, query: 3, table: 2, found: 2, ok: 0]
     end
   end

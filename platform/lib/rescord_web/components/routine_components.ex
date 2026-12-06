@@ -344,15 +344,14 @@ defmodule RescordWeb.RoutineComponents do
 
   def who(%{assignee_ids: ids}, members) do
     ids
-    |> Enum.map(fn id ->
+    |> Enum.map_join(", ", fn id ->
       Enum.find_value(members, "A former member", fn {email, user_id} ->
         if user_id == id, do: email
       end)
     end)
-    |> Enum.join(", ")
   end
 
-  def ended?(%{ends_on: %Date{} = ends_on}, today), do: Date.compare(ends_on, today) == :lt
+  def ended?(%{ends_on: %Date{} = ends_on}, today), do: Date.before?(ends_on, today)
 
   def ended?(_routine, _today), do: false
 
@@ -361,7 +360,7 @@ defmodule RescordWeb.RoutineComponents do
   def state_words(routine, today) do
     cond do
       ended?(routine, today) -> "Finished"
-      Date.compare(routine.starts_on, today) == :gt -> "Not started"
+      Date.after?(routine.starts_on, today) -> "Not started"
       true -> "Active"
     end
   end
@@ -371,7 +370,7 @@ defmodule RescordWeb.RoutineComponents do
   def state_kind(routine, today) do
     cond do
       ended?(routine, today) -> "none"
-      Date.compare(routine.starts_on, today) == :gt -> "info"
+      Date.after?(routine.starts_on, today) -> "info"
       true -> "ok"
     end
   end

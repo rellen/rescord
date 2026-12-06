@@ -37,10 +37,10 @@ defmodule Rescord.Faults do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
+  alias Rescord.Faults.{Collector, Fault, Reporters, Sample, Settings}
+
   require Ash.Query
   require Logger
-
-  alias Rescord.Faults.{Collector, Fault, Reporters, Sample, Settings}
 
   boundary do
     check aliases: true
@@ -386,7 +386,7 @@ defmodule Rescord.Faults do
   @doc "Deletes each fault, at the wish of a root user."
   @spec forget_all(keyword) :: :ok | {:error, term}
   def forget_all(opts) do
-    case Ash.bulk_destroy(Fault, :forget, %{}, Keyword.merge(opts, strategy: [:atomic])) do
+    case Ash.bulk_destroy(Fault, :forget, %{}, Keyword.put(opts, :strategy, [:atomic])) do
       %Ash.BulkResult{status: :success} -> :ok
       %Ash.BulkResult{errors: errors} -> {:error, errors}
     end

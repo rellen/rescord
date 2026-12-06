@@ -16,9 +16,9 @@ defmodule Rescord.Residents.Changes.EndTies do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Residents.{FamilyMember, GroupMember, ParentLink}
+
+  require Ash.Query
 
   # The change reads and writes through Ash only, as of the instant of the action.
   @impl true

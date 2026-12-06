@@ -16,12 +16,12 @@ defmodule Rescord.FaultsTest do
 
   import Rescord.AccountsFixtures
 
-  require Ash.Query
-  require Rescord.Log
-
   alias Rescord.Faults
   alias Rescord.Faults.{Collector, Fault, Handler, Sample}
   alias Rescord.Log.Fault, as: LogFault
+
+  require Ash.Query
+  require Rescord.Log
 
   doctest Rescord.Faults.Dsn
 

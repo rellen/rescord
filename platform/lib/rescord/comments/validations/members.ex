@@ -6,9 +6,9 @@ defmodule Rescord.Comments.Validations.Members do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Accounts.Member
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, context) do

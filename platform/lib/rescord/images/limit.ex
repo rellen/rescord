@@ -28,7 +28,7 @@ defmodule Rescord.Images.Limit do
   require Rescord.Log
 
   @default_slots 2
-  @default_wait :timer.seconds(30)
+  @default_wait to_timeout(second: 30)
 
   @doc "The slots and the wait of the configuration, with their defaults."
   @spec settings() :: %{slots: pos_integer, wait: non_neg_integer}

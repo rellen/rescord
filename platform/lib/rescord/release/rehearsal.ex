@@ -235,8 +235,7 @@ defmodule Rescord.Release.Rehearsal do
 
   defp words(%Ecto.MigrationError{message: message}), do: {message, nil}
 
-  defp words(error),
-    do: {"The migration stopped with #{inspect(error.__struct__)}.", nil}
+  defp words(error), do: {"The migration stopped with #{inspect(error.__struct__)}.", nil}
 
   defp pending(source, done) do
     source

@@ -12,12 +12,12 @@ defmodule Rescord.Reports.Facts.Movements do
 
   @behaviour Rescord.Reports.Facts
 
-  require Ash.Query
-
   alias Rescord.Reports.Facts
   alias Rescord.Reports.Facts.Register
   alias Rescord.Residents
   alias Rescord.Residents.Resident
+
+  require Ash.Query
 
   @load [:name, :species_label, :arrival, :departure]
 
@@ -26,10 +26,10 @@ defmodule Rescord.Reports.Facts.Movements do
     today = Rescord.Accounts.local_date(options[:tenant], now)
 
     cond do
-      Date.compare(from, to) == :gt ->
+      Date.after?(from, to) ->
         {:error, Facts.invalid(:to, "is before the first day")}
 
-      Date.compare(to, today) == :gt ->
+      Date.after?(to, today) ->
         {:error, Facts.invalid(:to, "is after today")}
 
       true ->

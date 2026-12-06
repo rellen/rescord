@@ -7,9 +7,9 @@ defmodule Rescord.Tasks.Changes.StopRun do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Tasks.Task
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do

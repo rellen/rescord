@@ -60,7 +60,7 @@ defmodule Rescord.Rosters.Changes.ShapeShift do
     starts_on = Changeset.get_attribute(changeset, :starts_on)
     ends_on = Changeset.get_attribute(changeset, :ends_on)
 
-    if starts_on && ends_on && Date.compare(ends_on, starts_on) == :lt,
+    if starts_on && ends_on && Date.before?(ends_on, starts_on),
       do: error(changeset, :ends_on, "cannot be before the first day"),
       else: changeset
   end

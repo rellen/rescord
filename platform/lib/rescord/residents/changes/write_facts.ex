@@ -20,8 +20,6 @@ defmodule Rescord.Residents.Changes.WriteFacts do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Residents.{
     Arrival,
     ResidentBreed,
@@ -30,6 +28,8 @@ defmodule Rescord.Residents.Changes.WriteFacts do
     ResidentName,
     ResidentTemperament
   }
+
+  require Ash.Query
 
   @ties [
     {:breed_ids, ResidentBreed, :breed_id},

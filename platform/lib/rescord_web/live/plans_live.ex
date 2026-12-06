@@ -99,7 +99,7 @@ defmodule RescordWeb.PlansLive do
 
   defp assign_form(socket, fields) do
     steps = steps_of(fields)
-    typed = Map.drop(fields, ["steps"])
+    typed = Map.delete(fields, "steps")
     rows = max(map_size(steps), Map.get(socket.assigns, :rows, @first_rows))
 
     assign(socket,

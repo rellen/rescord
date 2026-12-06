@@ -11,9 +11,9 @@ defmodule Rescord.Expenses.Changes.TakeOffReceipts do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Expenses.Receipt
+
+  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do

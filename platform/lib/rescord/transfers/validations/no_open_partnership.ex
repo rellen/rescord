@@ -6,9 +6,9 @@ defmodule Rescord.Transfers.Validations.NoOpenPartnership do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Transfers.Partnership
+
+  require Ash.Query
 
   @impl true
   def validate(changeset, _opts, _context) do

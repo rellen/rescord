@@ -11,9 +11,9 @@ defmodule Rescord.Tasks.Workers.GenerateTasks do
   reach, goes to the log and does not stop the others.
   """
 
-  require Rescord.Log
-
   use Oban.Worker, queue: :default, max_attempts: 3
+
+  require Rescord.Log
 
   @impl Oban.Worker
   def perform(%Oban.Job{}) do

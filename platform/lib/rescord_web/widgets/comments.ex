@@ -22,11 +22,11 @@ defmodule RescordWeb.Widgets.Comments do
   use RescordWeb, :widget
   use ShoddyPhoenix.LiveView.Events, prefix: "comments"
 
+  import Shoddy.Strings, only: [non_blank: 1]
+
   alias Rescord.{Changes, Comments, Notifications}
   alias RescordWeb.{CommentWords, Markdown}
   alias ShoddyPhoenix.LiveView
-
-  import Shoddy.Strings, only: [non_blank: 1]
 
   defstruct [
     :key,

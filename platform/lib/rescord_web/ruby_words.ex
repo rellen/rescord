@@ -34,11 +34,9 @@ defmodule RescordWeb.RubyWords do
   def service_of(_other), do: :error
 
   @doc "What each service is, in a sentence for the person who chooses."
-  def about(:anthropic),
-    do: "Claude, at Anthropic. The records of a question go to Anthropic."
+  def about(:anthropic), do: "Claude, at Anthropic. The records of a question go to Anthropic."
 
-  def about(:bedrock),
-    do: "Claude, at Amazon Web Services, in the region that you name."
+  def about(:bedrock), do: "Claude, at Amazon Web Services, in the region that you name."
 
   def about(:ollama),
     do:
@@ -252,7 +250,7 @@ defmodule RescordWeb.RubyWords do
     end
   end
 
-  @doc "A cost of the use, in US dollars with the word \"about\": \"about 6.10\"."
+  @doc ~s(A cost of the use, in US dollars with the word "about": "about 6.10".)
   def about_dollars(microdollars) when is_integer(microdollars),
     do: "about #{amount(cents_of(microdollars))}"
 
@@ -390,7 +388,7 @@ defmodule RescordWeb.RubyWords do
   def answering(reader),
     do: "Ruby is answering #{reader} now. Open the page again to read the answer."
 
-  @doc "A number of days: \"1 day\", \"90 days\"."
+  @doc ~s(A number of days: "1 day", "90 days".)
   def days(count) when is_integer(count), do: RescordWeb.Locale.count(count, "day", "days")
 
   @doc """

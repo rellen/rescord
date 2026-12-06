@@ -204,7 +204,10 @@ defmodule Rescord.TimelineTest do
         )
 
       assert key.(window) ==
-               key.(all |> Enum.filter(&DateTime.before?(&1.at, event.at)) |> Enum.take(limit))
+               all
+               |> Enum.filter(&DateTime.before?(&1.at, event.at))
+               |> Enum.take(limit)
+               |> key.()
     end
 
     # After an instant, and only some subjects or kinds.

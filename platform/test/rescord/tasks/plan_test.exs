@@ -140,7 +140,7 @@ defmodule Rescord.Tasks.PlanTest do
     # The wound check of day 2 is today at 18:30 in the organisation, so it
     # is behind the stop or ahead of it by the hour of the run. The one of
     # day 3 and the second vaccine are always ahead.
-    behind = Enum.reject(tasks, &(DateTime.compare(&1.due_at, stopped.stopped_at) == :gt))
+    behind = Enum.reject(tasks, &DateTime.after?(&1.due_at, stopped.stopped_at))
     assert length(behind) in 2..3
     kept = tasks_of(run, context)
 

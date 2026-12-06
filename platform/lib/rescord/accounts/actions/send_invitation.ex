@@ -16,11 +16,11 @@ defmodule Rescord.Accounts.Actions.SendInvitation do
 
   use Ash.Resource.Actions.Implementation
 
-  require Ash.Query
-  require Rescord.Log
-
   alias Rescord.Accounts.Errors.InvitationNotSent
   alias Rescord.Accounts.{Member, Organisation}
+
+  require Ash.Query
+  require Rescord.Log
 
   @impl true
   def run(input, _opts, _context) do

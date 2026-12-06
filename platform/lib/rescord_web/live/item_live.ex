@@ -19,9 +19,9 @@ defmodule RescordWeb.ItemLive do
 
   use RescordWeb, :live_view
 
-  alias Rescord.{Accounts, Inventory, Lists, Locations}
   import RescordWeb.InventoryComponents
 
+  alias Rescord.{Accounts, Inventory, Lists, Locations}
   alias RescordWeb.{InventoryWords, StockTrend}
 
   # The name of each form in the fields that the browser sends, and its assign.

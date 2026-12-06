@@ -265,8 +265,7 @@ defmodule Rescord.Ruby.LLM.Profile do
   defp prices(%{price_input: nil, price_output: nil}), do: nil
 
   defp prices(%{price_input: input, price_output: output})
-       when is_integer(input) and input >= 0 and is_integer(output) and output >= 0,
-       do: nil
+       when is_integer(input) and input >= 0 and is_integer(output) and output >= 0, do: nil
 
   defp prices(%{price_input: nil}), do: {:price_input, "give both prices, or none"}
   defp prices(%{price_output: nil}), do: {:price_output, "give both prices, or none"}

@@ -107,12 +107,12 @@ defmodule Rescord.Units.Quantity do
   """
   @spec round(t, integer, atom) :: t
   def round(%__MODULE__{} = quantity, places \\ 2, mode \\ :half_up),
-    do: %__MODULE__{quantity | value: Decimal.round(quantity.value, places, mode)}
+    do: %{quantity | value: Decimal.round(quantity.value, places, mode)}
 
   @doc "The quantity times a plain number: three doses of `0.2 mL`."
   @spec times(t, Decimal.t() | integer) :: t
   def times(%__MODULE__{} = quantity, %Decimal{} = number),
-    do: %__MODULE__{quantity | value: Decimal.mult(quantity.value, number)}
+    do: %{quantity | value: Decimal.mult(quantity.value, number)}
 
   def times(%__MODULE__{} = quantity, number) when is_integer(number),
     do: times(quantity, Decimal.new(number))

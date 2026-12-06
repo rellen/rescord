@@ -15,7 +15,6 @@ defmodule RescordWeb.InsightPagesTest do
   use RescordWeb.Roles
 
   import Phoenix.LiveViewTest, only: [element: 2, render_click: 1, render_click: 3]
-
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 

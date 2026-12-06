@@ -19,10 +19,10 @@ defmodule Rescord.Locations do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain, AshAi]
 
-  require Ash.Query
-
   alias Rescord.Locations.{Location, LocationParent, Placement}
   alias Rescord.Residents
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

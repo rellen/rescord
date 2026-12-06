@@ -87,7 +87,7 @@ defmodule Rescord.Ruby.UsageTest do
     test "gets the tokens and the price of each reply, in one row for a member, a day and a model",
          context do
       # The row is of the UTC day of the reply.
-      clear_of_edge(:timer.hours(24))
+      clear_of_edge(to_timeout(day: 1))
 
       ScriptedModel.script([
         {:tool, "find_residents", %{}},
@@ -216,7 +216,7 @@ defmodule Rescord.Ruby.UsageTest do
   describe "the allowance of a month" do
     test "past it, say refuses with the reason, and no model is called", context do
       # The allowance is of the UTC month of each reply.
-      clear_of_edge(:timer.hours(24))
+      clear_of_edge(to_timeout(day: 1))
 
       # One cent: a reply of 5,000 millionths leaves room, and two do not.
       allow!(context, 1)
@@ -391,7 +391,7 @@ defmodule Rescord.Ruby.UsageTest do
 
     test "is 6 messages a minute: the seventh is refused, and another person is not", context do
       # The seven messages are in one window of a minute.
-      clear_of_edge(:timer.minutes(1), :timer.seconds(5))
+      clear_of_edge(to_timeout(minute: 1), to_timeout(second: 5))
 
       for _ <- 1..6, do: assert({:ok, _message} = say_in_new(context.as_ana))
 
@@ -404,13 +404,13 @@ defmodule Rescord.Ruby.UsageTest do
     end
 
     test "is 120 messages a day", context do
-      clear_of_edge(:timer.hours(24))
+      clear_of_edge(to_timeout(day: 1))
 
       # 119 of the day are used, with none of this minute.
       key = "ruby/say/day/" <> context.ana.id
 
       for count <- 1..119,
-          do: {:allow, ^count} = Rescord.RateLimit.hit(key, :timer.hours(24), 120)
+          do: {:allow, ^count} = Rescord.RateLimit.hit(key, to_timeout(day: 1), 120)
 
       assert {:ok, _message} = say_in_new(context.as_ana)
 

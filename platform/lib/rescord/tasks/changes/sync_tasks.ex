@@ -42,10 +42,10 @@ defmodule Rescord.Tasks.Changes.SyncTasks do
 
   use Ash.Resource.Change
 
-  require Ash.Query
-
   alias Rescord.Accounts
   alias Rescord.Tasks.{Pattern, Routine, Task}
+
+  require Ash.Query
 
   @most 500
 
@@ -106,8 +106,7 @@ defmodule Rescord.Tasks.Changes.SyncTasks do
     end)
   end
 
-  defp drop(routine, now, _drop?, _internal, _actor),
-    do: {:ok, routine.generated_until || now}
+  defp drop(routine, now, _drop?, _internal, _actor), do: {:ok, routine.generated_until || now}
 
   # Returns the instant up to which the tasks exist now.
   defp make(%{paused: false} = routine, from, {organisation, now}, true, internal, actor) do
@@ -295,7 +294,7 @@ defmodule Rescord.Tasks.Changes.SyncTasks do
   zone of the organisation of `tenant`.
   """
   def instants(routine, tenant, %DateTime{} = from, %DateTime{} = until) do
-    if DateTime.compare(from, until) == :lt do
+    if DateTime.before?(from, until) do
       organisation = Accounts.organisation_of(tenant)
       first = Accounts.local_date(organisation, from)
       last = Accounts.local_date(organisation, until)
@@ -303,7 +302,7 @@ defmodule Rescord.Tasks.Changes.SyncTasks do
       for date <- Pattern.dates(routine, first, last),
           time <- routine.times,
           instant = Accounts.local_instant(organisation, date, time),
-          DateTime.compare(instant, from) != :lt and DateTime.compare(instant, until) == :lt,
+          DateTime.compare(instant, from) != :lt and DateTime.before?(instant, until),
           uniq: true do
         instant
       end

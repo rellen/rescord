@@ -23,8 +23,7 @@ defmodule Rescord.Comments.Grants do
   alias Rescord.Comments.{Comment, Follow}
 
   @impl true
-  def reads,
-    do: [{Comment, :read, :readable}, {Follow, :read, :own}, {Follow, :unfollow, :own}]
+  def reads, do: [{Comment, :read, :readable}, {Follow, :read, :own}, {Follow, :unfollow, :own}]
 
   @impl true
   def powers do
@@ -46,8 +45,7 @@ defmodule Rescord.Comments.Grants do
   def filter(Comment, :readable),
     do:
       expr(
-        is_nil(expense_id) or
-          exists(expense, author_id == ^actor(:id) or payer_id == ^actor(:id))
+        is_nil(expense_id) or exists(expense, author_id == ^actor(:id) or payer_id == ^actor(:id))
       )
 
   def filter(Follow, :own), do: expr(user_id == ^actor(:id))

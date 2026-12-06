@@ -27,7 +27,7 @@ defmodule RescordWeb.OrganisationLive do
   alias Rescord.{Accounts, Attention, Rosters}
 
   # The time between two reads of what needs somebody.
-  @every :timer.minutes(1)
+  @every to_timeout(minute: 1)
 
   @impl true
   def mount(_params, _session, socket) do

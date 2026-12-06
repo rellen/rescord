@@ -6,10 +6,10 @@ defmodule Rescord.Accounts.FieldErrorsTest do
 
   use ExUnit.Case, async: true
 
-  doctest Rescord.Accounts, only: [field_errors: 1]
-
   alias Ash.Error.Changes.{InvalidAttribute, Required}
   alias Rescord.Accounts
+
+  doctest Rescord.Accounts, only: [field_errors: 1]
 
   test "gives each message with a field, in the words of the problems of the page" do
     error = %{

@@ -21,10 +21,10 @@ defmodule Rescord.Expenses do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Accounts
   alias Rescord.Expenses.{Expense, Receipt}
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).

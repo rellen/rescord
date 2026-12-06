@@ -17,7 +17,7 @@ defmodule Rescord.Reports.Facts.Expenses do
 
   @impl true
   def read(%{from: from, to: to}, options, _now) do
-    if Date.compare(from, to) == :gt do
+    if Date.after?(from, to) do
       {:error, Facts.invalid(:to, "is before the first day")}
     else
       with {:ok, expenses} <- Expenses.report(%{from: from, to: to}, options),

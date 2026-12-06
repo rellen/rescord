@@ -38,8 +38,7 @@ defmodule RescordWeb.LogRoute do
     do: Rescord.Log.forget([:route])
 
   def handle([:phoenix, :router_dispatch, :start], _measurements, %{route: route}, _config)
-      when is_binary(route),
-      do: Rescord.Log.context(route: route)
+      when is_binary(route), do: Rescord.Log.context(route: route)
 
   def handle(
         [:phoenix, :live_view, _event, :start],

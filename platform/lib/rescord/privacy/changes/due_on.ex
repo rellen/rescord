@@ -21,7 +21,7 @@ defmodule Rescord.Privacy.Changes.DueOn do
     confirmed = Ash.Changeset.get_attribute(changeset, :identity_confirmed_on)
 
     start =
-      if confirmed && Date.compare(confirmed, received) == :gt, do: confirmed, else: received
+      if confirmed && Date.after?(confirmed, received), do: confirmed, else: received
 
     Date.shift(start, month: 1)
   end

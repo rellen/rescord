@@ -23,14 +23,14 @@ defmodule Rescord.DataCase do
     quote do
       # The setup checks out the SQL sandbox, so every test here needs
       # Postgres (ADR 0006).
-      @moduletag :postgres
-
-      alias Rescord.Repo
-
       import Ecto
       import Ecto.Changeset
       import Ecto.Query
       import Rescord.DataCase
+
+      alias Rescord.Repo
+
+      @moduletag :postgres
     end
   end
 

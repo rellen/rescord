@@ -30,7 +30,7 @@ defmodule Rescord.RateLimitFixtures do
       # One bucket for each address, as a request for a sign-in link has.
       action :create,
         limit: 2,
-        per: :timer.minutes(1),
+        per: to_timeout(minute: 1),
         key: fn changeset ->
           "test/request?" <> Ash.Changeset.get_attribute(changeset, :address)
         end

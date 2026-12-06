@@ -38,7 +38,7 @@ defmodule Rescord.Application do
       {DNSCluster, query: Application.get_env(:rescord, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Rescord.PubSub},
       # The counts of the rate limits (ADR 0020), in a table of this node.
-      {Rescord.RateLimit, clean_period: :timer.minutes(1)},
+      {Rescord.RateLimit, clean_period: to_timeout(minute: 1)},
       # The usage counts of this node in memory, which it writes to the
       # database each minute (ADR 0098). It starts after the repo.
       Rescord.Usage.Counter,

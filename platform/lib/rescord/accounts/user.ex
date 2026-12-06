@@ -84,7 +84,7 @@ defmodule Rescord.Accounts.User do
 
     action :request_magic_link,
       limit: 5,
-      per: :timer.minutes(15),
+      per: to_timeout(minute: 15),
       key: &__MODULE__.address_key/1
   end
 

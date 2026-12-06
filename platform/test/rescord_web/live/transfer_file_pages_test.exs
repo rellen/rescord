@@ -199,15 +199,14 @@ defmodule RescordWeb.TransferFilePagesTest do
 
     # Nobody else reads the photo, and a file that the copy does not name is no page.
     path = ~p"/o/#{context.banksia.short_name}/transfers/#{transfer.id}/files/#{photo["id"]}"
-    assert response(get(build_conn() |> sign_in(context.wattle_member), path), 404)
+    assert build_conn() |> sign_in(context.wattle_member) |> get(path) |> response(404)
 
-    assert response(
-             get(
-               build_conn() |> sign_in(context.banksia_member),
-               ~p"/o/#{context.banksia.short_name}/transfers/#{transfer.id}/files/#{Ash.UUID.generate()}"
-             ),
-             404
+    assert build_conn()
+           |> sign_in(context.banksia_member)
+           |> get(
+             ~p"/o/#{context.banksia.short_name}/transfers/#{transfer.id}/files/#{Ash.UUID.generate()}"
            )
+           |> response(404)
   end
 
   test "a refused import says why, and a refused export goes back with the words", context do

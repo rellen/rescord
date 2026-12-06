@@ -38,7 +38,7 @@ defmodule Rescord.Tasks.Pattern do
     first = Enum.max([first, starts_on], Date)
     last = if ends_on, do: Enum.min([last, ends_on], Date), else: last
 
-    if Date.compare(first, last) == :gt, do: [], else: days(routine, first, last)
+    if Date.after?(first, last), do: [], else: days(routine, first, last)
   end
 
   defp days(%{pattern: :daily}, first, last), do: Enum.to_list(Date.range(first, last))

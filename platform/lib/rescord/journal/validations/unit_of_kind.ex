@@ -20,9 +20,9 @@ defmodule Rescord.Journal.Validations.UnitOfKind do
 
   use Ash.Resource.Validation
 
-  require Ash.Query
-
   alias Rescord.Journal.Measurement
+
+  require Ash.Query
 
   # The validation reads through Ash only, as of the instant of the action.
   @impl true

@@ -16,11 +16,11 @@ defmodule Rescord.Rosters do
     otp_app: :rescord,
     extensions: [AshBoundary, AshPaperTrail.Domain]
 
-  require Ash.Query
-
   alias Rescord.Accounts
   alias Rescord.Rosters.{Shift, Signup}
   alias Rescord.Tasks.Pattern
+
+  require Ash.Query
 
   boundary do
     # A relationship and a signal listener are checked too (ADR 0066).
@@ -101,7 +101,7 @@ defmodule Rescord.Rosters do
   """
   @spec span(map, Date.t(), term) :: {DateTime.t(), DateTime.t()}
   def span(%{start_time: start_time, end_time: end_time}, %Date{} = day, tenant) do
-    end_day = if Time.compare(end_time, start_time) == :gt, do: day, else: Date.add(day, 1)
+    end_day = if Time.after?(end_time, start_time), do: day, else: Date.add(day, 1)
 
     {Accounts.local_instant(tenant, day, start_time),
      Accounts.local_instant(tenant, end_day, end_time)}
@@ -258,9 +258,7 @@ defmodule Rescord.Rosters do
       {:ok,
        signed
        |> Enum.map(fn {_signup, occurrence} -> occurrence end)
-       |> Enum.filter(
-         &(DateTime.compare(&1.starts, to) == :lt and DateTime.compare(&1.ends, from) == :gt)
-       )
+       |> Enum.filter(&(DateTime.before?(&1.starts, to) and DateTime.after?(&1.ends, from)))
        |> Enum.sort_by(&DateTime.to_unix(&1.starts, :microsecond))
        |> Enum.map(&{&1.starts, &1.ends})}
     end
@@ -287,7 +285,7 @@ defmodule Rescord.Rosters do
        |> Enum.map(fn {_signup, occurrence} -> occurrence end)
        |> Enum.filter(
          &(covers?(&1, now) or
-             (DateTime.compare(&1.starts, now) == :gt and
+             (DateTime.after?(&1.starts, now) and
                 DateTime.compare(&1.starts, soon) != :gt))
        )
        |> Enum.min_by(&DateTime.to_unix(&1.starts, :microsecond), fn -> nil end)}
@@ -328,7 +326,7 @@ defmodule Rescord.Rosters do
 
         short =
           for occurrence <- occurrences(shifts, {today, last}, opts[:tenant]),
-              DateTime.compare(occurrence.starts, now) == :gt,
+              DateTime.after?(occurrence.starts, now),
               count = Map.get(counts, {occurrence.shift.id, occurrence.day}, 0),
               count < occurrence.shift.needed do
             %{
@@ -434,7 +432,7 @@ defmodule Rescord.Rosters do
   defp covers?(occurrence, instant),
     do:
       DateTime.compare(occurrence.starts, instant) != :gt and
-        DateTime.compare(instant, occurrence.ends) == :lt
+        DateTime.before?(instant, occurrence.ends)
 
   @doc """
   Whether a role can run an action of a sign-up at all. A page asks this

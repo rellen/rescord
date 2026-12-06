@@ -115,7 +115,7 @@ defmodule RescordWeb.TaskWords do
   def run_state(%{stopped_at: %DateTime{}}, _today), do: {"Stopped", "none"}
 
   def run_state(run, today) do
-    if Date.compare(Date.add(run.starts_on, last_day(run.steps)), today) == :lt,
+    if Date.before?(Date.add(run.starts_on, last_day(run.steps)), today),
       do: {"Finished", "none"},
       else: {"Running", "ok"}
   end

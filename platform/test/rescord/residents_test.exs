@@ -166,7 +166,7 @@ defmodule Rescord.ResidentsTest do
       west = organisation!(context.root, "West", "Etc/GMT+12")
       today_east = Rescord.Accounts.today(east)
 
-      assert Date.compare(today_east, Rescord.Accounts.today(west)) == :gt
+      assert Date.after?(today_east, Rescord.Accounts.today(west))
 
       for {organisation, outcome} <- [{east, :ok}, {west, :error}] do
         options = [actor: context.root, tenant: organisation]
@@ -293,7 +293,7 @@ defmodule Rescord.ResidentsTest do
       assert [first, second] = Residents.name_history(resident.id, context.options)
       assert {first.value, first.user_id} == {"Biscuit", context.member.id}
       assert {second.value, second.user_id} == {"Bis", context.administrator.id}
-      assert DateTime.compare(first.from, second.from) == :lt
+      assert DateTime.before?(first.from, second.from)
     end
 
     test "writes no new version of a fact that did not change", context do

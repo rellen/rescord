@@ -30,9 +30,9 @@ defmodule RescordWeb.Locale do
   fail for a form.
   """
 
-  require Rescord.Log
-
   alias Rescord.Accounts
+
+  require Rescord.Log
 
   @key {__MODULE__, :locale}
 
