@@ -699,8 +699,11 @@ defmodule Rescord.Release do
 
   # The deletion of an organisation tells the pages of the server after its
   # commit (ADR 0096). No page of this node listens, but the action needs
-  # the PubSub.
+  # the PubSub. Its adapter joins the process group scope that the
+  # application phoenix_pubsub starts, so that application starts first.
   defp start_pubsub do
+    {:ok, _apps} = Application.ensure_all_started(:phoenix_pubsub)
+
     case Phoenix.PubSub.Supervisor.start_link(name: Rescord.Changes.pubsub()) do
       {:ok, _pid} -> :ok
       {:error, {:already_started, _pid}} -> :ok
