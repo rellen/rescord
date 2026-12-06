@@ -169,7 +169,7 @@ defmodule RescordWeb.ConsistencyTest do
     [
       {count(document, "[data-confirm]") == 0, "asks with data-confirm"},
       {count(document, ~s([data-variant="danger"])) ==
-         count(document, ~s(details[data-confirm-step] [data-variant="danger"])),
+         count(document, ~s(details [data-variant="danger"])),
        "has a danger button outside a confirm step"},
       {count(document, ~s(nav[aria-label="Breadcrumb"])) ==
          count(document, ~s(nav[aria-label="Breadcrumb"] > ol)),

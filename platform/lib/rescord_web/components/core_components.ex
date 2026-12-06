@@ -594,7 +594,7 @@ defmodule RescordWeb.CoreComponents do
 
   def confirm(assigns) do
     ~H"""
-    <details id={@id} data-confirm-step {@rest}>
+    <details id={@id} {@rest}>
       <summary aria-label={@label}><.icon :if={@icon} name={@icon} /> {@summary}</summary>
       {render_slot(@inner_block)}
     </details>

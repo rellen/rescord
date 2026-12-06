@@ -30,7 +30,7 @@ defmodule RescordWeb.RolesTest do
     <article aria-labelledby="note-heading">
       <header><h3 id="note-heading">A note</h3></header>
       <p role="status">Saved</p>
-      <details data-confirm-step>
+      <details>
         <summary aria-label="Delete the note A note"><svg aria-hidden="true"></svg> Delete</summary>
         <button data-variant="danger">Delete the note A note</button>
       </details>
