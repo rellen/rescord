@@ -1391,6 +1391,9 @@ release (ADR 0047).
 
 ### Changed
 
+- Erasing the data of a member, and erasing an account on the page of a root user, now
+  sit behind the same confirm step as other removals, in addition to the tick box that
+  says an erasure cannot be undone (issue 35).
 - A list with nothing in it now says how to fill it where the page has the form or the
   button to do so (residents, the journal, the albums and photos of a resident, parents,
   routines, plans, shifts, suppliers, the stock of an item, the values of a list, a first

@@ -246,31 +246,40 @@ defmodule RescordWeb.PrivacyComponents do
           a partner refuge. Tell a partner if you sent them more.</li>
         <li>The backups of the server, until they are deleted. A restore erases the person again.</li>
       </ul>
-      <.form for={@form} id="erase" phx-change={Drafts.event(:erase_form)} phx-submit="erase">
-        <fieldset>
-          <legend>Their comments</legend>
-          <label>
-            <input type="radio" name="erase[comments]" value="delete" checked /> Delete their comments
-          </label>
-          <label>
-            <input type="radio" name="erase[comments]" value="keep" />
-            Keep them, signed Former member and a number
-          </label>
-        </fieldset>
-        <.input
-          field={@form[:kept]}
-          type="textarea"
-          label="What else you keep, and why, for the reply to the person (optional)"
-          maxlength="1000"
-        />
-        <.input
-          field={@form[:sure]}
-          type="checkbox"
-          label="I understand that an erasure cannot be undone"
-          required
-        />
-        <footer><.button type="submit">Erase the data</.button></footer>
-      </.form>
+      <.confirm
+        id="erase-step"
+        summary="Erase the data"
+        label="Erase the data of this person"
+        icon="trash"
+      >
+        <p>Rescord erases their data now. Nothing can bring it back.</p>
+        <.form for={@form} id="erase" phx-change={Drafts.event(:erase_form)} phx-submit="erase">
+          <fieldset>
+            <legend>Their comments</legend>
+            <label>
+              <input type="radio" name="erase[comments]" value="delete" checked />
+              Delete their comments
+            </label>
+            <label>
+              <input type="radio" name="erase[comments]" value="keep" />
+              Keep them, signed Former member and a number
+            </label>
+          </fieldset>
+          <.input
+            field={@form[:kept]}
+            type="textarea"
+            label="What else you keep, and why, for the reply to the person (optional)"
+            maxlength="1000"
+          />
+          <.input
+            field={@form[:sure]}
+            type="checkbox"
+            label="I understand that an erasure cannot be undone"
+            required
+          />
+          <footer><.button type="submit" variant="danger">Erase the data</.button></footer>
+        </.form>
+      </.confirm>
     </section>
     """
   end

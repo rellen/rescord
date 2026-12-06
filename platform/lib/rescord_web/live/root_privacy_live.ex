@@ -191,49 +191,57 @@ defmodule RescordWeb.RootPrivacyLive do
           first. A member who is the last one able to change the members of an organisation
           stays until another person can.
         </p>
-        <.form
-          for={@erase_form}
-          id="erase-account-form"
-          phx-change={Drafts.event(:erase_form)}
-          phx-submit="erase"
+        <.confirm
+          id="erase-account-step"
+          summary="Erase the account"
+          label="Erase the account of this person"
+          icon="trash"
         >
-          <.input
-            field={@erase_form[:email]}
-            type="email"
-            label="The email address of the account"
-            required
-          />
-          <.input
-            field={@erase_form[:how_received]}
-            type="select"
-            label="How the request came"
-            options={PrivacyWords.way_options()}
-          />
-          <.input
-            field={@erase_form[:identity]}
-            type="text"
-            label="How you checked who asked"
-            maxlength="300"
-            required
-          />
-          <fieldset>
-            <legend>Their comments, in every organisation</legend>
-            <label>
-              <input type="radio" name="account[comments]" value="delete" checked /> Delete them
-            </label>
-            <label>
-              <input type="radio" name="account[comments]" value="keep" />
-              Keep them, signed Former member and a number
-            </label>
-          </fieldset>
-          <.input
-            field={@erase_form[:sure]}
-            type="checkbox"
-            label="I understand that an erasure cannot be undone"
-            required
-          />
-          <footer><.button type="submit">Erase the account</.button></footer>
-        </.form>
+          <p>Rescord erases the account now. Nothing can bring it back.</p>
+          <.form
+            for={@erase_form}
+            id="erase-account-form"
+            phx-change={Drafts.event(:erase_form)}
+            phx-submit="erase"
+          >
+            <.input
+              field={@erase_form[:email]}
+              type="email"
+              label="The email address of the account"
+              required
+            />
+            <.input
+              field={@erase_form[:how_received]}
+              type="select"
+              label="How the request came"
+              options={PrivacyWords.way_options()}
+            />
+            <.input
+              field={@erase_form[:identity]}
+              type="text"
+              label="How you checked who asked"
+              maxlength="300"
+              required
+            />
+            <fieldset>
+              <legend>Their comments, in every organisation</legend>
+              <label>
+                <input type="radio" name="account[comments]" value="delete" checked /> Delete them
+              </label>
+              <label>
+                <input type="radio" name="account[comments]" value="keep" />
+                Keep them, signed Former member and a number
+              </label>
+            </fieldset>
+            <.input
+              field={@erase_form[:sure]}
+              type="checkbox"
+              label="I understand that an erasure cannot be undone"
+              required
+            />
+            <footer><.button type="submit" variant="danger">Erase the account</.button></footer>
+          </.form>
+        </.confirm>
       </section>
     </Layouts.app>
     """
