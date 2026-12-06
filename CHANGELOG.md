@@ -1759,6 +1759,9 @@ release (ADR 0047).
 
 ### Fixed
 
+- The calendar of the care insights no longer makes the page wider than a small phone
+  when the month of its last week starts: the name of the month ends at the last column
+  (WCAG 1.4.10 and 1.4.12).
 - "Check again" on a transfer whose files failed the check no longer stops the page
   with an error after it worked. The page now says "The files of the transfer of X are
   checked again." (issue 35).

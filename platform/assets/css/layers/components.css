@@ -1740,6 +1740,16 @@ table[data-heat] thead th {
   vertical-align: bottom;
 }
 
+/* The month of the last week runs on past the end of the table, and the
+   page grows wider than a small phone when it does (WCAG 1.4.10 and 1.4.12).
+   Its label ends at the last column instead, and runs on over the weeks
+   before. */
+table[data-heat] thead th:last-child > span[aria-hidden="true"] {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+}
+
 table[data-heat] thead :is(td, th):first-child {
   inline-size: 2.25rem;
 }
