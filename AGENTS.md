@@ -37,11 +37,23 @@ cd platform
 mix setup                         # deps, database (ash.setup), assets, seeds
 mix test                          # sets up the test database, builds the assets, runs a server on port 4002
 iex -S mix phx.server             # http://localhost:4000
-mix precommit                     # compile --warnings-as-errors, unlock unused deps, format, test
+mix precommit                     # compile --warnings-as-errors, unlock unused deps, format, credo, test
 mix check.push                    # the quick checks of a push, with no test (ADR 0144)
+mix credo                         # the checks of Credo, as CI runs them (ADR 0147)
 mix test.mutation --files lib/rescord/units  # mutation testing with muex, a report only (ADR 0104)
 mix usage_rules.sync              # write platform/AGENTS.md again, after a change to the deps
 ```
+
+`mix format` runs Quokka (ADR 0147), which rewrites the code as well as
+its layout: it orders the `alias` and `require` lines, and writes
+`Date.after?(a, b)` for `Date.compare(a, b) == :gt`. When
+`mix format --check-formatted` still fails after one `mix format`, run
+`mix format` again (Quokka issue 209). Its groups `configs` and `blocks`
+stay off: read the ADR before you turn one on. Credo reads
+`.credo.exs`, and Quokka reads its `enabled:` list. One commit reformatted
+each file, and `git blame` skips it after
+`git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub does by
+itself).
 
 The packages of a release (ADR 0044), from the root of the repository:
 
@@ -83,7 +95,7 @@ changed since the last release, and by hand from the Actions page.
 **Before every push, run `scripts/check-before-push.sh`** (ADR 0144). It
 takes about a minute once the code is compiled: the format, the locked
 dependencies that nothing uses, the compile with `test/support` and no
-warning, the migrations that the resources need (`mix check.push`), the
+warning, Credo, the migrations that the resources need (`mix check.push`), the
 messages of the commits, the upgrade notes, the scan for secrets, and for a
 push to `main` the newest result of CI on `main`. The hook `pre-push` runs
 it by itself: the devenv shell installs the hooks, and in a clone outside

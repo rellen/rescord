@@ -136,6 +136,9 @@ defmodule Rescord.MixProject do
       {:a11y_audit, "~> 0.6.0", only: :test},
       # Mutation testing, with `mix test.mutation` (ADR 0104).
       {:muex, "~> 0.13", only: [:dev, :test], runtime: false},
+      # Rewrites the code to a house style at `mix format` (ADR 0147, issue 30).
+      # It needs Credo, which `mix credo` runs in CI too.
+      {:quokka, "~> 2.13", only: [:dev, :test], runtime: false},
       {:phoenix_live_dashboard, "~> 0.9.1"},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       # Not on Hex, so pinned to a commit (ADR 0005).
@@ -203,13 +206,20 @@ defmodule Rescord.MixProject do
         "esbuild rescord_worker --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "credo",
+        "test"
+      ],
       # The quick checks of a push, with no test (scripts/check-before-push.sh,
       # ADR 0144). It stops at its first fault.
       "check.push": [
         "format --check-formatted",
         "deps.unlock --check-unused",
         "compile --warnings-as-errors",
+        "credo",
         "ash.codegen --check",
         "rescord.data_attributes"
       ],

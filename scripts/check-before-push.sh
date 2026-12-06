@@ -14,8 +14,9 @@
 # The checks:
 #
 # - `mix check.push` in platform/: the format, the locked dependencies that
-#   nothing uses, the compile with test/support and no warning, and the
-#   migrations that the resources need. It stops at its first fault.
+#   nothing uses, the compile with test/support and no warning, Credo
+#   (ADR 0147), and the migrations that the resources need. It stops at its
+#   first fault.
 # - The message of each commit (scripts/check-commit-message.sh, ADR 0060).
 # - The upgrade note of each new migration (scripts/check-upgrade-notes.sh,
 #   ADR 0073).

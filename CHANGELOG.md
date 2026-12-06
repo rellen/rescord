@@ -1391,6 +1391,11 @@ release (ADR 0047).
 
 ### Changed
 
+- The Elixir code is reformatted with Quokka, a plugin of `mix format` that
+  also rewrites the code to one style, and CI checks it with Credo
+  (issue 30, ADR 0147). Nothing changes in a release or in what Rescord
+  does. If you carry patches on Rescord, rebase them, take your own side
+  of a conflict, and run `mix format` twice.
 - The timeline of a resident reads with a bound (issue 45, ADR 0146):
   each domain reads only the newest events before an instant, and Ruby's
   tool `resident_timeline` reads only what it gives and up to 40 more, so
