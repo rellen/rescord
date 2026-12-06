@@ -1,4 +1,4 @@
-# ADR 0145: A timeline that a resident of many years can read
+# ADR 0146: A timeline that a resident of many years can read
 
 Status: accepted. Issue 45 holds the design. The maintainer changed
 judgement call 2 (the tasks of the groups and the location of a resident
@@ -129,9 +129,9 @@ older, and one act showed as several lines.
     resident's own tasks come first within the limit, then those of its
     groups and its locations now. Each has its time, "Overdue" or
     "Coming" with a shape (`<.state>`), a link to the task, and where it
-    comes from. The section has `data-future`, which the stylesheet sets
-    apart with a dashed border, so words and a shape say it, never the
-    colour alone.
+    comes from. The stylesheet sets the section apart by its id, with
+    a dashed border, so words and a shape say it, never the colour
+    alone.
 16. **Ruby.** `resident_timeline` gives a task done or skipped with its
     title and the reason of a skip.
 

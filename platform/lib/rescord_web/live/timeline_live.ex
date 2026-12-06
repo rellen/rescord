@@ -1,7 +1,7 @@
 defmodule RescordWeb.TimelineLive do
   @moduledoc """
   The timeline of a resident, at
-  `/o/<short name>/residents/<id>/timeline` (ADR 0035 and ADR 0145): its
+  `/o/<short name>/residents/<id>/timeline` (ADR 0035 and ADR 0146): its
   journal entries together with the changes that Rescord recorded, the
   newest first, in pages of whole days.
 
@@ -240,7 +240,7 @@ defmodule RescordWeb.TimelineLive do
         <noscript><button type="submit">Filter</button></noscript>
       </form>
 
-      <section :if={@coming != []} id="coming" aria-labelledby="coming-heading" data-future>
+      <section :if={@coming != []} id="coming" aria-labelledby="coming-heading">
         <h2 id="coming-heading">Due and coming</h2>
         <ol aria-labelledby="coming-heading">
           <.coming_task

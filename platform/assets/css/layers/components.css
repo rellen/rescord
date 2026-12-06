@@ -320,7 +320,7 @@ li > details:not([open]) {
 
 /* The timeline of a resident: each line is a row with its time, its
    words and its person, under the heading of its day. The number of a line
-   is of no use to a reader. "Due and coming" (data-future) is set apart
+   is of no use to a reader. "Due and coming" (#coming) is set apart
    with a border and the words Overdue and Coming, never by colour alone. */
 :is(#timeline, #coming) ol {
   padding: 0;
@@ -358,7 +358,7 @@ li > details:not([open]) {
   }
 }
 
-section[data-future] {
+#coming {
   padding-inline: 1rem;
   border: 1px dashed var(--info);
   border-inline-start-width: 4px;

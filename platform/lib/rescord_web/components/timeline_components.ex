@@ -1,7 +1,7 @@
 defmodule RescordWeb.TimelineComponents do
   @moduledoc """
   The parts of the timeline of a resident (ADR 0035, ADR 0037 and ADR
-  0145): a day, and one line for each act, with its time and its person.
+  0146): a day, and one line for each act, with its time and its person.
   """
 
   use RescordWeb, :html

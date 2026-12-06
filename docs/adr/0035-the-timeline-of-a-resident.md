@@ -1,7 +1,7 @@
 # ADR 0035: The timeline of a resident
 
 Status: accepted
-Amended by ADR 0145: the timeline moves to `Rescord.Timeline`, and each
+Amended by ADR 0146: the timeline moves to `Rescord.Timeline`, and each
 read has a bound.
 
 ## Context

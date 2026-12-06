@@ -1244,7 +1244,7 @@ release (ADR 0047).
 
 ### Changed
 
-- The timeline of a resident reads with a bound (issue 45, ADR 0145):
+- The timeline of a resident reads with a bound (issue 45, ADR 0146):
   each domain reads only the newest events before an instant, and Ruby's
   tool `resident_timeline` reads only what it gives and up to 40 more, so
   it no longer slows down as a resident gets older. New indexes on the
