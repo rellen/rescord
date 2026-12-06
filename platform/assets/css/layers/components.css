@@ -102,7 +102,7 @@ svg[data-spin] {
  * stays in the top corner.
  */
 @media (width < 40rem) {
-  :root:has([data-chosen-bar]) [aria-live]:has(> [data-flash]) {
+  :root:has(section[data-variant="chosen"]) [aria-live]:has(> [data-flash]) {
     inset-block-end: calc(var(--chosen-bar) + 1rem);
   }
 }
@@ -117,7 +117,7 @@ svg[data-spin] {
  * footer. On a phone it has two rows: the count with Clear, then the
  * actions side by side. From 40rem it is one row.
  */
-[data-chosen-bar] {
+section[data-variant="chosen"] {
   position: sticky;
   inset-block-end: 0;
   z-index: 20;
@@ -136,49 +136,49 @@ svg[data-spin] {
 }
 
 /* A focused box is never under the bar (WCAG 2.4.11). */
-:root:has([data-chosen-bar]) {
+:root:has(section[data-variant="chosen"]) {
   scroll-padding-block-end: var(--chosen-bar);
 }
 
 /* The count breaks onto a second line before Clear does, and two lines
    of it are no higher than the button. */
-[data-chosen-bar] > p {
+section[data-variant="chosen"] > p {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
-[data-chosen-bar] > button {
+section[data-variant="chosen"] > button {
   padding-inline: 0.875rem;
   white-space: nowrap;
 }
 
-[data-chosen-bar] > [data-chosen-actions] {
+section[data-variant="chosen"] > div {
   display: flex;
   grid-column: 1 / -1;
   gap: 0.5rem;
 }
 
-[data-chosen-bar] > [data-chosen-actions] > * {
+section[data-variant="chosen"] > div > * {
   flex: 1 1 auto;
   min-inline-size: 0;
 }
 
-[data-chosen-bar] > [data-chosen-actions] > button {
+section[data-variant="chosen"] > div > button {
   justify-content: center;
 }
 
 /* An action with a form is a summary that looks as a button does, and
    its form opens above the bar, as wide as the bar. */
-[data-chosen-bar] details,
-[data-chosen-bar] details[open] {
+section[data-variant="chosen"] details,
+section[data-variant="chosen"] details[open] {
   margin: 0;
   padding: 0;
   border: none;
 }
 
-[data-chosen-bar] details > summary {
+section[data-variant="chosen"] details > summary {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -192,11 +192,11 @@ svg[data-spin] {
   border-radius: var(--pill);
 }
 
-[data-chosen-bar] details[open] > summary {
+section[data-variant="chosen"] details[open] > summary {
   border-color: var(--accent);
 }
 
-[data-chosen-bar] details > form {
+section[data-variant="chosen"] details > form {
   position: absolute;
   inset-block-end: calc(100% + 0.5rem);
   inset-inline: 0;
@@ -213,20 +213,20 @@ svg[data-spin] {
 }
 
 @media (width >= 40rem) {
-  [data-chosen-bar] {
+  section[data-variant="chosen"] {
     grid-template-columns: auto auto minmax(0, 1fr);
   }
 
-  [data-chosen-bar] > [data-chosen-actions] {
+  section[data-variant="chosen"] > div {
     grid-column: auto;
     justify-content: end;
   }
 
-  [data-chosen-bar] > [data-chosen-actions] > * {
+  section[data-variant="chosen"] > div > * {
     flex: none;
   }
 
-  [data-chosen-bar] details > form {
+  section[data-variant="chosen"] details > form {
     inset-inline: auto 0;
     inline-size: min(28rem, 100%);
   }

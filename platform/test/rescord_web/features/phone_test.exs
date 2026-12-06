@@ -346,13 +346,13 @@ defmodule RescordWeb.Features.PhoneTest do
       (() => {
         const root = document.documentElement;
         const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-        const bar = box("[data-chosen-bar]");
+        const bar = box("section[data-variant='chosen']");
         const flash = box("[data-flash]");
-        const pressed = Array.from(document.querySelectorAll("[data-chosen-bar] button"))
+        const pressed = Array.from(document.querySelectorAll("section[data-variant='chosen'] button"))
           .map((button) => button.getBoundingClientRect());
         window.scrollTo(0, root.scrollHeight);
         const last = box("#day-tasks tbody tr:last-child");
-        const end = box("[data-chosen-bar]");
+        const end = box("section[data-variant='chosen']");
         return {
           wider: root.scrollWidth - root.clientWidth,
           inside: bar.left >= 0 && bar.right <= root.clientWidth,
@@ -384,7 +384,7 @@ defmodule RescordWeb.Features.PhoneTest do
       """
       (() => {
         const root = document.documentElement;
-        const bar = document.querySelector("[data-chosen-bar]").getBoundingClientRect();
+        const bar = document.querySelector("section[data-variant='chosen']").getBoundingClientRect();
         const form = document.querySelector("#move-chosen").getBoundingClientRect();
         return {
           wider: root.scrollWidth - root.clientWidth,

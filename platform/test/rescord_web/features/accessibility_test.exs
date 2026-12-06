@@ -417,7 +417,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
     |> press(":focus", "Space")
     |> assert_has(main() |> region("Chosen tasks"), text: "2 tasks chosen")
     |> evaluate(
-      ~s|document.querySelector("[data-chosen-bar] [phx-click=complete_chosen]").focus()|
+      ~s|document.querySelector("section[data-variant='chosen'] [phx-click=complete_chosen]").focus()|
     )
     |> press(":focus", "Enter")
     |> assert_has(status(), text: "Marked 2 tasks done.")

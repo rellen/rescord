@@ -627,12 +627,12 @@ defmodule RescordWeb.CoreComponents do
 
   def chosen_bar(assigns) do
     ~H"""
-    <section :if={@count > 0} id={@id} data-chosen-bar aria-label={@label}>
+    <section :if={@count > 0} id={@id} data-variant="chosen" aria-label={@label}>
       <p>{RescordWeb.Locale.count(@count, "#{@one} chosen", "#{@many} chosen")}</p>
       <button type="button" phx-click="clear_choice">
         Clear the choice
       </button>
-      <div data-chosen-actions>{render_slot(@inner_block)}</div>
+      <div>{render_slot(@inner_block)}</div>
     </section>
     """
   end

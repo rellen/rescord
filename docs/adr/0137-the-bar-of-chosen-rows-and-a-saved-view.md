@@ -50,7 +50,7 @@ The build read `deps/cinder` first:
    `send_update(Cinder.LiveComponent, id: ..., selected_ids: ...)`, the
    assign under which Cinder keeps it and sends it: the page tests of the
    choice fail when a version of Cinder renames it.
-2. **`<.chosen_bar>`** in `CoreComponents`: a `section[data-chosen-bar]`
+2. **`<.chosen_bar>`** in `CoreComponents`: a `section[data-variant="chosen"]`
    named for its list ("Chosen tasks") at the end of the section of the
    collection, drawn only while a row is chosen, with the count
    (`Locale.count/3`, "3 tasks chosen"), **Clear the choice**, and the
@@ -62,7 +62,7 @@ The build read `deps/cinder` first:
    the count with Clear and then the actions side by side, each `--tap`
    high; from 40rem one row. Its height is the token `--chosen-bar`.
 4. **The flash.** While a bar shows, the flash group of a phone sits
-   above it (`:root:has([data-chosen-bar])`); on a wide screen it stays in
+   above it (`:root:has(section[data-variant="chosen"])`); on a wide screen it stays in
    the top corner. The root has `scroll-padding-block-end:
    var(--chosen-bar)`, so a focused box is never under the bar
    (WCAG 2.4.11). An action clears the choice, so its status shows alone.
