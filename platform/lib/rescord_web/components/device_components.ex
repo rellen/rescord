@@ -30,20 +30,20 @@ defmodule RescordWeb.DeviceComponents do
         id="push-device"
         phx-hook="Push"
         phx-mounted={JS.ignore_attributes(["data-push"])}
-        data-key={@key}
+        data-public-key={@key}
       >
         <div data-when="ask">
           <p>
             This browser can show the notifications of Rescord when the page is closed. A notification says only that there is something new, and for which organisation: no name and no words of a comment.
           </p>
           <p>
-            <button type="button" data-push-action="on">Get notifications on this device</button>
+            <button type="button" value="on">Get notifications on this device</button>
           </p>
         </div>
         <div data-when="on">
           <p>This device gets your notifications.</p>
           <p>
-            <button type="button" data-variant="secondary" data-push-action="off">
+            <button type="button" data-variant="secondary" value="off">
               Stop notifications on this device
             </button>
           </p>

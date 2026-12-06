@@ -1,9 +1,9 @@
 // The hook `Push` of the page of notifications (issue 29, ADR 0106): it
 // turns the notifications of this device on and off with Web Push.
 //
-//   <article id="push-device" phx-hook="Push" data-key="<public key>">
-//     <div data-when="ask">… <button data-push-action="on">…</button></div>
-//     <div data-when="on">… <button data-push-action="off">…</button></div>
+//   <article id="push-device" phx-hook="Push" data-public-key="<public key>">
+//     <div data-when="ask">… <button value="on">…</button></div>
+//     <div data-when="on">… <button value="off">…</button></div>
 //     <div data-when="home-screen">…</div>
 //     <div data-when="denied">…</div>
 //     <div data-when="none">…</div>
@@ -127,16 +127,16 @@ async function turnOff(hook: PushHook): Promise<void> {
 
 export const Push = {
   mounted(this: PushHook) {
-    this.key = this.el.dataset.key ?? ""
+    this.key = this.el.dataset.publicKey ?? ""
 
     this.el.addEventListener("click", event => {
       const target = event.target
       if (!(target instanceof Element)) return
-      const button = target.closest<HTMLButtonElement>("button[data-push-action]")
+      const button = target.closest<HTMLButtonElement>('button[value="on"], button[value="off"]')
       if (!button) return
 
       button.disabled = true
-      const action = button.dataset.pushAction === "on" ? turnOn(this) : turnOff(this)
+      const action = button.value === "on" ? turnOn(this) : turnOff(this)
       action
         .catch(() => show(this, supported() ? "ask" : "none"))
         .finally(() => {
