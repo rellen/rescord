@@ -1,0 +1,4 @@
+# The reformat of the code with Quokka (ADR 0147, issue 30). `git blame` and
+# the blame view of GitHub skip it. Locally:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+e3c06482cec2c8af559ae77ae80913d9ff247e0b
