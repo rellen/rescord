@@ -61,8 +61,12 @@ A trial on `main` (issue 30, section 3) found three faults of 2.13.1:
 
 - `mix format` rewrites the code as well as the layout. When
   `mix format --check-formatted` fails after one `mix format`, run it
-  again. Work that was open when the reformat landed rebases, takes its
-  own side of a conflict, and runs `mix format` twice.
+  again. `mix fmt` (an alias in `platform/mix.exs`) runs `mix format` twice
+  and takes its arguments; `mix precommit` uses it. The check in CI and in
+  `mix check.push` is `mix check.format`: `mix format --check-formatted`
+  that also says to run `mix fmt` when it fails. A check never formats.
+  Work that was open when the reformat landed rebases, takes its own side
+  of a conflict, and runs `mix fmt`.
 - Quokka, Credo and bunt are `:dev` and `:test` only, so a release holds
   none of them, and the hash of `fetchMixDeps` does not change.
 - A finding of Credo fails CI. Fix it, or change `.credo.exs` with the

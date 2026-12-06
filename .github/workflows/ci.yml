@@ -215,7 +215,7 @@ jobs:
 
       - name: Check the format
         if: ${{ !cancelled() }}
-        run: devenv shell -- bash -c 'cd platform && mix format --check-formatted'
+        run: devenv shell -- bash -c 'cd platform && mix check.format'
 
       # Plain `mix credo`, not --strict (issue 30). It starts when
       # platform/.credo.exs is there.

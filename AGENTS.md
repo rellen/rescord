@@ -37,7 +37,9 @@ cd platform
 mix setup                         # deps, database (ash.setup), assets, seeds
 mix test                          # sets up the test database, builds the assets, runs a server on port 4002
 iex -S mix phx.server             # http://localhost:4000
-mix precommit                     # compile --warnings-as-errors, unlock unused deps, format, credo, test
+mix fmt                           # format the code: mix format twice, as Quokka needs (ADR 0147)
+mix check.format                  # only checks the format, and says to run mix fmt
+mix precommit                     # compile --warnings-as-errors, unlock unused deps, fmt, credo, test
 mix check.push                    # the quick checks of a push, with no test (ADR 0144)
 mix credo                         # the checks of Credo, as CI runs them (ADR 0147)
 mix test.mutation --files lib/rescord/units  # mutation testing with muex, a report only (ADR 0104)
@@ -48,7 +50,11 @@ mix usage_rules.sync              # write platform/AGENTS.md again, after a chan
 its layout: it orders the `alias` and `require` lines, and writes
 `Date.after?(a, b)` for `Date.compare(a, b) == :gt`. When
 `mix format --check-formatted` still fails after one `mix format`, run
-`mix format` again (Quokka issue 209). Its groups `configs` and `blocks`
+`mix format` again (Quokka issue 209). **Format with `mix fmt`**, an alias
+that runs `mix format` twice and takes its arguments (`mix fmt lib/rescord/ruby.ex`);
+`mix precommit` uses it. The checks, `mix check.format` (in `mix check.push`
+and in CI), only check: they never format, and when they fail they say to run
+`mix fmt`. Quokka's groups `configs` and `blocks`
 stay off: read the ADR before you turn one on. Credo reads
 `.credo.exs`, and Quokka reads its `enabled:` list. One commit reformatted
 each file, and `git blame` skips it after

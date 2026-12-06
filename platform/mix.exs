@@ -206,17 +206,25 @@ defmodule Rescord.MixProject do
         "esbuild rescord_worker --minify",
         "phx.digest"
       ],
+      # `mix format` twice: Quokka does not settle in one pass (ADR 0147, Quokka
+      # issue 209). It takes the arguments of `mix format`, and `mix precommit`
+      # runs it. A check must not use it: see `check.format`.
+      fmt: [&format_twice/1],
       precommit: [
         "compile --warnings-as-errors",
         "deps.unlock --unused",
-        "format",
+        "fmt",
         "credo",
         "test"
       ],
+      # `mix format --check-formatted` that also says what to run when it fails.
+      # It only checks: a check must see the state of the files, not change
+      # them. CI and `check.push` use it.
+      "check.format": [&check_format/1],
       # The quick checks of a push, with no test (scripts/check-before-push.sh,
       # ADR 0144). It stops at its first fault.
       "check.push": [
-        "format --check-formatted",
+        "check.format",
         "deps.unlock --check-unused",
         "compile --warnings-as-errors",
         "credo",
@@ -251,6 +259,21 @@ defmodule Rescord.MixProject do
   end
 
   defp mark_mutation_run(_args), do: System.put_env(@mutation_run, "1")
+
+  defp format_twice(args) do
+    Mix.Task.rerun("format", args)
+    Mix.Task.rerun("format", args)
+  end
+
+  defp check_format(args) do
+    Mix.Task.rerun("format", ["--check-formatted" | args])
+  rescue
+    error in Mix.Error ->
+      Mix.raise(
+        error.message <>
+          "\n\nRun `mix fmt` in platform/ to format the code, and commit the result."
+      )
+  end
 
   # muex chooses, for each mutant, the test files that name the mutated
   # module. The browser tests are left out: each starts a browser, which
