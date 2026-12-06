@@ -3609,18 +3609,18 @@ nav[aria-label="Add a record"] a {
 /* A day of the roster is a section, and each occurrence of a shift a card
    (ADR 0139). On a phone the cards are one column; a wider screen has room
    for several side by side. */
-section[data-roster-day] {
+section[data-layout="cards"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
   gap: 1rem;
   align-items: start;
 }
 
-section[data-roster-day] > :is(h2, p) {
+section[data-layout="cards"] > :is(h2, p) {
   grid-column: 1 / -1;
   margin-block-end: 0;
 }
 
-section[data-roster-day] > article > h3 {
+section[data-layout="cards"] > article > h3 {
   margin-block-start: 0;
 }

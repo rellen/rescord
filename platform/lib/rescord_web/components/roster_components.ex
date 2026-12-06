@@ -56,7 +56,7 @@ defmodule RescordWeb.RosterComponents do
       :for={{date, occurrences} <- @days}
       id={"day-#{date}"}
       aria-labelledby={"day-#{date}-heading"}
-      data-roster-day
+      data-layout="cards"
     >
       <h2 id={"day-#{date}-heading"}>{TaskWords.day(date)}</h2>
       <p :if={occurrences == []}>No shift on this day.</p>
