@@ -1667,6 +1667,15 @@ release (ADR 0047).
 
 ### Security
 
+- Four dependencies are updated for advisories that `mix hex.audit` found on
+  6 December 2026: Ash 3.39.2 for CVE-2026-140867 (GHSA-x7q7-6hpv-55jq),
+  aggregates that skipped the read policies of the records they read;
+  AshSql 0.9.2 for CVE-2026-128360 (GHSA-3496-vm79-25q9), an aggregate
+  given a tenant that was read in the tenant of the query around it;
+  AshAuthentication 4.15.2 for CVE-2026-139967 (GHSA-m7jx-358r-4v58), API
+  keys in plain text in its audit log; and YamlElixir 2.13.0 for
+  CVE-2026-140436 (GHSA-598v-rvxm-fcp8), YAML aliases that could take all
+  the memory. No step is needed at the upgrade.
 - Ash is now 3.39.0. Versions from 3.4.44 to 3.38.1 have three advisories
   of 3 December 2026 in the policies, each fixed in 3.39.0:
   CVE-2026-135701 (GHSA-85xv-49qm-66hh), a runtime check that decides on
