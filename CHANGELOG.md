@@ -1759,6 +1759,9 @@ release (ADR 0047).
 
 ### Fixed
 
+- On a phone, each cell of the residents list says its column, as the other
+  lists do, and the Stop button of the assistant has the icon that every
+  other button that stops has (issue 35).
 - The calendar of the care insights no longer makes the page wider than a small phone
   when the month of its last week starts: the name of the month ends at the last column
   (WCAG 1.4.10 and 1.4.12).

@@ -608,7 +608,7 @@ defmodule RescordWeb.RubyChatComponents do
           <.icon name="arrow-up" /> Send
         </button>
         <button :if={@answering?} id="ruby-stop" type="button" phx-click="stop">
-          <.icon name="stop" /> Stop
+          <.icon name="no-symbol" /> Stop
         </button>
       </footer>
     </.form>

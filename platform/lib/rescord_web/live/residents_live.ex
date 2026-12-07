@@ -334,7 +334,7 @@ defmodule RescordWeb.ResidentsLive do
             </.link>
           </:col>
           <:col :let={resident} field="species_label" label="Species" sort>
-            {resident.species_label}
+            <span data-label="Species">{resident.species_label}</span>
           </:col>
           <:col
             :let={resident}
@@ -342,7 +342,7 @@ defmodule RescordWeb.ResidentsLive do
             label="Sex"
             filter={[type: :select, prompt: "Any sex", options: ResidentWords.options(:sex)]}
           >
-            {ResidentWords.sex(resident.sex)}
+            <span data-label="Sex">{ResidentWords.sex(resident.sex)}</span>
           </:col>
           <:col
             :let={resident}
@@ -350,9 +350,11 @@ defmodule RescordWeb.ResidentsLive do
             label="Status"
             filter={[type: :select, prompt: "Any status", options: ResidentWords.options(:status)]}
           >
-            <.state kind={ResidentWords.status_kind(resident.status)}>
-              {ResidentWords.status(resident.status)}
-            </.state>
+            <span data-label="Status">
+              <.state kind={ResidentWords.status_kind(resident.status)}>
+                {ResidentWords.status(resident.status)}
+              </.state>
+            </span>
           </:col>
           <:col :let={resident} field="arrived_on" label="Arrived" sort>
             <span data-label="Arrived">{ResidentWords.date(resident.arrived_on) || "Not yet"}</span>
