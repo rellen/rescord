@@ -214,6 +214,33 @@ defmodule Rescord.Locations do
     end
   end
 
+  @doc "The ids of the locations of `homes_on/3`."
+  @spec place_ids_on(String.t(), Date.t(), keyword) :: [String.t()]
+  def place_ids_on(resident_id, %Date{} = date, opts \\ []),
+    do: resident_id |> homes_on(date, opts) |> Enum.map(& &1.id)
+
+  @doc """
+  The locations where a resident lived at the end of a day of the
+  organisation, the first by name first (issue 36, ADR 0128): `home/2` as of
+  the start of the next day, or as of now for today. Empty when the resident
+  lived nowhere then, or the actor reads no such resident.
+  """
+  @spec homes_on(String.t(), Date.t(), keyword) :: [Ash.Resource.record()]
+  def homes_on(resident_id, %Date{} = date, opts \\ []) do
+    {_start, finish} = Rescord.Accounts.day_range(opts[:tenant], date)
+    as_of = Enum.min([finish, DateTime.utc_now()], DateTime)
+
+    case home(resident_id, Keyword.put(opts, :as_of, as_of)) do
+      {:ok, homes} -> homes |> Enum.map(& &1.location) |> Enum.sort_by(& &1.name)
+      _error -> []
+    end
+  end
+
+  @doc "The id of a node of the tree, and the id of each location inside it."
+  @spec ids_in(map) :: [String.t()]
+  def ids_in(%{location: location, children: children}),
+    do: [location.id | Enum.flat_map(children, &ids_in/1)]
+
   # One time for each run of times in one location without a gap.
   defp join_times(times) do
     times

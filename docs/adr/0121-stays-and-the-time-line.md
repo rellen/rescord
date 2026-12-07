@@ -36,9 +36,10 @@ ended. The medication courses (chart 6) and the story of a resident
    day of the last 12 months, from `Rescord.Residents.stays/1`, in the
    order of the arrivals or of the lengths. A species narrows it. Each
    member can open it.
-6. **No order by location yet**, which the design proposed. It needs the
-   places of a resident over a range, which the story of a resident
-   (chart 10) builds.
+6. **An order by location** (issue 36). The stays come by the name of the
+   first location where the resident lived at the end of the stay, today
+   for a stay that goes on, with `Rescord.Locations.homes_on/3`. A resident
+   with no location comes last, and each row names the location.
 
 ## Consequences
 

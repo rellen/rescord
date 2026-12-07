@@ -266,6 +266,31 @@ defmodule RescordWeb.InsightPagesTest do
       )
     end
 
+    test "a location narrows the cases to the residents who lived there on the day each started",
+         context do
+      admin = [actor: context.administrator, tenant: context.organisation]
+      hutches = Rescord.Locations.add_location!(%{name: "Hutch row"}, admin)
+      {:ok, residents} = Rescord.Residents.residents([load: [:name]] ++ admin)
+
+      # Sage and Pip live in the hutches now, but Pip's case started 21 days
+      # ago, when Pip lived nowhere: that case is not the hutches'.
+      for %{name: name} = resident <- residents, name in ["Sage", "Pip"] do
+        {:ok, _placement} = Rescord.Locations.settle({:resident, resident.id}, hutches.id, admin)
+      end
+
+      context.conn
+      |> visit(context.conditions)
+      |> select("Location", option: "Hutch row")
+      |> assert_has(region("New cases of each condition"),
+        text:
+          "1 new case in the last 12 weeks, and 1 case goes on now. The most in one week was 1 new case of Respiratory infection, in the week of #{Locale.date(Date.beginning_of_week(context.today))}."
+      )
+      |> select("Location", option: "Each location")
+      |> assert_has(region("New cases of each condition"),
+        text: "3 new cases in the last 12 weeks"
+      )
+    end
+
     test "the reports link to it", context do
       context.conn
       |> visit(context.reports)
@@ -366,6 +391,38 @@ defmodule RescordWeb.InsightPagesTest do
       session
       |> select("Order", option: "Length, the longest first")
       |> then(&assert ["Sage", "Biscuit"] = names(&1, list("The stays") |> link(nil)))
+    end
+
+    test "can be in the order of the locations, by name, with no location last", context do
+      admin = [actor: context.administrator, tenant: context.organisation]
+      meadow = Rescord.Locations.add_location!(%{name: "Meadow"}, admin)
+      barn = Rescord.Locations.add_location!(%{name: "Barn"}, admin)
+
+      for {name, days, location} <- [{"Biscuit", 20, meadow}, {"Sage", 10, barn}, {"Pip", 5, nil}] do
+        resident =
+          resident!(context.lists, context.options, %{
+            name: name,
+            arrived_on: Date.add(context.today, -days)
+          })
+
+        if location do
+          {:ok, _placement} =
+            Rescord.Locations.settle({:resident, resident.id}, location.id, admin)
+        end
+      end
+
+      session =
+        context.conn
+        |> visit(~p"/o/#{context.organisation.short_name}/insights/stays")
+
+      assert ["Biscuit", "Sage", "Pip"] = names(session, list("The stays") |> link(nil))
+
+      session = select(session, "Order", option: "Location, by name")
+      assert ["Sage", "Biscuit", "Pip"] = names(session, list("The stays") |> link(nil))
+
+      session
+      |> assert_has(list("The stays"), text: "10 days, in care, in Barn")
+      |> assert_has(list("The stays"), text: "5 days, in care, with no location")
     end
   end
 

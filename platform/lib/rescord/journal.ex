@@ -585,15 +585,31 @@ defmodule Rescord.Journal do
   """
   @spec conditions_by_week([Date.t(), ...], keyword) :: {:ok, map} | {:error, term}
   def conditions_by_week([first | _] = mondays, opts \\ []) do
+    {location_ids, opts} = Keyword.pop(opts, :location_ids)
+
     Episode
     |> Ash.Query.filter((started_on >= ^first or is_nil(ended_on)) and certainty != :ruled_out)
     |> Ash.Query.select([:id, :condition_id, :resident_id, :started_on, :ended_on])
     |> Ash.Query.load(condition: [:label], resident: [:status])
     |> Ash.read(opts)
     |> case do
-      {:ok, episodes} -> {:ok, by_week(episodes, mondays)}
+      {:ok, episodes} -> {:ok, by_week(episodes_in(episodes, location_ids, opts), mondays)}
       {:error, error} -> {:error, error}
     end
+  end
+
+  # Only the cases of residents who lived in one of the locations on the day
+  # that the case started: nil keeps them all.
+  defp episodes_in(episodes, nil, _opts), do: episodes
+
+  defp episodes_in(episodes, location_ids, opts) do
+    wanted = MapSet.new(location_ids)
+
+    Enum.filter(episodes, fn episode ->
+      episode.resident_id
+      |> Rescord.Locations.place_ids_on(episode.started_on, opts)
+      |> Enum.any?(&MapSet.member?(wanted, &1))
+    end)
   end
 
   defp by_week(episodes, mondays) do

@@ -33,10 +33,12 @@ stronger in colour for more new cases, and the cases that go on now.
    month above it where a month starts ("Sept 7", "14", "21"); a screen
    reader hears "Week of 7 September 2026". On a wider screen the names of
    the rows get 8rem.
-4. **No filter by location yet**, which the design proposed. The location
-   of a resident on the day that a case started needs the places of a
-   resident over a range, which the story of a resident (chart 10)
-   builds. The filter comes with it.
+4. **A filter by location** (issue 36). It reads the location of a
+   resident at the end of the day that a case started, with
+   `Rescord.Locations.homes_on/3` (`home/2` as of that day), and keeps the
+   case when that location is the one chosen or is inside it. A resident
+   who lived nowhere on that day is in no location. The cases that go on
+   now are counted the same way.
 
 ## Consequences
 

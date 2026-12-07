@@ -43,6 +43,6 @@ over a time.
   chart has its numbers on the left, so its days do not line up with the
   bars to the pixel. They have the same first and last day.
 - A resident with no arrival starts at its first journal entry.
-- The place filter of chart 3 and the order by place of chart 4, which
-  waited for the places over a time, can now use `homes_between/4`; they
-  are not built.
+- The place filter of chart 3 and the order by place of chart 4 are built
+  (issue 36, ADR 0119 and ADR 0121). They need the place on one day, not
+  over a range, so they use `homes_on/3` and not `homes_between/4`.

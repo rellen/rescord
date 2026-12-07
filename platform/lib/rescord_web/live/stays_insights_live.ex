@@ -20,12 +20,16 @@ defmodule RescordWeb.StaysInsightsLive do
   import RescordWeb.ChartComponents
   import RescordWeb.InsightComponents
 
-  alias Rescord.{Accounts, Lists, Residents}
+  alias Rescord.{Accounts, Lists, Locations, Residents}
   alias RescordWeb.{Chart, Locale, ResidentWords}
 
   @days 365
 
-  @orders [{"Arrival, the first first", "arrival"}, {"Length, the longest first", "length"}]
+  @orders [
+    {"Arrival, the first first", "arrival"},
+    {"Length, the longest first", "length"},
+    {"Location, by name", "place"}
+  ]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -57,7 +61,7 @@ defmodule RescordWeb.StaysInsightsLive do
             Date.compare(&1.arrived_on, today) != :gt)
       )
       |> Enum.map(&Map.put(&1, :days, Date.diff(&1.departed_on || today, &1.arrived_on)))
-      |> sort(order)
+      |> sort(order, options(socket), today)
 
     assign(socket,
       today: today,
@@ -67,9 +71,26 @@ defmodule RescordWeb.StaysInsightsLive do
     )
   end
 
-  # The stays come in the order of the arrivals.
-  defp sort(stays, "length"), do: Enum.sort_by(stays, & &1.days, :desc)
-  defp sort(stays, _arrival), do: stays
+  # The stays come in the order of the arrivals. By place, they come by the name
+  # of the first location where the resident lived at the end of the stay (today
+  # for a stay that goes on), and the residents with no place come last
+  # (issue 36, ADR 0128).
+  defp sort(stays, "length", _options, _today), do: Enum.sort_by(stays, & &1.days, :desc)
+
+  defp sort(stays, "place", options, today) do
+    stays
+    |> Enum.map(fn stay ->
+      place =
+        stay.id
+        |> Locations.homes_on(stay.departed_on || today, options)
+        |> Enum.map_join(", ", & &1.name)
+
+      Map.put(stay, :place, if(place == "", do: nil, else: place))
+    end)
+    |> Enum.sort_by(&{is_nil(&1.place), &1.place})
+  end
+
+  defp sort(stays, _arrival, _options, _today), do: stays
 
   @impl true
   def handle_event("view", %{"stays" => fields}, socket) when is_map(fields) do
@@ -122,14 +143,19 @@ defmodule RescordWeb.StaysInsightsLive do
 
   defp note(%{departed_on: nil} = stay) do
     "#{ResidentWords.arrival(stay.arrival_kind)}, from #{Locale.date(stay.arrived_on)}, " <>
-      "#{Locale.count(stay.days, "day", "days")}, in care"
+      "#{Locale.count(stay.days, "day", "days")}, in care" <> place_note(stay)
   end
 
   defp note(stay) do
     "#{ResidentWords.arrival(stay.arrival_kind)}, #{Locale.date(stay.arrived_on)} to " <>
       "#{Locale.date(stay.departed_on)}, #{Locale.count(stay.days, "day", "days")}, " <>
-      "#{ResidentWords.departure(stay.departure_kind)}"
+      "#{ResidentWords.departure(stay.departure_kind)}" <> place_note(stay)
   end
+
+  # Only the order by place reads the places, so only it names one.
+  defp place_note(%{place: place}) when is_binary(place), do: ", in #{place}"
+  defp place_note(%{place: nil}), do: ", with no location"
+  defp place_note(_stay), do: ""
 
   defp summary([]), do: "No resident was in care in the last 12 months."
 

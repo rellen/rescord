@@ -15,32 +15,69 @@ defmodule RescordWeb.ConditionsInsightsLive do
 
   import RescordWeb.ChartComponents
 
-  alias Rescord.{Accounts, Journal}
+  alias Rescord.{Accounts, Journal, Locations}
   alias RescordWeb.{Chart, JournalWords, Locale}
 
   @weeks 12
 
   @impl true
   def mount(_params, _session, socket) do
+    {:ok, tree} = Locations.tree(options(socket))
+
+    {:ok,
+     socket
+     |> assign(
+       page_title: "Conditions by week",
+       weeks: @weeks,
+       tree: tree,
+       places:
+         for(
+           {node, depth} <- Locations.flat(tree),
+           do: {String.duplicate("– ", depth) <> node.location.name, node.location.id}
+         )
+     )
+     |> assign_counts(nil)}
+  end
+
+  defp options(socket) do
+    [actor: socket.assigns.current_user, tenant: socket.assigns.organisation]
+  end
+
+  # The cases of the residents who lived in a place, or inside it, on the
+  # day that the case started (issue 36, ADR 0128). No place keeps them all.
+  defp assign_counts(socket, location_id) do
     today = Accounts.today(socket.assigns.organisation)
     mondays = Chart.weeks(today, @weeks)
 
+    location_ids =
+      with id when is_binary(id) <- location_id,
+           %{} = node <- Locations.find(socket.assigns.tree, id) do
+        Locations.ids_in(node)
+      else
+        _no_place -> nil
+      end
+
     {:ok, counts} =
-      Journal.conditions_by_week(mondays,
-        actor: socket.assigns.current_user,
-        tenant: socket.assigns.organisation
+      Journal.conditions_by_week(
+        mondays,
+        [location_ids: location_ids] ++ options(socket)
       )
 
-    {:ok,
-     assign(socket,
-       page_title: "Conditions by week",
-       weeks: @weeks,
-       mondays: mondays,
-       counts: counts
-     )}
+    assign(socket,
+      mondays: mondays,
+      counts: counts,
+      form: to_form(%{"location_id" => location_id || ""}, as: :conditions)
+    )
   end
 
   @impl true
+  def handle_event("view", %{"conditions" => %{"location_id" => location_id}}, socket)
+      when is_binary(location_id) do
+    # Only a place of this organisation: the id is looked up in its tree.
+    place = Enum.find_value(socket.assigns.places, fn {_label, id} -> id == location_id && id end)
+    {:noreply, assign_counts(socket, place)}
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
@@ -130,6 +167,18 @@ defmodule RescordWeb.ConditionsInsightsLive do
         Conditions by week
         <:subtitle>Is something spreading among the residents of {@organisation.name}?</:subtitle>
       </.header>
+
+      <.form for={@form} id="conditions-view" phx-change="view" phx-submit="view">
+        <.input
+          :if={@places != []}
+          field={@form[:location_id]}
+          type="select"
+          label="Location"
+          prompt="Each location"
+          options={@places}
+          hint="Counts the cases of the residents who lived there, or inside it, on the day that the case started."
+        />
+      </.form>
 
       <section aria-labelledby="weeks-heading">
         <h2 id="weeks-heading">New cases of each condition</h2>

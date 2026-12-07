@@ -540,6 +540,13 @@ release (ADR 0047).
 
 ### Added
 
+- The insight "Conditions by week" can be narrowed to a location (issue 36,
+  ADR 0128): it counts the cases of the residents who lived in that
+  location, or inside it, on the day that each case started. The insight
+  "Stays" can be put in the order of the locations, by name, with the
+  residents who have no location last, and each row then names the
+  location where the resident lived at the end of the stay (today for a
+  stay that goes on).
 - Each member can keep a saved view of the residents list and of the
   tasks, in each organisation (issue 49, ADR 0137): the filters, the
   search, the sort and the size of a page. Nobody else reads it, a root
