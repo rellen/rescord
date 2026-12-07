@@ -1398,6 +1398,9 @@ release (ADR 0047).
 
 ### Changed
 
+- The colophon names the notifications (Web Push and ntfy), and says that a
+  notification holds the organisation and the kind of news, and no word of a
+  comment (issue 29).
 - Erasing the data of a member, and erasing an account on the page of a root user, now
   sit behind the same confirm step as other removals, in addition to the tick box that
   says an erasure cannot be undone (issue 35).

@@ -83,6 +83,10 @@ defmodule RescordWeb.PageControllerTest do
       assert text(html, main() |> heading(level: 1)) == "Colophon"
       assert title(html) == "Colophon · Rescord"
       assert text(html, main() |> region("Accessibility")) =~ "WCAG"
+
+      assert text(html, built() |> definition("The notifications")) =~
+               "no word of a comment"
+
       refute html =~ ~r/\sclass=/
       # A visitor does not see the version of libvips (issue 37).
       refute text(html, photos()) =~ "This server runs libvips"
@@ -96,5 +100,6 @@ defmodule RescordWeb.PageControllerTest do
     end
   end
 
-  defp photos, do: main() |> region("What Rescord is built with") |> definition("The photos")
+  defp built, do: main() |> region("What Rescord is built with")
+  defp photos, do: built() |> definition("The photos")
 end

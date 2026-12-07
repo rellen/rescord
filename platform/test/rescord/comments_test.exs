@@ -13,7 +13,7 @@ defmodule Rescord.CommentsTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.{Accounts, Comments, Expenses}
+  alias Rescord.{Accounts, Comments, Expenses, Transfers}
   alias Rescord.Comments.Comment
 
   setup do
@@ -175,6 +175,60 @@ defmodule Rescord.CommentsTest do
       assert {:ok, [_, _]} = Comments.comments_on(subject, as(context, context.administrator))
       assert {:ok, []} = Comments.comments_on(subject, as(context, context.kim))
       assert {:ok, []} = Comments.comments_on(subject, as(context, context.visitor))
+    end
+  end
+
+  describe "a comment on a transfer" do
+    test "stays with the refuge that wrote it, and a refuge outside the transfer reads none",
+         context do
+      root = root!()
+      banksia = organisation!(root, "Banksia Rise")
+      {_, banksia_admin} = member!(banksia, :administrator, root)
+      other = organisation!(root, "Coral Cove")
+      {_, other_admin} = member!(other, :administrator, root)
+
+      {:ok, asked} =
+        Transfers.ask_partner(banksia, context.organisation.short_name, actor: banksia_admin)
+
+      {:ok, _} = Transfers.accept_partner(asked, actor: context.administrator)
+
+      pip =
+        resident!(lists!(banksia, root), [actor: banksia_admin, tenant: banksia], %{name: "Pip"})
+
+      {:ok, sent} =
+        Transfers.send_transfer(
+          %{
+            organisation_id: banksia.id,
+            partner_id: context.organisation.id,
+            resident_id: pip.id
+          },
+          actor: banksia_admin
+        )
+
+      subject = {:transfer, sent.id}
+      sender = [actor: banksia_admin, tenant: banksia]
+
+      assert {:ok, _} = Comments.write(subject, %{body: "Pip needs the heat lamp."}, sender)
+
+      assert {:ok, _} =
+               Comments.write(
+                 subject,
+                 %{body: "We collect Pip on Friday."},
+                 as(context, context.administrator)
+               )
+
+      # Each refuge writes and reads in the schema of its own: the partner
+      # never reads what the sender wrote, and the sender never reads the
+      # partner's words.
+      assert {:ok, [%{body: "Pip needs the heat lamp."}]} = Comments.comments_on(subject, sender)
+
+      assert {:ok, [%{body: "We collect Pip on Friday."}]} =
+               Comments.comments_on(subject, as(context, context.administrator))
+
+      # A refuge that is no party of the transfer reads and writes nothing.
+      outside = [actor: other_admin, tenant: other]
+      assert {:ok, []} = Comments.comments_on(subject, outside)
+      assert {:error, _error} = Comments.write(subject, %{body: "Can I see?"}, outside)
     end
   end
 
