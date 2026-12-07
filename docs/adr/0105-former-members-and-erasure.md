@@ -185,8 +185,7 @@ Where it differs from issue 31:
   how they checked who asked. Each organisation of the person gets a
   closed line of the kind `account` that keeps both, so the proof is with
   each organisation that held the data.
-- The invitation email does not link to the notice of the organisation
-  yet.
+- The invitation email links to the notice of the organisation (issue 52).
 
 ## Consequences
 

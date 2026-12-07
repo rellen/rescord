@@ -97,7 +97,11 @@ self:
     machine.succeed("runuser -u postgres -- createdb --owner rescord rescord")
     machine.succeed("rm /var/lib/rescord/files/probe.txt")
 
-    machine.succeed("rescord-restore /var/lib/rescord-backup")
+    # The restore erases again each person whom a marker of the store names
+    # (ADR 0105). The store has no marker here, so it erases nobody, and it
+    # says so.
+    restored = machine.succeed("rescord-restore /var/lib/rescord-backup")
+    assert "Erased again after the restore: 0 people." in restored, f"the restore printed:\n{restored}"
     machine.succeed("systemctl start rescord.service")
     machine.wait_until_succeeds("curl -fsS http://localhost:4000/health | grep -x ok", timeout=900)
     status, output = machine.execute("rescord-bootstrap-root third@rescord.test")
