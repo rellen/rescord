@@ -30,7 +30,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-1: The date filter of a journal and of a stock history counts days in UTC
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #54.
 - Install: any.
 - Steps: 1. Write a journal entry of a resident at 07:00 in Brisbane
   (21:00 UTC the day before). 2. On the journal of the resident, filter
@@ -42,7 +42,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-2: The usage counts at `/root/usage` are not right
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #55.
 - Install: any.
 - Steps: 1. Send a form with a value that Rescord refuses. 2. Open
   `/root/usage`.
@@ -53,7 +53,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-3: The insights of the care leave out a task that was opened again
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #56.
 - Install: any.
 - Steps: 1. Mark a task done, then open it again, then mark it done. 2.
   Open "Care, day by day" and "When the care is done" under Reports.
@@ -66,7 +66,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-4: "Residents in care" draws the capacity of today over the whole year
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #57.
 - Install: any.
 - Steps: 1. Change the capacity of a place. 2. Open "Residents in care"
   under Reports for this year.
@@ -77,7 +77,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-5: A link to a task does not reach a task after the first 50 of a day
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #58.
 - Install: any.
 - Steps: 1. Plan more than 50 tasks for one day. 2. Open the link of the
   51st from a notification or from the first page.
@@ -88,7 +88,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-6: A page says that an invitation is made when its email failed
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #59.
 - Install: any.
 - Steps: 1. Stop the mail server. 2. Invite a member.
 - What happens: the page says that the invitation is made, and the email
@@ -99,7 +99,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-7: A choice filter of a list stays open after a click of a screen reader
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #60.
 - Install: any.
 - Steps: with a screen reader, open a choice filter of a list, such as the
   species on the residents page, and choose a value with the click of the
@@ -109,7 +109,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-8: The count of the active filters of a list leaves out the search
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #61.
 - Install: any.
 - Steps: on the residents page, search for a name, with no filter.
 - What happens: the filters say "0 active" (ADR 0084).
@@ -117,7 +117,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-9: A placement before the resident was recorded names the field, not the reason
 
-- Since: 0.2.0. Fixed in: not yet. Issue: none yet.
+- Since: 0.2.0. Fixed in: not yet. Issue: #62.
 - Install: any.
 - Steps: place a resident with a date before the day when it was
   recorded.
@@ -127,7 +127,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-10: The work of a root user whose root was taken away is from "a person who is not a member now"
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #63.
 - Install: any.
 - Steps: 1. As a root user, change a record of an organisation. 2. Take
   root away from that user. 3. Open the history of the record.
@@ -137,7 +137,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-11: The total of the tax of the expenses is too low after the tax was turned on in a period
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #64.
 - Install: any.
 - Steps: 1. Record expenses with no tax. 2. Turn the tax on, and record
   more. 3. Open the report of the expenses for the whole period.
@@ -148,7 +148,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-12: "Conditions by week" shows no case from before the conditions
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #65.
 - Install: any.
 - Steps: on a server that was upgraded from 0.2.0, open "Conditions by
   week" under Reports.
@@ -159,7 +159,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-13: The timeline of a resident does not show a move of its group
 
-- Since: 0.2.0. Fixed in: not yet. Issue: none yet.
+- Since: 0.2.0. Fixed in: not yet. Issue: #66.
 - Install: any.
 - Steps: 1. Move a group to another place. 2. Open the timeline of a
   resident of the group.
@@ -170,7 +170,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-14: Copies of the journal photos of 0.1.0 keep their place and camera data
 
-- Since: 0.1.0. Fixed in: not yet. Issue: none yet.
+- Since: 0.1.0. Fixed in: not yet. Issue: #67.
 - Install: any; a bucket with versions for the second case.
 - Steps: upgrade a server that has journal photos of 0.1.0.
 - What happens: the cleaning job writes each photo again with no
@@ -183,7 +183,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-15: An older release on a migrated database writes wrong ids on the history
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #68.
 - Install: any.
 - Steps: upgrade, and then start the release before.
 - What happens: each change gets the wrong correlation, operation and
@@ -194,7 +194,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-16: With Docker Compose, a failed rehearsal of an upgrade runs again and again
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #69.
 - Install: Compose.
 - Steps: start a new image whose migrations fail in the rehearsal.
 - What happens: the container stops, Compose starts it again, and the
@@ -205,7 +205,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-17: The pages of an organisation wait while an upgrade is rehearsed
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #70.
 - Install: any.
 - Steps: start a new version while people use the server.
 - What happens: the rehearsal takes the locks of the tables, and the pages
@@ -214,7 +214,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-18: Safari does not sign in on `http://localhost`
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #71.
 - Install: any server that a person opens on plain HTTP at localhost.
 - Steps: open `http://localhost:4000` in Safari, and sign in.
 - What happens: the sign-in does not hold, because the cookie of the
@@ -224,7 +224,7 @@ refuge. Give the next free number. An entry has this form:
 
 ## KF-19: The emails look different in some mail programs
 
-- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Since: the next release. Fixed in: not yet. Issue: #72.
 - Install: any.
 - Steps: open an email of Rescord in Gmail on a phone, or in Outlook.
 - What happens: a program that leaves out the media query shows the light
