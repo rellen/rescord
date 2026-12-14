@@ -393,6 +393,21 @@ defmodule RescordWeb.ChartComponentsTest do
              |> String.trim() ==
                "Jul"
     end
+
+    test "ends a label near the right edge at its tick, so it stays on the screen" do
+      doc =
+        render_component(&timeline/1,
+          id: "stays",
+          label: "The stays",
+          summary: "A time line.",
+          ticks: [%{x: 10.0, label: "7 Dec"}, %{x: 95.24, label: "21 Dec"}],
+          rows: []
+        )
+        |> parse()
+
+      assert attribute(doc, "figure[data-chart=timeline] > svg text", "text-anchor") ==
+               ["start", "end"]
+    end
   end
 
   describe "a journal entry on a time line (ADR 0128)" do

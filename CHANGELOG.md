@@ -1769,6 +1769,11 @@ release (ADR 0047).
 
 ### Fixed
 
+- The time line of the medication courses, and each other time line with
+  dated labels, no longer runs a label past the right edge of a small
+  phone. A label near the end of the scale, such as the Monday of the last
+  day, now ends at its tick instead of starting there. No step is needed at
+  the upgrade.
 - On a phone, each cell of the residents list says its column, as the other
   lists do, and the Stop button of the assistant has the icon that every
   other button that stops has (issue 35).

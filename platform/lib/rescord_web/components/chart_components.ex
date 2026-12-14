@@ -309,7 +309,13 @@ defmodule RescordWeb.ChartComponents do
     ~H"""
     <figure data-chart="timeline">
       <svg aria-hidden="true" focusable="false">
-        <text :for={tick <- @ticks} x={"#{tick.x}%"} y="75%" data-minor={tick[:minor]}>
+        <text
+          :for={tick <- @ticks}
+          x={"#{tick.x}%"}
+          y="75%"
+          text-anchor={if tick.x > 85, do: "end", else: "start"}
+          data-minor={tick[:minor]}
+        >
           {tick.label}
         </text>
       </svg>
