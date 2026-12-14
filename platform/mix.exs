@@ -95,10 +95,10 @@ defmodule Rescord.MixProject do
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
-      {:ash, "~> 3.39"},
+      {:ash, "~> 3.42"},
       {:ash_boundary, "~> 0.2.0"},
       {:cinder, "~> 0.18"},
-      {:ash_authentication, "~> 4.15"},
+      {:ash_authentication, "~> 4.15.4"},
       # Ash needs a SAT solver for its policies. This one is plain Elixir.
       {:simple_sat, "~> 0.1"},
       # The time zone rules, for the time zone of an organisation (ADR 0026).
@@ -120,13 +120,13 @@ defmodule Rescord.MixProject do
       {:hammer, "~> 7.5"},
       {:igniter, "~> 0.6", only: [:dev, :test]},
       {:usage_rules, "~> 1.3", only: [:dev]},
-      {:phoenix, "~> 1.8.16"},
+      {:phoenix, "~> 1.8.19"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_view, "~> 1.2.0"},
+      {:phoenix_live_view, "~> 1.2.16"},
       {:lazy_html, ">= 0.1.0", only: :test},
       # The browser tests (ADR 0023).
       {:phoenix_test, "~> 0.14.0", only: :test, runtime: false},

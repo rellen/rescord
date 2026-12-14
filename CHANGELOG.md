@@ -1876,6 +1876,29 @@ release (ADR 0047).
 
 ### Security
 
+- The dependencies are updated for the 15 advisories that `mix hex.audit`
+  found on 14 December 2026. Each is fixed in the new version: Phoenix
+  1.8.19 for CVE-2026-121807 (GHSA-mp48-9ff3-7rrv), a socket message that
+  takes much memory to decode; Phoenix LiveView 1.2.16 for
+  CVE-2026-144442 (GHSA-j3px-pm98-mpw3), script injection through the tag
+  name of `Phoenix.Component.dynamic_tag/1`; Ash 3.42.0 for
+  CVE-2026-118894 (GHSA-xv53-f8w2-j667), a calculation that read
+  relationships with no policy after a load through an embedded value,
+  and CVE-2026-141127 (GHSA-c5mm-c94g-vcg5), a bulk update that fell back
+  from atomic to stream and skipped the read policies; AshAuthentication
+  4.15.4 for CVE-2026-142372 (GHSA-w35m-cw7f-6fpm), an OAuth sign-in that
+  matched an account by its upsert identity (Rescord has no OAuth
+  strategy); Mint 1.12.0 for six advisories of its HTTP client
+  (CVE-2026-144982, -134902, -144881, -143856, -142018 and -140329), the
+  client under Req; HPAX 1.1.1 for CVE-2026-129527,
+  -139970 and -144493, three faults of HTTP/2 header compression; and
+  Decimal 3.2.1 for CVE-2026-137152 (GHSA-qmqp-j3wm-3563), a long run of
+  zeros that made `Decimal.parse/1` take the processor. `mix.exs` now asks
+  for the new Ash, AshAuthentication, Phoenix and Phoenix LiveView.
+  Also moved: vix 0.45.0, mdex 0.15.2, Plug 1.20.6, Bandit 1.16.0, Ecto 3.15,
+  Localize 1.14.2, ExMoney 6.4.0, Oban 2.24.3, Oban Web 2.13.3, Swoosh
+  1.31.1, ReqLLM 1.32.0, Spark 2.7.12 and others of the lock. No step is
+  needed at the upgrade, and no migration comes with these versions.
 - Four dependencies are updated for advisories that `mix hex.audit` found on
   6 December 2026: Ash 3.39.2 for CVE-2026-140867 (GHSA-x7q7-6hpv-55jq),
   aggregates that skipped the read policies of the records they read;
