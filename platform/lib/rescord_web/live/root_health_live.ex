@@ -125,8 +125,7 @@ defmodule RescordWeb.RootHealthLive do
         </p>
         <p :if={!@offer.web_push && !@offer.ntfy}>
           The server sends no notifications yet. Turn on Web Push or ntfy on the page
-          <.link navigate={~p"/root/push"}>Notifications on devices</.link>
-          first.
+          <.link navigate={~p"/root/push"}>Notifications on devices</.link> first.
         </p>
         <form id="alerts-form" phx-submit="watch">
           <input type="hidden" name="alerts[watch]" value="false" />

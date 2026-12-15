@@ -1881,6 +1881,21 @@ release (ADR 0047).
 
 ### Security
 
+- The dependencies are updated for the four advisories and the retired
+  package that `mix hex.audit` found on 15 December 2026. Each is fixed in
+  the new version: Ash 3.42.1 for CVE-2026-141257 (GHSA-rgqh-jxx7-cpm4),
+  an `authorize?` option of `nil` that turned authorization off, and for
+  CVE-2026-137151 (GHSA-qmj4-g995-rwcp), a bulk update or destroy on a
+  query built for a read action that changed and returned records the
+  policies do not allow; Phoenix LiveView 1.2.18 for CVE-2026-147458
+  (GHSA-2q9v-377w-w77r), swapped session and static tokens that skipped
+  the `on_mount` hooks of a `live_session`, and for CVE-2026-144882
+  (GHSA-f9gv-6744-g3xg), a join parameter from the client that skipped the
+  shutdown on `push_navigate/2`; and Postgrex 0.23.1, because 0.23.0 was
+  retired for a security issue in SCRAM authentication. `mix.exs` now asks
+  for these versions. Also moved: AshPhoenix 2.3.27, Localize 1.14.3, Mint
+  1.12.1 and Xema 0.17.11. No step is needed at the upgrade, and no
+  migration comes with these versions.
 - The dependencies are updated for the 15 advisories that `mix hex.audit`
   found on 14 December 2026. Each is fixed in the new version: Phoenix
   1.8.19 for CVE-2026-121807 (GHSA-mp48-9ff3-7rrv), a socket message that

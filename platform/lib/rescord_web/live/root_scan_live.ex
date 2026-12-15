@@ -109,8 +109,7 @@ defmodule RescordWeb.RootScanLive do
         </p>
         <p>
           A photo is not scanned: Rescord writes each photo again from its pixels, with nothing else in it. The PDFs that Rescord has already are not scanned. clamd runs apart from Rescord, and its signatures take a few GB of memory. Its
-          <code>StreamMaxLength</code>
-          must be at least 20M, the largest file of Rescord.
+          <code>StreamMaxLength</code> must be at least 20M, the largest file of Rescord.
         </p>
       </section>
 
