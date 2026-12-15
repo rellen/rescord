@@ -136,6 +136,9 @@ defmodule Rescord.MixProject do
       {:a11y_audit, "~> 0.6.0", only: :test},
       # Mutation testing, with `mix test.mutation` (ADR 0104).
       {:muex, "~> 0.13", only: [:dev, :test], runtime: false},
+      # Test impact analysis for ExUnit (`mix test.tia`): runs the tests that a
+      # change can reach. Only the dependency is here; no task uses it yet.
+      {:laser_beam_tia, "~> 0.3.6", only: [:dev, :test], runtime: false},
       # Rewrites the code to a house style at `mix format` (ADR 0147, issue 30).
       # It needs Credo, which `mix credo` runs in CI too.
       {:quokka, "~> 2.13", only: [:dev, :test], runtime: false},

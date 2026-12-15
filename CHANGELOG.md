@@ -1042,6 +1042,10 @@ release (ADR 0047).
   test notices. The workflow runs each Monday on the lines that changed
   since the last release, and by hand. It never makes a check fail, and the
   release holds none of it: an operator has nothing to do.
+- For a person who changes Rescord: the package `laser_beam_tia` (test impact
+  analysis for ExUnit, `mix test.tia`) is a new dependency, for the `dev` and
+  `test` environments only. Nothing uses it yet, and the release holds none of
+  it: an operator has nothing to do.
 - Usage counts (ADR 0098): Rescord counts, for each day, how often each
   feature of the server is used: the pages that open, the actions that
   people run and the files that it sends, with no person, organisation or
