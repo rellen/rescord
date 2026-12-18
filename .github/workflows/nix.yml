@@ -56,7 +56,7 @@ jobs:
       # they are in the closure of the units of that machine. A commit that
       # changes no file of the package (only tests, say) then needs no
       # build at all.
-      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
         with:
           name: rescord
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
