@@ -159,7 +159,7 @@ defmodule Rescord.MixProject do
       {:req_s3, "~> 0.2.5"},
       # The photos of a resident: their metadata, rotation and thumbnails,
       # through libvips (ADR 0055).
-      {:image, "~> 0.74"},
+      {:image, "~> 1.0"},
       # The reports as PDF: Typst, with its compiler as a native library
       # (ADR 0076).
       {:ash_typst, "~> 0.6.1"},
