@@ -1885,6 +1885,20 @@ release (ADR 0047).
 
 ### Security
 
+- The dependencies are updated for the three advisories that `mix hex.audit`
+  found on 21 December 2026. Each is fixed in the new version: Oban Web
+  2.13.4 for CVE-2026-146897 (GHSA-hfx3-3q4m-rqmw), a stored HTML injection
+  through the highlighted search suggestions of the Oban Web dashboard, which
+  root users reach at `/root/oban`, and for CVE-2026-152186
+  (GHSA-w6r9-q7f6-fcc4), a secret key base written into the standalone image
+  of Oban Web, which Rescord does not use; and Cinder 0.18.2 for
+  CVE-2026-152221 (GHSA-2f46-hq37-qp9j), where the filters, searches and
+  sorts of a Cinder list could disclose what the Ash policies restrict.
+  `mix.exs` now asks for these versions. Also moved: Gettext 1.1.0 (Cinder
+  0.18.2 no longer holds it back), ex_money 6.5.0, MDEx 0.15.3 with
+  mdex_native 0.4.0, Hammer 7.6.1, Peep 6.1.0, ReqLLM 1.33.0, Vix 0.46.0
+  and a few more. No step is needed at the upgrade, and no migration comes
+  with these versions.
 - The dependencies are updated for the four advisories and the retired
   package that `mix hex.audit` found on 15 December 2026. Each is fixed in
   the new version: Ash 3.42.1 for CVE-2026-141257 (GHSA-rgqh-jxx7-cpm4),

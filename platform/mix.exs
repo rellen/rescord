@@ -90,14 +90,14 @@ defmodule Rescord.MixProject do
       {:ash_oban, "~> 0.2"},
       {:oban, "~> 2.0"},
       # The jobs of Oban, for a root user, at `/root/oban` (ADR 0110).
-      {:oban_web, "~> 2.13"},
+      {:oban_web, "~> 2.13.4"},
       {:ash_workflow, "~> 0.12"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
       {:ash, "~> 3.42.1"},
       {:ash_boundary, "~> 0.2.0"},
-      {:cinder, "~> 0.18"},
+      {:cinder, "~> 0.18.2"},
       {:ash_authentication, "~> 4.15.4"},
       # Ash needs a SAT solver for its policies. This one is plain Elixir.
       {:simple_sat, "~> 0.1"},

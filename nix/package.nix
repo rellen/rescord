@@ -41,7 +41,7 @@ let
   # hash is the one that the file `checksum-Elixir.MDExNative.Native.exs`
   # of that package gives for the name, as `nix hash convert` writes it.
   mdexNative = rec {
-    version = "0.3.8";
+    version = "0.4.0";
     target =
       {
         x86_64-linux = "x86_64-unknown-linux-gnu";
@@ -53,8 +53,8 @@ let
       url = "https://github.com/leandrocp/mdex_native/releases/download/v${version}/${name}";
       hash =
         {
-          x86_64-linux = "sha256-XYTTHkiFIWGsiD0Ti2R7MGbODDf7nD+iKlViG/xT0oc=";
-          aarch64-linux = "sha256-8A6hPBpxYU6fwr0zRlZlh6kLfOwOHZZe2jNlF0DDQC8=";
+          x86_64-linux = "sha256-BcHLQoY+3pC3MNY1DdxjlUdiVCGW3ItriF9AsZZ0RCQ=";
+          aarch64-linux = "sha256-M4mEZHyXuxregxqEBYwnBh2IQq9IL+HoWSJtNnGTnVQ=";
         }
         .${stdenv.hostPlatform.system};
     };
@@ -100,7 +100,7 @@ let
   mixFodDeps = beamPackages.fetchMixDeps {
     pname = "rescord-deps";
     inherit version src;
-    hash = "sha256-T9+utBzduu6u5Fojf7P/aY95nN3CnfXSaDI63ZqSflQ=";
+    hash = "sha256-50H4uIv0RC7PNiOV7WGwB458pVvrNQP71M7B/dO7B6o=";
   };
 in
 beamPackages.mixRelease {
