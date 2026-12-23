@@ -2,7 +2,7 @@
 page: privacy
 powers: privacy
 
-Open "Menu", choose "Members", then "Privacy". Each member opens the page. Under "Your data", a member sees their own requests and asks for an erasure with the button "Ask", the name of the organisation, "to erase my data". The rest of the page needs the power "Work on the requests to erase data, erase a member who asked, and keep the privacy settings and notice". A member whose role lacks it sees only their own data and requests.
+Choose "Members" under "More", or under "Menu" on a phone, then "Privacy". Each member opens the page. Under "Your data", a member sees their own requests and asks for an erasure with the button "Ask", the name of the organisation, "to erase my data". The rest of the page needs the power "Work on the requests to erase data, erase a member who asked, and keep the privacy settings and notice". A member whose role lacks it sees only their own data and requests.
 
 To erase a member who asked:
 1. Their request waits under "Requests that wait". A request that came by email, by letter or in person is first recorded under "Record a request", with "Record the request".

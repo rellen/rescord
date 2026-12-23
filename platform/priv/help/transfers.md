@@ -2,7 +2,7 @@
 page: transfers
 powers: transfers
 
-Open "Menu", press the name of the organisation, then "See the transfers". The link "Partner refuges" there opens the partner refuges.
+Press the name of the organisation, at the top of the page or under "Menu" on a phone, then "See the transfers". The link "Partner refuges" there opens the partner refuges.
 
 To agree a partner refuge, on that page give the "Short name of the refuge" under "Ask a refuge", and press "Ask the refuge". It becomes a partner refuge when it accepts. A question from another refuge shows under "Partnerships" with "Accept" and "Decline". A refuge on another server is recorded with its partner card instead.
 

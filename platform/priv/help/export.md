@@ -4,8 +4,8 @@ powers: export
 
 The export is one ZIP file with a CSV file for each table of the data of the organisation, and a file README.txt that says what each file and column holds. It reads each table as you, so it holds what your role can read.
 
-1. Open the menu and choose its first entry, the name of the organisation.
-2. Under "The parts of" the organisation, press "Export the data".
+1. Choose the name of the organisation, at the top of the page or under "Menu" on a phone.
+2. Under "Other pages", press "Export the data".
 3. In "Day", choose the day: the export holds the data as it stood at the end of that day, in the time zone of the organisation. Today is chosen at first.
 4. Press "Download the export".
 

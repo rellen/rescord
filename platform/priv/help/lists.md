@@ -4,7 +4,7 @@ powers: lists
 
 The lists of values are the choices in the forms of the organisation: Species, Breed, Colour, Size class, Coat, Temperament, Identifier kind, Group kind, Location kind, Condition, Measure kind, Procedure kind, Unit, Task kind, Item category and Expense category. A value is shared, from Rescord, or local, of the organisation alone.
 
-Open "Menu" and choose "Lists", or choose "See the lists of values" on the home page of the organisation. Each member opens the page and reads each list. A member whose role lacks the power "Change the lists of values" reads the page and changes nothing.
+Choose "Lists" under "More", or under "Menu" on a phone. Each member opens the page and reads each list. A member whose role lacks the power "Change the lists of values" reads the page and changes nothing.
 
 To add a value to a list:
 1. Under the list, choose "Add a value to" and the name of the list.

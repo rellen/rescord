@@ -2,7 +2,7 @@
 page: members
 powers: members
 
-Open "Menu" and choose "Members", or choose "See the members" on the home page of the organisation. Each member opens the page and reads the members and the role of each one. A member whose role lacks the power "Invite a person, give a member a role, and remove a member" reads the page and changes nothing.
+Choose "Members" under "More", or under "Menu" on a phone. Each member opens the page and reads the members and the role of each one. A member whose role lacks the power "Invite a person, give a member a role, and remove a member" reads the page and changes nothing.
 
 To invite a person:
 1. Under "Invite a person", type their "Email address".

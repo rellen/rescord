@@ -6,7 +6,7 @@ A role says what a member may do. Each member has one role. Each role reads the 
 
 Each organisation starts with two roles, named "Administrator" and "Member" at first. The administrator role has each power, and it always keeps the power to define the roles and the power to change the members. The member role starts with the powers to record residents, place them in locations, write journal entries, work on tasks, record stock, subscribe to a calendar feed, record expenses, write comments and sign up for shifts.
 
-Open "Menu", choose "Members", then "The roles", or choose "See the roles" on the home page of the organisation. Each member opens the page and reads each role and its powers. A member whose role lacks the power "Define the roles, and what each one may do" reads the page and changes nothing.
+Choose "Members" under "More", or under "Menu" on a phone, then "The roles". Or choose "See the roles" on the home page of the organisation. Each member opens the page and reads each role and its powers. A member whose role lacks the power "Define the roles, and what each one may do" reads the page and changes nothing.
 
 To define a role:
 1. Choose "New role".

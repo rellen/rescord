@@ -2,7 +2,7 @@
 page: settings
 powers: settings
 
-Open "Menu" and choose "Settings", or choose "See the settings" on the home page of the organisation. Each member opens the page and reads each setting. A member whose role lacks the power "Change the settings of the organisation" reads the page and changes nothing.
+Choose "Settings" under "More", or under "Menu" on a phone. Each member opens the page and reads each setting. A member whose role lacks the power "Change the settings of the organisation" reads the page and changes nothing.
 
 Each setting has its own part and its own button:
 1. "Time zone", which says what today is: type a time zone and choose "Save the time zone".
