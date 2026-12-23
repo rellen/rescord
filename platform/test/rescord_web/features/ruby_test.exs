@@ -161,8 +161,8 @@ defmodule RescordWeb.Features.RubyTest do
     |> then(fn session ->
       ruby = box(session, site() |> link("Ruby"))
       bell = box(session, site() |> link(~r/^Notifications/))
-      # The first link of the second row: the parts of the organisation.
-      parts = box(session, site() |> link("Wattle Creek"))
+      # The first link of the second row: the parts of each day.
+      parts = box(session, site() |> link("Tasks"))
 
       assert ruby["width"] > 0, "the link to Ruby is not in view"
       assert ruby["bottom"] <= parts["top"], "the link to Ruby is below the first row"
