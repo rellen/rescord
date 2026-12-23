@@ -95,16 +95,57 @@ header > nav ul {
   list-style: none;
 }
 
-/* The second list is the account: who is signed in, and the way out. */
-header > nav ul + ul {
+/* The last list is the account: who is signed in, and the way out. */
+header > nav > [popover] > ul + ul {
   margin-block-start: 0.5rem;
   padding-block-start: 0.5rem;
   border-block-start: 1px solid var(--border);
 }
 
+/*
+ * The parts of an organisation are in groups (ADR 0148). On a phone each
+ * group has its name above it, and its links side by side. The names are
+ * short, so two columns fit a screen of 320px.
+ */
+header > nav li > ul {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  column-gap: 0.5rem;
+}
+
+header > nav li:has(> ul) > span {
+  display: block;
+  padding: 0.75rem 0.75rem 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* The group of the organisation is a popover on a wide screen. In the sheet
+   of a phone it is a group as each other one, with no button. */
+header > nav li > ul[popover] {
+  position: static;
+  inset: auto;
+  display: grid;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+header > nav li > button[popovertarget] {
+  display: none;
+}
+
 /* A link of the site nav is a row that a finger presses, with the icon of
    its part before the words. */
 header > nav > a:not(:first-child),
+header > nav > [popover] > a,
 header > nav ul a {
   display: flex;
   gap: 0.5rem;
@@ -118,6 +159,7 @@ header > nav ul a {
 
 @media (hover: hover) {
   header > nav > a:not(:first-child):hover,
+  header > nav > [popover] > a:hover,
   header > nav ul a:hover {
     background: var(--tint);
   }
@@ -138,6 +180,7 @@ header > nav ul span {
 
 /* The part of the site that the reader is in: bold, and on a ground of the
    lead colour. */
+header > nav > [popover] > a[aria-current],
 header > nav ul [aria-current] {
   font-weight: 600;
   color: var(--accent);
@@ -145,15 +188,15 @@ header > nav ul [aria-current] {
 }
 
 /*
- * A wide screen has room for the whole menu, so it is in the page and has
- * no button. The first row is the name of the site and the account. The
- * second row is the parts of the organisation. Two rows hold a long name of
- * an organisation and a long address, which one row does not.
+ * A wide screen has room for the menu in the page, so it has no button Menu.
+ * The first row is the name of the site, the organisation and the account.
+ * The second row is the parts of each day, and at its end the button More,
+ * which opens the parts of the organisation (ADR 0148).
  */
 @media (width >= 60rem) {
   header > nav {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
     gap: 0 1.5rem;
   }
 
@@ -165,20 +208,34 @@ header > nav ul [aria-current] {
     justify-self: end;
   }
 
+  header > nav > a[href$="/sign-in"] {
+    grid-column: -2 / -1;
+  }
+
   /* The bell (issue 29) is the last cell of the first row, after the
      account, so that the parts keep the second row to themselves. */
   header > nav:has(> a[href$="/notifications"]) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
   }
 
   header > nav > a[href$="/notifications"] {
     grid-row: 1;
-    grid-column: 3;
+    grid-column: 4;
   }
 
-  /* The popover is not a box here: its lists are parts of the grid. */
+  /* The popover of the menu is not a box here: its parts are cells of the
+     grid. */
   header > nav > [popover] {
     display: contents;
+  }
+
+  /* The organisation is beside the name of the site. A long name breaks
+     onto a second line. */
+  header > nav > [popover] > a {
+    grid-row: 1;
+    grid-column: 2;
+    min-inline-size: 0;
+    margin-inline-start: -0.75rem;
   }
 
   header > nav ul {
@@ -188,9 +245,9 @@ header > nav ul [aria-current] {
     align-items: center;
   }
 
-  header > nav ul:last-child {
+  header > nav > [popover] > ul:last-of-type {
     grid-row: 1;
-    grid-column: 2;
+    grid-column: 3;
     flex-wrap: nowrap;
     justify-content: end;
     min-inline-size: 0;
@@ -199,30 +256,91 @@ header > nav ul [aria-current] {
     border: none;
   }
 
-  header > nav ul:first-child:not(:last-child) {
+  header > nav > [popover] > ul:first-of-type:not(:last-of-type) {
     grid-row: 2;
     grid-column: 1 / -1;
-    gap: 0;
     margin-inline: -0.375rem;
     padding-block-end: 0.375rem;
   }
 
-  /* The parts of a large rescue, each with its icon, fit one row of a
-     screen of 1280 pixels: their links are closer here than in the sheet
-     of a phone. */
-  header > nav ul:first-child:not(:last-child) a {
-    gap: 0.25rem;
-    padding-inline: 0.375rem;
+  /* The button More is at the end of the row. */
+  header > nav li:has(> button[popovertarget]) {
+    margin-inline-start: auto;
+  }
+
+  /* One row has no room for the names of the groups. Each name stays for a
+     screen reader, as the name of its list. */
+  header > nav li:has(> ul) > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  header > nav li > button[popovertarget] {
+    display: inline-flex;
+    padding: 0.25rem 0.75rem;
+    font-weight: 400;
+    color: inherit;
+    background: none;
+    border-color: transparent;
+  }
+
+  header > nav li:has(> ul [aria-current]) > button[popovertarget] {
+    font-weight: 600;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  header > nav li > ul[popover]:not(:popover-open) {
+    display: none;
+  }
+
+  /* The list of the button More. A browser with anchor positioning puts it
+     below the button. Another one puts it below the bar, at the end of the
+     page width. */
+  header > nav li > ul[popover]:popover-open {
+    position: fixed;
+    inset: calc(2 * var(--bar-size)) max(var(--gutter), (100% - var(--measure)) / 2) auto auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    inline-size: 14rem;
+    padding: 0.5rem;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  @supports (position-area: bottom) {
+    header > nav li > button[popovertarget] {
+      anchor-name: --site-more;
+    }
+
+    header > nav li > ul[popover]:popover-open {
+      inset: auto;
+      position-area: bottom span-left;
+      position-anchor: --site-more;
+    }
   }
 
   /* A long address breaks onto a second line, as on a phone: all of it
      shows, with no tooltip (WCAG 1.4.13). */
-  header > nav ul:last-child > li:has(> span) {
+  header > nav > [popover] > ul:last-of-type > li:has(> span) {
     min-inline-size: 0;
   }
 
-  header > nav ul a {
+  header > nav a {
     white-space: nowrap;
+  }
+
+  header > nav > [popover] > a {
+    white-space: normal;
   }
 }
 

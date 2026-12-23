@@ -1402,6 +1402,10 @@ release (ADR 0047).
 
 ### Changed
 
+- The site menu is in groups. On a wide screen the organisation is beside
+  the name of the site, and Tools, Reports, Lists, Members and Settings are
+  under a button "More". A phone shows the parts under the names Animals,
+  Supplies and Organisation, in two columns (ADR 0148).
 - On the first page, the words "Sign in" in "Sign in to go on." are now a link to the
   sign-in form.
 - The colophon names the notifications (Web Push and ntfy), and says that a

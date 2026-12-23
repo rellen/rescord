@@ -44,11 +44,13 @@ Each point below is fixed unless it says otherwise.
 1. **The menu took five lines of a phone**, about 225 of 780 pixels, at the
    top of each page. It is now one bar with the button Menu, which opens
    the menu as a sheet below the bar. The menu is a popover of HTML, with
-   no script.
+   no script. Since ADR 0148 the sheet shows the parts in groups, each
+   under its name, in two columns.
 2. **On a wide screen the menu wrapped** when the address of the person or
    the name of the organisation was long. From 60rem the menu has two rows
    by design: the name of the site and the account, then the parts of the
-   organisation. A long address ends in an ellipsis.
+   organisation. Since ADR 0148 the parts of the organisation itself are
+   under the button More, so that the second row holds seven things. A long address ends in an ellipsis.
 3. **The menu did not say which part the page is in.** The stylesheet had
    the rule, and no page set `aria-current`. Each page now names its part.
 4. **A long page had the menu only at its top.** The page of a resident is
