@@ -153,7 +153,7 @@ defmodule RescordWeb.Layouts do
     ~H"""
     <ul>
       <li>
-        <.part navigate={"#{@base}/tasks"} section={:tasks} at={@section} shortcut="g t">
+        <.part navigate={"#{@base}/tasks"} section={:tasks} at={@section} data-shortcut="g t">
           {gettext("Tasks")}
         </.part>
       </li>
@@ -161,12 +161,17 @@ defmodule RescordWeb.Layouts do
         <span id="menu-animals">{gettext("Animals")}</span>
         <ul aria-labelledby="menu-animals">
           <li>
-            <.part navigate={"#{@base}/residents"} section={:residents} at={@section} shortcut="g r">
+            <.part
+              navigate={"#{@base}/residents"}
+              section={:residents}
+              at={@section}
+              data-shortcut="g r"
+            >
               {gettext("Residents")}
             </.part>
           </li>
           <li>
-            <.part navigate={"#{@base}/groups"} section={:groups} at={@section} shortcut="g g">
+            <.part navigate={"#{@base}/groups"} section={:groups} at={@section} data-shortcut="g g">
               {gettext("Groups")}
             </.part>
           </li>
@@ -181,12 +186,22 @@ defmodule RescordWeb.Layouts do
         <span id="menu-supplies">{gettext("Supplies")}</span>
         <ul aria-labelledby="menu-supplies">
           <li>
-            <.part navigate={"#{@base}/inventory"} section={:inventory} at={@section} shortcut="g i">
+            <.part
+              navigate={"#{@base}/inventory"}
+              section={:inventory}
+              at={@section}
+              data-shortcut="g i"
+            >
               {gettext("Inventory")}
             </.part>
           </li>
           <li>
-            <.part navigate={"#{@base}/expenses"} section={:expenses} at={@section} shortcut="g e">
+            <.part
+              navigate={"#{@base}/expenses"}
+              section={:expenses}
+              at={@section}
+              data-shortcut="g e"
+            >
               {gettext("Expenses")}
             </.part>
           </li>
@@ -234,12 +249,12 @@ defmodule RescordWeb.Layouts do
   attr :navigate, :string, required: true
   attr :section, :atom, required: true
   attr :at, :atom, required: true, doc: "the part that the page is in"
-  attr :shortcut, :string, default: nil
+  attr :rest, :global, doc: "the `data-shortcut` of the link (issue 40)"
   slot :inner_block, required: true
 
   defp part(assigns) do
     ~H"""
-    <.link navigate={@navigate} data-shortcut={@shortcut} aria-current={current(@at, @section)}>
+    <.link navigate={@navigate} aria-current={current(@at, @section)} {@rest}>
       <.icon name={Icons.section(@section)} /> {render_slot(@inner_block)}
     </.link>
     """
