@@ -369,6 +369,8 @@ in `CHANGELOG.md` names the KF number.
     child of the `<li>`: the stylesheet makes rows of it.
   - Pass `section` to `Layouts.app`, so that the site menu marks the part
     that the page is in.
+  - A new part of the site goes into a group of the site menu (ADR 0148):
+    under its button "More", unless a member uses the part each day.
   - Prefer HTML and CSS to a script: `popover`, `<details>`, `:has()`.
   - Wrap a `:hover` rule in `@media (hover: hover)`.
   - `RescordWeb.Features.PhoneTest` visits each kind of page with the

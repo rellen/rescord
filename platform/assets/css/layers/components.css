@@ -2693,21 +2693,20 @@ section[aria-label="Conversation"] h2 > svg {
 }
 
 /* A wide screen keeps the link of the bar, in the first row between the
-   account and the bell: the row of the parts of a large rescue is full at
-   1280 pixels. The menu has no second link to Ruby: the bar is in the same
-   navigation, and one link says it once. */
+   account and the bell. The menu has no second link to Ruby: the bar is in
+   the same navigation, and one link says it once. */
 @media (width >= 60rem) {
   header > nav:has(> a[href$="/ruby"]) {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   }
 
   header > nav > a[href$="/ruby"] {
     grid-row: 1;
-    grid-column: 3;
+    grid-column: 4;
   }
 
   header > nav:has(> a[href$="/ruby"]) > a[href$="/notifications"] {
-    grid-column: 4;
+    grid-column: 5;
   }
 }
 

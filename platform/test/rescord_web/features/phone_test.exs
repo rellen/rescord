@@ -420,8 +420,8 @@ defmodule RescordWeb.Features.PhoneTest do
         const root = document.documentElement;
         return {
           button: box("button[popovertarget]").width,
-          account: box("#site-menu ul:last-child").bottom,
-          parts: box("#site-menu ul:first-child").top,
+          account: box("#site-menu > ul:last-of-type").bottom,
+          parts: box("#site-menu > ul:first-of-type").top,
           bar: box("header").height,
           wider: root.scrollWidth - root.clientWidth
         };
@@ -434,6 +434,52 @@ defmodule RescordWeb.Features.PhoneTest do
         assert menu["wider"] == 0
       end
     )
+    # The parts of the organisation are under the button More (ADR 0148),
+    # whose list opens below it, in the screen.
+    |> refute_more_open()
+    |> click_button("More")
+    |> assert_more_open()
+    |> evaluate(
+      """
+      (() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const list = box("#site-more");
+        const button = box("[popovertarget=site-more]");
+        return {
+          below: list.top - button.bottom,
+          inside: list.left >= 0 && list.right <= window.innerWidth
+        };
+      })()
+      """,
+      fn more ->
+        assert more["below"] >= -1, "the list of More covers its button"
+        assert more["below"] <= 8, "the list of More is #{more["below"]}px below its button"
+        assert more["inside"], "the list of More is wider than the screen"
+      end
+    )
+    # The Tab key that leaves the list closes it (ADR 0111).
+    |> evaluate("Array.from(document.querySelectorAll('#site-more a')).at(-1).focus()")
+    |> press("#site-more :focus", "Tab")
+    |> refute_more_open()
+    # A part under More is marked on its link, and on the button.
+    |> click_button("More")
+    |> click(site() |> link("Members"))
+    |> assert_has(main() |> heading(level: 1), text: "Members")
+    |> assert_connected()
+    |> refute_more_open()
+    |> evaluate(
+      "getComputedStyle(document.querySelector('[popovertarget=site-more]')).fontWeight",
+      fn weight -> assert weight == "600", "the button More does not mark its part" end
+    )
+  end
+
+  defp assert_more_open(session), do: more_open(session, true)
+  defp refute_more_open(session), do: more_open(session, false)
+
+  defp more_open(session, open?) do
+    evaluate(session, "document.querySelector('#site-more').matches(':popover-open')", fn open ->
+      assert open == open?, "the list of More is #{if open, do: "open", else: "closed"}"
+    end)
   end
 
   defp site, do: banner() |> navigation("Site")

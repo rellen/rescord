@@ -96,110 +96,15 @@ defmodule RescordWeb.Layouts do
           <.icon name="bars" /> {gettext("Menu")}
         </button>
         <div :if={@current_user} id="site-menu" popover>
-          <ul :if={@organisation}>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}"}
-                data-shortcut="g h"
-                aria-current={current(@section, :home)}
-              >
-                <.icon name={Icons.section(:home)} /> {@organisation.name}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/tasks"}
-                data-shortcut="g t"
-                aria-current={current(@section, :tasks)}
-              >
-                <.icon name={Icons.section(:tasks)} /> {gettext("Tasks")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/residents"}
-                data-shortcut="g r"
-                aria-current={current(@section, :residents)}
-              >
-                <.icon name={Icons.section(:residents)} /> {gettext("Residents")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/groups"}
-                data-shortcut="g g"
-                aria-current={current(@section, :groups)}
-              >
-                <.icon name={Icons.section(:groups)} /> {gettext("Groups")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/housing"}
-                aria-current={current(@section, :housing)}
-              >
-                <.icon name={Icons.section(:housing)} /> {gettext("Housing")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/inventory"}
-                data-shortcut="g i"
-                aria-current={current(@section, :inventory)}
-              >
-                <.icon name={Icons.section(:inventory)} /> {gettext("Inventory")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/expenses"}
-                data-shortcut="g e"
-                aria-current={current(@section, :expenses)}
-              >
-                <.icon name={Icons.section(:expenses)} /> {gettext("Expenses")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/tools"}
-                aria-current={current(@section, :tools)}
-              >
-                <.icon name={Icons.section(:tools)} /> {gettext("Tools")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/reports"}
-                aria-current={current(@section, :reports)}
-              >
-                <.icon name={Icons.section(:reports)} /> {gettext("Reports")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/lists"}
-                aria-current={current(@section, :lists)}
-              >
-                <.icon name={Icons.section(:lists)} /> {gettext("Lists")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/members"}
-                aria-current={current(@section, :members)}
-              >
-                <.icon name={Icons.section(:members)} /> {gettext("Members")}
-              </.link>
-            </li>
-            <li>
-              <.link
-                navigate={~p"/o/#{@organisation.short_name}/settings"}
-                aria-current={current(@section, :settings)}
-              >
-                <.icon name={Icons.section(:settings)} /> {gettext("Settings")}
-              </.link>
-            </li>
-          </ul>
+          <.link
+            :if={@organisation}
+            navigate={~p"/o/#{@organisation.short_name}"}
+            data-shortcut="g h"
+            aria-current={current(@section, :home)}
+          >
+            <.icon name={Icons.section(:home)} /> {@organisation.name}
+          </.link>
+          <.parts :if={@organisation} organisation={@organisation} section={@section} />
           <ul>
             <li :if={@current_user.root?}>
               <.link navigate={~p"/root"} aria-current={current(@section, :root)}>
@@ -232,6 +137,111 @@ defmodule RescordWeb.Layouts do
     <RescordWeb.Shortcuts.dialog />
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  # The parts of an organisation in the site menu (ADR 0148). The parts of
+  # each day are links of the bar of a wide screen. Those of the organisation
+  # are under its button "More", a popover. A phone shows each group under
+  # its name, and no button.
+  attr :organisation, :map, required: true
+  attr :section, :atom, required: true
+
+  defp parts(assigns) do
+    assigns = assign(assigns, :base, ~p"/o/#{assigns.organisation.short_name}")
+
+    ~H"""
+    <ul>
+      <li>
+        <.part navigate={"#{@base}/tasks"} section={:tasks} at={@section} shortcut="g t">
+          {gettext("Tasks")}
+        </.part>
+      </li>
+      <li>
+        <span id="menu-animals">{gettext("Animals")}</span>
+        <ul aria-labelledby="menu-animals">
+          <li>
+            <.part navigate={"#{@base}/residents"} section={:residents} at={@section} shortcut="g r">
+              {gettext("Residents")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/groups"} section={:groups} at={@section} shortcut="g g">
+              {gettext("Groups")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/housing"} section={:housing} at={@section}>
+              {gettext("Housing")}
+            </.part>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <span id="menu-supplies">{gettext("Supplies")}</span>
+        <ul aria-labelledby="menu-supplies">
+          <li>
+            <.part navigate={"#{@base}/inventory"} section={:inventory} at={@section} shortcut="g i">
+              {gettext("Inventory")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/expenses"} section={:expenses} at={@section} shortcut="g e">
+              {gettext("Expenses")}
+            </.part>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <span id="menu-organisation">{gettext("Organisation")}</span>
+        <button type="button" popovertarget="site-more">
+          <.icon name="bars" /> {gettext("More")} <.icon name="chevron-down" />
+        </button>
+        <ul id="site-more" popover aria-labelledby="menu-organisation">
+          <li>
+            <.part navigate={"#{@base}/tools"} section={:tools} at={@section}>
+              {gettext("Tools")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/reports"} section={:reports} at={@section}>
+              {gettext("Reports")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/lists"} section={:lists} at={@section}>
+              {gettext("Lists")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/members"} section={:members} at={@section}>
+              {gettext("Members")}
+            </.part>
+          </li>
+          <li>
+            <.part navigate={"#{@base}/settings"} section={:settings} at={@section}>
+              {gettext("Settings")}
+            </.part>
+          </li>
+        </ul>
+      </li>
+    </ul>
+    """
+  end
+
+  # A link to a part, with the shape of the part and the mark of the part
+  # that the page is in.
+  attr :navigate, :string, required: true
+  attr :section, :atom, required: true
+  attr :at, :atom, required: true, doc: "the part that the page is in"
+  attr :shortcut, :string, default: nil
+  slot :inner_block, required: true
+
+  defp part(assigns) do
+    ~H"""
+    <.link navigate={@navigate} data-shortcut={@shortcut} aria-current={current(@at, @section)}>
+      <.icon name={Icons.section(@section)} /> {render_slot(@inner_block)}
+    </.link>
     """
   end
 

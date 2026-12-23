@@ -1,6 +1,7 @@
-// The menu of the site is a popover on a narrow screen (ADR 0061). The
-// browser closes it on Escape and on a press outside it, but not when the
-// Tab key takes the focus out of it: the open menu then covers the control
+// The menu of the site is a popover on a narrow screen (ADR 0061), and the
+// list of its button More is one on a wide screen (ADR 0148). The browser
+// closes a popover on Escape and on a press outside it, but not when the
+// Tab key takes the focus out of it: the open list then covers the control
 // that has the focus (WCAG 2.4.11). `listen` closes it then (ADR 0111).
 
 function open(popover: HTMLElement): boolean {
