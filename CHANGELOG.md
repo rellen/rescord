@@ -1786,6 +1786,7 @@ release (ADR 0047).
 
 ### Fixed
 
+- The links of the footer no longer have a line under each of them.
 - The words in an empty field, such as the search of a list, now have
   enough contrast in the light and in the dark scheme (WCAG 1.4.3).
 - In "New task", unticking the last box of "Who does it" no longer ticks it

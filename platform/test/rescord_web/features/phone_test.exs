@@ -447,6 +447,8 @@ defmodule RescordWeb.Features.PhoneTest do
           account: box("#site-menu > ul:last-of-type").bottom,
           parts: box("#site-menu > ul:first-of-type").top,
           bar: box("header").height,
+          ruled: Array.from(document.querySelectorAll("footer li")).filter(
+            (item) => getComputedStyle(item).borderBottomWidth !== "0px").length,
           wider: root.scrollWidth - root.clientWidth
         };
       })()
@@ -456,6 +458,8 @@ defmodule RescordWeb.Features.PhoneTest do
         assert menu["account"] <= menu["parts"], "the account is not above the parts"
         assert menu["bar"] <= 120, "the site bar is #{menu["bar"]}px high: a row wrapped"
         assert menu["wider"] == 0
+        # One link of the footer is a button, which makes no rows of them.
+        assert menu["ruled"] == 0, "#{menu["ruled"]} links of the footer have a rule under them"
       end
     )
     # The parts of the organisation are under the button More (ADR 0148),
