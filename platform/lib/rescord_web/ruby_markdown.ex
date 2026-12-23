@@ -16,8 +16,9 @@ defmodule RescordWeb.RubyMarkdown do
     * **no class**: a block of code names its language in `lang`, as the
       markup of Rescord has no class (ADR 0004).
 
-  A heading of Ruby is an `h3` at the most, below the `h2` of its
-  message, so the headings of a page keep their order. A table has a
+  A heading of Ruby is below the `h2` of its message: the first is an
+  `h3`, and none is more than one level deeper than the heading before it,
+  so the headings of a page keep their order and skip no level. A table has a
   `data-label` on each cell with the words of its column, so it is a list
   of cards on a phone, as each table of Rescord is (ADR 0061).
 
@@ -85,8 +86,28 @@ defmodule RescordWeb.RubyMarkdown do
   defp document(text, opts) do
     links = links(opts[:organisation], opts[:known])
 
-    with {:ok, document} <- MDEx.parse_document(text, @options),
-         do: {:ok, MDEx.Document.update_nodes(document, &rewrite?/1, &rewrite(&1, links))}
+    with {:ok, document} <- MDEx.parse_document(text, @options) do
+      safe = MDEx.Document.update_nodes(document, &rewrite?/1, &rewrite(&1, links))
+      {:ok, outline(safe)}
+    end
+  end
+
+  # The level of each heading, below the `h2` of the message. A model can
+  # start at `##`, or go from `#` to `###`: only the order of the levels
+  # counts. `above` holds the levels of the headings that the next one is
+  # below.
+  defp outline(document) do
+    {document, _above} =
+      MDEx.traverse_and_update(document, [], fn
+        %MDEx.Heading{level: level} = heading, above ->
+          above = [level | Enum.drop_while(above, &(&1 >= level))]
+          {%{heading | level: min(length(above) + 2, 6)}, above}
+
+        node, above ->
+          {node, above}
+      end)
+
+    document
   end
 
   @doc "The whole text as one string of safe HTML, with the options of `blocks/2`."
@@ -128,12 +149,11 @@ defmodule RescordWeb.RubyMarkdown do
   defp links(_organisation, _known), do: fn _url -> nil end
 
   # What the text must not hold as it is: a link, an image and HTML become
-  # words, and a heading moves below the heading of its message.
+  # words.
   defp rewrite?(%MDEx.Link{}), do: true
   defp rewrite?(%MDEx.Image{}), do: true
   defp rewrite?(%MDEx.HtmlInline{}), do: true
   defp rewrite?(%MDEx.HtmlBlock{}), do: true
-  defp rewrite?(%MDEx.Heading{}), do: true
   defp rewrite?(_node), do: false
 
   defp rewrite(%MDEx.Link{url: url, nodes: nodes} = link, links) do
@@ -150,8 +170,6 @@ defmodule RescordWeb.RubyMarkdown do
 
   defp rewrite(%MDEx.HtmlBlock{literal: literal}),
     do: %MDEx.Paragraph{nodes: [%MDEx.Text{literal: String.trim_trailing(literal)}]}
-
-  defp rewrite(%MDEx.Heading{level: level} = heading), do: %{heading | level: min(level + 2, 6)}
 
   defp rewrite(%MDEx.HtmlInline{literal: literal}), do: %MDEx.Text{literal: literal}
   defp rewrite(%{nodes: nodes}), do: %MDEx.Text{literal: words(nodes)}

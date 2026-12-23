@@ -42,7 +42,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
 
   # The pages that a person with no session reads. The last one is the page
   # of an error.
-  @open ~w(/ /sign-in /sign-in/sent /colophon /no-such-page)
+  @open ~w(/ /sign-in /sign-in/sent /colophon /accessibility /no-such-page)
 
   @phone %{width: 360, height: 780}
   @small %{width: 320, height: 640}

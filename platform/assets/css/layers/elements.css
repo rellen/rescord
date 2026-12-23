@@ -447,6 +447,13 @@ textarea {
   resize: vertical;
 }
 
+/* The words in an empty field. The grey of a browser is below 4.5 to 1 on
+   the ground of a page, and Firefox also makes it pale. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 :is(input, select, textarea):focus-visible {
   outline-offset: 0;
   border-color: var(--focus);

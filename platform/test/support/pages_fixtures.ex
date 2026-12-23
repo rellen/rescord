@@ -350,6 +350,7 @@ defmodule RescordWeb.PagesFixtures do
         [
           "/",
           "/colophon",
+          "/accessibility",
           "/dev/components",
           "/privacy",
           "/privacy/#{organisation.notice_id}",

@@ -5,7 +5,7 @@
 // key has `aria-keyshortcuts` too, for a screen reader. This module reads
 // the attributes of the page and binds nothing else, so a shortcut exists
 // only where its control does. `RescordWeb.Shortcuts` has the list that
-// the dialog and the colophon show.
+// the dialog and the page of accessibility show.
 //
 //   - A letter shortcut runs only while the focus is in no field, a select
 //     or a text area, with no Ctrl, Cmd or Alt down, and only while the

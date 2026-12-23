@@ -821,10 +821,11 @@ release (ADR 0047).
 - Keyboard shortcuts (ADR 0129, issue 40): `?` shows the list, `/` goes to the
   search, `n` opens the form of a new record, `g` then a letter goes to a part
   of the organisation, and `[` and `]` go to the day before and after on the
-  tasks. Escape closes an open form. The letters work only outside a field,
+  tasks, and to the week before and after on the roster. Escape closes an open
+  form. The letters work only outside a field,
   each control that has one says it to a screen reader, and each person can
   turn them off on the page of their notifications. The list is in a dialog
-  (button "Keyboard shortcuts" in the footer) and in the colophon.
+  (button "Keyboard shortcuts" in the footer) and in the accessibility statement.
 - An organisation can give each member a share of Ruby for a month, on
   the settings page of Ruby: "Share of one member for a month, in US
   dollars" (ADR 0117, issue 41). A member who has used their share is
@@ -1070,11 +1071,12 @@ release (ADR 0047).
   standard unit of its kind, with no rounding. The columns `value` and
   `unit_id` stay as the person recorded them (ADR 0094).
 - Rescord now has a colophon, at `/colophon`: what Rescord is, its
-  licence, what it is built with, how its pages are made, and an
-  accessibility statement that says what is tested and what is not right
-  yet. Each page now ends with a footer that links to the colophon, to
-  the accessibility statement and to the source code. A person who is
-  signed in also reads the version of Rescord there (ADR 0090).
+  licence, what it is built with and what leaves the server. An
+  accessibility statement, at `/accessibility`, says what does not work
+  yet, what Rescord does and what the keyboard shortcuts are. Each page
+  now ends with a footer that links to both and to the source code. A
+  person who is signed in also reads the version of Rescord there
+  (ADR 0090, ADR 0149).
 - The page of an error, such as an address that Rescord does not have,
   is now a page of Rescord: it has the look of the site, a heading, words
   that say what to do, and a link to the first page. Before, it was the
@@ -1411,9 +1413,6 @@ release (ADR 0047).
   the roles, the transfers, the partner refuges and the export (ADR 0148).
 - On the first page, the words "Sign in" in "Sign in to go on." are now a link to the
   sign-in form.
-- The colophon names the notifications (Web Push and ntfy), and says that a
-  notification holds the organisation and the kind of news, and no word of a
-  comment (issue 29).
 - Erasing the data of a member, and erasing an account on the page of a root user, now
   sit behind the same confirm step as other removals, in addition to the tick box that
   says an erasure cannot be undone (issue 35).
@@ -1782,6 +1781,8 @@ release (ADR 0047).
 
 ### Fixed
 
+- The words in an empty field, such as the search of a list, now have
+  enough contrast in the light and in the dark scheme (WCAG 1.4.3).
 - The time line of the medication courses, and each other time line with
   dated labels, no longer runs a label past the right edge of a small
   phone. A label near the end of the scale, such as the Monday of the last

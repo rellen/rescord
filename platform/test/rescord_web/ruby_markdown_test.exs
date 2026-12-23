@@ -24,7 +24,7 @@ defmodule RescordWeb.RubyMarkdownTest do
     """
 
     assert [heading, paragraph, list, table] = RubyMarkdown.blocks(text)
-    assert heading == "<h4>The day</h4>"
+    assert heading == "<h3>The day</h3>"
     assert paragraph == "<p>Five tasks are still open.</p>"
     assert list =~ "<li>Feed the goats</li>"
     assert table =~ ~s(<td data-label="Time">07:00</td>)
@@ -79,7 +79,14 @@ defmodule RescordWeb.RubyMarkdownTest do
 
   test "puts a heading below the heading of its message, and writes no class" do
     assert RubyMarkdown.blocks("# Top\n\n### Low\n\n###### Six") ==
-             ["<h3>Top</h3>", "<h5>Low</h5>", "<h6>Six</h6>"]
+             ["<h3>Top</h3>", "<h4>Low</h4>", "<h5>Six</h5>"]
+
+    # A reply that starts at `##` skips no level, and two of one level stay so.
+    assert RubyMarkdown.blocks("## Day\n\n### Late\n\n## Night\n\n# All") ==
+             ["<h3>Day</h3>", "<h4>Late</h4>", "<h3>Night</h3>", "<h3>All</h3>"]
+
+    assert RubyMarkdown.blocks("# 1\n\n## 2\n\n### 3\n\n#### 4\n\n##### 5")
+           |> List.last() == "<h6>5</h6>"
 
     html = RubyMarkdown.html("```elixir\nIO.puts(1)\n```")
     assert html =~ ~s(<pre lang="elixir">)

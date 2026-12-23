@@ -112,7 +112,8 @@ defmodule RescordWeb.Usage do
   # The controllers that are not counted, with the reason.
   @not_counted %{
     RescordWeb.HealthController => "the health check of the server",
-    RescordWeb.PageController => "the first page and the colophon, before a sign-in",
+    RescordWeb.PageController =>
+      "the first page, the colophon and accessibility, before a sign-in",
     RescordWeb.PrivacyNoticeController => "the privacy notices, read with no sign-in",
     RescordWeb.SignInController => "the sign-in: it says who works, and when",
     RescordWeb.AttachmentController => "a file of a record: the page that links it counts",

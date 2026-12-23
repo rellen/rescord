@@ -404,8 +404,8 @@ in `CHANGELOG.md` names the KF number.
     stops each animation and transition of CSS. Do not animate with a
     script.
   - A change to what a page can or cannot do for a person with a
-    disability changes the accessibility statement of the colophon
-    (`controllers/page_html/colophon.html.heex`) too.
+    disability changes the accessibility statement
+    (`controllers/page_html/accessibility.html.heex`) too.
 - **The catalogue of the components** (ADR 0095) is the page
   `/dev/components`, in development and in the tests. A new function of
   `CoreComponents`, a new state of one, and a new icon get an example: a

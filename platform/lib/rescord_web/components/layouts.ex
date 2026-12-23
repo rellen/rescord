@@ -323,7 +323,7 @@ defmodule RescordWeb.Layouts do
       <nav aria-label={gettext("About Rescord")}>
         <ul>
           <li><a href={~p"/colophon"}>{gettext("Colophon")}</a></li>
-          <li><a href={~p"/colophon#accessibility"}>{gettext("Accessibility")}</a></li>
+          <li><a href={~p"/accessibility"}>{gettext("Accessibility")}</a></li>
           <li :if={@shortcuts}>
             <button
               type="button"
