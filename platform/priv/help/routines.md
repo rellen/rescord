@@ -4,7 +4,7 @@ powers: routines
 
 A routine makes the same task again and again, such as a feed each morning. Open "Tasks" in the menu, then "Routines". Rescord makes the tasks of each routine some days ahead, as the page says under its title.
 
-To start a routine:
+You can also start a routine from "New task" on the Tasks page, with "Repeats". To start a routine here:
 
 1. Open "New routine".
 2. Fill in "What to do", and choose "How it repeats": "Each day", "On given days of the week", "Every number of days" or "Every number of months".

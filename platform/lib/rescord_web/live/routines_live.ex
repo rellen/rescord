@@ -17,10 +17,7 @@ defmodule RescordWeb.RoutinesLive do
   import RescordWeb.RoutineComponents
 
   alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Tasks}
-  alias RescordWeb.TaskWords
-
-  # The fields of the times of the form: a routine of the page has 4 at most.
-  @time_fields ~w(time_1 time_2 time_3 time_4)
+  alias RescordWeb.{RoutineFields, TaskWords}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -143,7 +140,7 @@ defmodule RescordWeb.RoutinesLive do
   defp fields_of(routine) do
     times =
       routine.times
-      |> Enum.zip(@time_fields)
+      |> Enum.zip(RoutineFields.time_fields())
       |> Map.new(fn {time, field} -> {field, Calendar.strftime(time, "%H:%M")} end)
 
     Map.merge(times, %{
@@ -176,44 +173,6 @@ defmodule RescordWeb.RoutinesLive do
     )
   end
 
-  # The facts of a routine from the fields of the form. Ash reads each value:
-  # a pattern that it does not know is an error, and no atom.
-  defp facts(fields) do
-    %{
-      title: non_blank(fields["title"]),
-      note: non_blank(fields["note"]),
-      priority: if(fields["urgent"] == "true", do: :urgent, else: :normal),
-      remind_before: non_blank(fields["remind_before"]),
-      kind_id: non_blank(fields["kind_id"]),
-      assignee_ids:
-        fields["assignee_ids"]
-        |> List.wrap()
-        |> Enum.filter(&is_binary/1)
-        |> Enum.reject(&(&1 == "")),
-      count_from: non_blank(fields["count_from"]),
-      pattern: non_blank(fields["pattern"]),
-      every: non_blank(fields["every"]),
-      weekdays: fields["weekdays"] |> List.wrap() |> Enum.filter(&is_binary/1),
-      times: for(field <- @time_fields, time = time(fields[field]), do: time),
-      starts_on: non_blank(fields["starts_on"]),
-      ends_on: non_blank(fields["ends_on"]),
-      days_ahead: non_blank(fields["days_ahead"]),
-      resident_ids: List.wrap(non_blank(fields["resident_id"])),
-      group_ids: List.wrap(non_blank(fields["group_id"])),
-      location_ids: List.wrap(non_blank(fields["location_id"]))
-    }
-  end
-
-  # A time of a form is `08:00`. A value that is no time stays as it is, and
-  # Ash refuses it.
-  defp time(value) do
-    case non_blank(value) do
-      nil -> nil
-      <<_hour::binary-size(2), ":", _minute::binary-size(2)>> = short -> short <> ":00"
-      other -> other
-    end
-  end
-
   @impl true
   def handle_event("shape", %{"routine" => fields}, socket) when is_map(fields),
     do: {:noreply, assign_form(socket, fields)}
@@ -224,11 +183,13 @@ defmodule RescordWeb.RoutinesLive do
     result =
       case socket.assigns.editing do
         nil ->
-          facts = fields |> facts() |> Map.put(:prescription_id, prescription_id(socket))
+          facts =
+            fields |> RoutineFields.facts() |> Map.put(:prescription_id, prescription_id(socket))
+
           Tasks.start_routine(facts, options)
 
         routine ->
-          Tasks.revise_routine(routine, facts(fields), options)
+          Tasks.revise_routine(routine, RoutineFields.facts(fields), options)
       end
 
     case result do

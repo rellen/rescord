@@ -240,39 +240,9 @@ defmodule RescordWeb.RoutineComponents do
         label="How it repeats"
         options={TaskWords.pattern_options()}
       />
-      <fieldset :if={@pattern == "weekly"} id="routine-weekdays">
-        <legend>Days of the week</legend>
-        <label :for={{name, number} <- TaskWords.weekdays()}>
-          <input
-            type="checkbox"
-            name="routine[weekdays][]"
-            value={number}
-            checked={to_string(number) in @weekdays}
-          />
-          {name}
-        </label>
-      </fieldset>
-      <.input
-        :if={@pattern in ["interval", "monthly"]}
-        field={@form[:every]}
-        type="number"
-        label={if @pattern == "interval", do: "Every how many days", else: "Every how many months"}
-        min="1"
-        max={if @pattern == "interval", do: "366", else: "36"}
-        required
-      />
-      <.input
-        :if={@pattern == "interval"}
-        field={@form[:count_from]}
-        type="select"
-        label="Count the days from"
-        options={TaskWords.count_from_options()}
-        hint="Choose the second when the next time depends on the last one, such as a wormer 90 days after the last dose."
-      />
+      <.pattern_fields form={@form} name="routine" pattern={@pattern} weekdays={@weekdays} />
       <.input field={@form[:time_1]} type="time" label="Time" required />
-      <.input field={@form[:time_2]} type="time" label="A second time, if there is one" />
-      <.input field={@form[:time_3]} type="time" label="A third time, if there is one" />
-      <.input field={@form[:time_4]} type="time" label="A fourth time, if there is one" />
+      <.more_times form={@form} />
       <.input field={@form[:starts_on]} type="date" label="First day" required />
       <.input field={@form[:ends_on]} type="date" label="Last day, if there is one" />
       <.input
@@ -325,6 +295,64 @@ defmodule RescordWeb.RoutineComponents do
         <.button :if={@cancel} navigate={@cancel}>Cancel</.button>
       </footer>
     </.form>
+    """
+  end
+
+  @doc """
+  The fields that a pattern of a routine needs: the days of the week, or a
+  number of days or months, and for days what to count from. The form of a
+  routine and "New task" use them.
+  """
+  attr :form, :any, required: true
+  attr :name, :string, required: true, doc: "the name of the form in the fields"
+  attr :pattern, :string, required: true
+  attr :weekdays, :list, required: true, doc: "the ticked days, as text"
+
+  def pattern_fields(assigns) do
+    ~H"""
+    <fieldset :if={@pattern == "weekly"} id={"#{@name}-weekdays"}>
+      <legend>Days of the week</legend>
+      <%!-- With no box ticked, the browser would send nothing, and a page
+           that merges the fields (issue 48) would keep the old ticks. --%>
+      <input type="hidden" name={"#{@name}[weekdays][]"} value="" />
+      <label :for={{day, number} <- TaskWords.weekdays()}>
+        <input
+          type="checkbox"
+          name={"#{@name}[weekdays][]"}
+          value={number}
+          checked={to_string(number) in @weekdays}
+        />
+        {day}
+      </label>
+    </fieldset>
+    <.input
+      :if={@pattern in ["interval", "monthly"]}
+      field={@form[:every]}
+      type="number"
+      label={if @pattern == "interval", do: "Every how many days", else: "Every how many months"}
+      min="1"
+      max={if @pattern == "interval", do: "366", else: "36"}
+      required
+    />
+    <.input
+      :if={@pattern == "interval"}
+      field={@form[:count_from]}
+      type="select"
+      label="Count the days from"
+      options={TaskWords.count_from_options()}
+      hint="Choose the second when the next time depends on the last one, such as a wormer 90 days after the last dose."
+    />
+    """
+  end
+
+  @doc "The second, third and fourth time of a routine."
+  attr :form, :any, required: true
+
+  def more_times(assigns) do
+    ~H"""
+    <.input field={@form[:time_2]} type="time" label="A second time, if there is one" />
+    <.input field={@form[:time_3]} type="time" label="A third time, if there is one" />
+    <.input field={@form[:time_4]} type="time" label="A fourth time, if there is one" />
     """
   end
 

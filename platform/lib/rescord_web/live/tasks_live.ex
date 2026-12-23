@@ -37,7 +37,7 @@ defmodule RescordWeb.TasksLive do
   import RescordWeb.TaskComponents
 
   alias Rescord.{Accounts, Journal, Lists, Locations, Residents, Rosters, Tasks}
-  alias RescordWeb.{Choice, SavedViewComponents, TaskWords}
+  alias RescordWeb.{Choice, RoutineFields, SavedViewComponents, TaskWords}
 
   on_mount {RescordWeb.SavedViews, :tasks}
   @impl true
@@ -72,6 +72,7 @@ defmodule RescordWeb.TasksLive do
        all_kinds: all_kinds(options),
        people: Accounts.labels(options),
        can_plan?: Tasks.role_can?(socket.assigns.role, :plan),
+       can_repeat?: Tasks.role_can_routine?(socket.assigns.role, :start),
        can_choose?:
          Tasks.role_can?(socket.assigns.role, :complete) or
            Tasks.role_can?(socket.assigns.role, :take)
@@ -224,45 +225,11 @@ defmodule RescordWeb.TasksLive do
 
   @impl true
   def handle_event("plan", %{"task" => fields}, socket) when is_map(fields) do
-    with {:ok, due_at} <-
-           Accounts.local_instant(
-             socket.assigns.organisation,
-             "#{fields["date"]}T#{fields["time"]}"
-           ),
-         {:ok, _task} <-
-           Tasks.plan_task(
-             %{
-               title: non_blank(fields["title"]),
-               note: non_blank(fields["note"]),
-               due_at: due_at,
-               priority: if(fields["urgent"] == "true", do: :urgent, else: :normal),
-               remind_before: non_blank(fields["remind_before"]),
-               kind_id: non_blank(fields["kind_id"]),
-               assignee_ids: members(fields),
-               resident_ids: List.wrap(non_blank(fields["resident_id"])),
-               group_ids: List.wrap(non_blank(fields["group_id"])),
-               location_ids: List.wrap(non_blank(fields["location_id"]))
-             },
-             options(socket)
-           ) do
-      day = Accounts.local_date(socket.assigns.organisation, due_at)
-
-      {:noreply,
-       socket
-       |> put_flash(:info, "The task is added.")
-       |> push_navigate(
-         to: ~p"/o/#{socket.assigns.organisation.short_name}/tasks?day=#{Date.to_iso8601(day)}"
-       )}
-    else
-      {:error, error} ->
-        {:noreply,
-         socket
-         |> assign(
-           problems: Accounts.error_messages(error),
-           refused_form?: socket.assigns.can_plan?
-         )
-         |> assign_form(fields, error)}
-    end
+    # With a pattern, "New task" makes a routine (ADR 0150). The action of
+    # the routine refuses a person who cannot start one.
+    if non_blank(fields["pattern"]),
+      do: {:noreply, start_routine(socket, fields)},
+      else: {:noreply, plan_task(socket, fields)}
   end
 
   def handle_event("take", %{"id" => id}, socket),
@@ -298,6 +265,92 @@ defmodule RescordWeb.TasksLive do
 
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp plan_task(socket, fields) do
+    with {:ok, due_at} <-
+           Accounts.local_instant(
+             socket.assigns.organisation,
+             "#{fields["date"]}T#{fields["time"]}"
+           ),
+         {:ok, _task} <-
+           Tasks.plan_task(
+             %{
+               title: non_blank(fields["title"]),
+               note: non_blank(fields["note"]),
+               due_at: due_at,
+               priority: if(fields["urgent"] == "true", do: :urgent, else: :normal),
+               remind_before: non_blank(fields["remind_before"]),
+               kind_id: non_blank(fields["kind_id"]),
+               assignee_ids: RoutineFields.ticked(fields["assignee_ids"]),
+               resident_ids: List.wrap(non_blank(fields["resident_id"])),
+               group_ids: List.wrap(non_blank(fields["group_id"])),
+               location_ids: List.wrap(non_blank(fields["location_id"]))
+             },
+             options(socket)
+           ) do
+      day = Accounts.local_date(socket.assigns.organisation, due_at)
+
+      socket
+      |> put_flash(:info, "The task is added.")
+      |> push_navigate(to: tasks_of(socket, day))
+    else
+      {:error, error} ->
+        socket
+        |> assign(
+          problems: Accounts.error_messages(error),
+          refused_form?: socket.assigns.can_plan?
+        )
+        |> assign_form(fields, error)
+    end
+  end
+
+  # "New task" with a pattern makes a routine (ADR 0150).
+  defp start_routine(socket, fields) do
+    case Tasks.start_routine(RoutineFields.from_task(fields), options(socket)) do
+      {:ok, routine} ->
+        started(socket, routine)
+
+      {:error, error} ->
+        {problems, errors} = RoutineFields.task_refusal(error)
+        socket = assign_form(socket, fields)
+
+        assign(socket,
+          problems: problems,
+          refused_form?: socket.assigns.can_plan?,
+          form: %{socket.assigns.form | errors: errors}
+        )
+    end
+  end
+
+  # What the page says of a routine that started, and the day that it opens:
+  # that of its first task, or this one when no task exists yet.
+  defp started(socket, routine) do
+    %{organisation: organisation, day: day} = socket.assigns
+    {:ok, first} = Tasks.first_time_of(routine, DateTime.utc_now(), options(socket))
+
+    {found, opened} =
+      case first do
+        {:made, instant} ->
+          date = Accounts.local_date(organisation, instant)
+          {{:made, date}, date}
+
+        {:later, instant} ->
+          date = Accounts.local_date(organisation, instant)
+          {{:later, date, routine.days_ahead || organisation.task_days_ahead}, day}
+
+        nil ->
+          {:none, day}
+      end
+
+    socket
+    |> put_flash(:info, TaskWords.routine_started(routine.title, found))
+    |> push_navigate(to: tasks_of(socket, opened))
+  end
+
+  # The address of the tasks of a day, with no search and no filter, which
+  # could hide what was just made.
+  defp tasks_of(socket, day),
+    do: ~p"/o/#{socket.assigns.organisation.short_name}/tasks?day=#{Date.to_iso8601(day)}"
 
   # The choice of the rows, as Cinder tells it (ADR 0137).
   @impl true
@@ -343,15 +396,6 @@ defmodule RescordWeb.TasksLive do
 
   defp chosen_words(count, "taken"),
     do: "Took #{RescordWeb.Locale.count(count, "task", "tasks")}."
-
-  # The members of a form: each id that the browser sent. Ash refuses an id
-  # that is no id.
-  defp members(fields),
-    do:
-      fields["assignee_ids"]
-      |> List.wrap()
-      |> Enum.filter(&is_binary/1)
-      |> Enum.reject(&(&1 == ""))
 
   # Runs an action on a task that the page shows. The page does not hold
   # the tasks, so it reads the task again, as the person, from the tasks of
@@ -462,6 +506,7 @@ defmodule RescordWeb.TasksLive do
 
       <.new_task
         :if={@can_plan?}
+        can_repeat?={@can_repeat?}
         refused_form?={@refused_form?}
         problems={@problems}
         form={@form}

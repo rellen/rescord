@@ -11,8 +11,10 @@ To plan a task, for any day:
 3. Under "Who does it", tick one or more members, or none so that anybody can. "Remind" gives each of them a notification before the time of the task; with nobody ticked, it goes to whoever is on a shift of the roster at that time.
 4. Press "Plan the task".
 
+With "Repeats", which those who start routines have, choose how often and press "Start the routine". "Day" is then "First day". A time of today that has passed gets no task.
+
 On a task that is due, "Take" adds you to the members it is for, and "Done" completes it. When one of its members completes a task, it is done for all of them. To skip a task, open "Skip", write why, and press "Skip the task". "Open again" makes a done or skipped task due again.
 
-"Sheet (PDF)" gives the tasks of the day on paper.
+"Sheet (PDF)" prints the day.
 
-A role with "Plan, take, complete and skip tasks" does this. A member whose role lacks it reads the page and changes nothing.
+A role with "Plan, take, complete and skip tasks" does this. Without it, a member only reads the page.

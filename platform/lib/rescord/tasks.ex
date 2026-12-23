@@ -720,6 +720,47 @@ defmodule Rescord.Tasks do
     end
   end
 
+  @doc """
+  When a routine that has just started has its first task, as of `now`
+  (ADR 0150):
+
+    * `{:ok, {:made, instant}}` - the earliest task of it that exists and is
+      due from `now`;
+    * `{:ok, {:later, instant}}` - no task exists yet, because the first
+      time of the pattern is further ahead than the days ahead;
+    * `{:ok, nil}` - the pattern has no time from `now` to its last day.
+
+  Read as the actor.
+  """
+  @spec first_time_of(Routine.t(), DateTime.t(), keyword) ::
+          {:ok, {:made | :later, DateTime.t()} | nil} | {:error, term}
+  def first_time_of(%Routine{} = routine, %DateTime{} = now, opts) do
+    with {:ok, task} <-
+           Task
+           |> Ash.Query.filter(routine_id == ^routine.id and state == :due and due_at >= ^now)
+           |> Ash.Query.sort(due_at: :asc)
+           |> Ash.Query.limit(1)
+           |> Ash.read_one(opts) do
+      case task do
+        nil -> {:ok, later_time(routine, now, opts[:tenant])}
+        task -> {:ok, {:made, task.due_at}}
+      end
+    end
+  end
+
+  # The longest step of a pattern is 36 months, so three years and a month
+  # after the first day have the first time of each pattern that has one.
+  defp later_time(routine, now, tenant) do
+    organisation = Rescord.Accounts.organisation_of(tenant)
+    from = Enum.max([Rescord.Accounts.local_date(organisation, now), routine.starts_on], Date)
+    {_start, until} = Rescord.Accounts.day_range(organisation, Date.shift(from, month: 37))
+
+    case SyncTasks.instants(routine, organisation, now, until) do
+      [first | _later] -> {:later, first}
+      [] -> nil
+    end
+  end
+
   @doc "The time of the next task of a routine that `routines_with_facts/2` read, or `nil`."
   def next_task_at(%Routine{} = routine), do: Ash.Resource.get_metadata(routine, :next)
 

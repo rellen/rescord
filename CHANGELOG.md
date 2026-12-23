@@ -540,6 +540,11 @@ release (ADR 0047).
 
 ### Added
 
+- "New task" can make a task that repeats (ADR 0150). Its field "Repeats"
+  starts at "Does not repeat". With a pattern chosen, the form starts a
+  routine instead of planning one task, and the page says when the first
+  task of the routine is. Only a member who can start routines sees the
+  field. The Routines page stays as it was.
 - The insight "Conditions by week" can be narrowed to a location (issue 36,
   ADR 0128): it counts the cases of the residents who lived in that
   location, or inside it, on the day that each case started. The insight
@@ -1783,6 +1788,8 @@ release (ADR 0047).
 
 - The words in an empty field, such as the search of a list, now have
   enough contrast in the light and in the dark scheme (WCAG 1.4.3).
+- In "New task", unticking the last box of "Who does it" no longer ticks it
+  again when another field changes. No step is needed at the upgrade.
 - The time line of the medication courses, and each other time line with
   dated labels, no longer runs a label past the right edge of a small
   phone. A label near the end of the scale, such as the Monday of the last
