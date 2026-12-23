@@ -118,6 +118,36 @@ defmodule RescordWeb.OrganisationPagesTest do
     end
   end
 
+  describe "the mark of the site (ADR 0151)" do
+    test "stays in the organisation of the page", context do
+      short = context.organisation.short_name
+
+      for user <- [context.root, context.member] do
+        session = open(context.conn, user, ~p"/o/#{short}/tasks")
+
+        assert href(session, navigation("Site") |> link("Rescord")) == ~p"/o/#{short}"
+      end
+    end
+
+    test "leads to the first page of the server from a page with no organisation", context do
+      session = context.conn |> sign_in(context.root) |> visit(~p"/")
+
+      assert href(session, navigation("Site") |> link("Rescord")) == ~p"/"
+    end
+
+    test "leaves a member the way to another organisation, and root the link Root", context do
+      short = context.organisation.short_name
+      others = navigation("Site") |> link("Your organisations")
+
+      session = open(context.conn, context.member, ~p"/o/#{short}")
+      assert href(session, others) == ~p"/"
+
+      context.conn
+      |> open(context.root, ~p"/o/#{short}")
+      |> refute_has(others)
+    end
+  end
+
   describe "the root page" do
     test "opens only for a root user", context do
       for user <- [context.administrator, context.member, user!()] do
@@ -339,12 +369,12 @@ defmodule RescordWeb.OrganisationPagesTest do
             {all(session, navigation("Site") |> link(~r/./)), 12},
             {all(session, parts |> link(~r/./)), 7}
           ] do
-        # Sign out is the one link of the menu that is no page, and the
-        # mark of the site leads to the first page, outside the menu.
+        # Sign out is the one link of the menu of a root user that is no
+        # page.
         others = Enum.reject(links, live?)
 
         assert length(links) >= least
-        assert Enum.map(others, &visible_text/1) -- ["Rescord", "Sign out"] == []
+        assert Enum.map(others, &visible_text/1) -- ["Sign out"] == []
       end
 
       session

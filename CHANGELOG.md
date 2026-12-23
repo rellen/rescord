@@ -1409,6 +1409,11 @@ release (ADR 0047).
 
 ### Changed
 
+- The mark "Rescord" at the top of a page of an organisation now goes to
+  the first page of that organisation, not to the list of the
+  organisations (ADR 0151). A member who is not a root user has the link
+  "Your organisations" under "More", or in the menu of a phone, to get to
+  another organisation.
 - The site menu is in groups. On a wide screen the organisation is beside
   the name of the site, and Tools, Reports, Lists, Members and Settings are
   under a button "More". A phone shows the parts under the names Animals,
