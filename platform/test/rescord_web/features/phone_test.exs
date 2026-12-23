@@ -225,6 +225,30 @@ defmodule RescordWeb.Features.PhoneTest do
       """,
       fn links -> assert links == [], "links of the menu that a finger misses" end
     )
+    # The parts are in groups, each under its name, with its links side by
+    # side, and no button More (ADR 0148).
+    |> evaluate(
+      """
+      (() => {
+        const box = (element) => element.getBoundingClientRect();
+        const link = (words) => box(Array.from(document.querySelectorAll("#site-menu a"))
+          .find((a) => a.innerText.trim() === words));
+        const name = box(document.querySelector("#menu-animals"));
+        return {
+          beside: link("Residents").top === link("Groups").top,
+          above: name.bottom <= link("Residents").top,
+          settings: link("Settings").height,
+          more: box(document.querySelector("[popovertarget=site-more]")).height
+        };
+      })()
+      """,
+      fn menu ->
+        assert menu["beside"], "Residents and Groups are not side by side"
+        assert menu["above"], "the name of a group is not above its links"
+        assert menu["settings"] > 0, "the parts of the organisation do not show"
+        assert menu["more"] == 0, "the button More shows on a phone"
+      end
+    )
     |> press("body", "Escape")
     |> refute_menu_open()
     # The bar stays at the top of the screen when the page scrolls.

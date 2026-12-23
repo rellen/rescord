@@ -899,14 +899,22 @@ ul[data-layout="cards"] > li > small {
  * start and its action at the end, where a thumb finds it, and a rule
  * keeps two rows apart. A form that an action opens takes the whole row.
  * The list of the files of an upload, and a grid of photos or files, has
- * a layout of its own.
+ * a layout of its own. So does the site menu, whose button More opens a
+ * list and is no action on a row (ADR 0148).
  */
-ul:has(> li > :is(button, details, form)):not(:has(> li > :is(progress, figure))) {
+ul:has(> li > :is(button, details, form)):not(
+    :has(> li > :is(progress, figure)),
+    :where(header > nav ul)
+  ) {
   padding: 0;
   list-style: none;
 }
 
-ul:has(> li > :is(button, details, form)):not(:has(> li > :is(progress, figure))) > li {
+ul:has(> li > :is(button, details, form)):not(
+    :has(> li > :is(progress, figure)),
+    :where(header > nav ul)
+  )
+  > li {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
