@@ -1,0 +1,44 @@
+# Temporary: opens the issues of KF-20 and KF-21 and closes issue 79, as
+# Rob asked. It runs once from this branch, which is deleted afterwards.
+name: One-off issues
+
+on:
+  push:
+    branches: [claude/project-thread-78ra99]
+
+permissions:
+  issues: write
+
+jobs:
+  issues:
+    name: Open the fault issues and close issue 79
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open the issues of KF-20 and KF-21
+        run: |
+          open_fault() {
+            number=$(gh issue list --state all --limit 500 --json number,title,body |
+              jq --arg id "$1" '[.[] | select((.title + " " + .body) | contains($id))] | first | .number')
+            if [ "$number" != null ]; then
+              echo "$1 is already in issue #$number"
+              return
+            fi
+            gh issue create --label fault --title "$2" --body "$3"
+          }
+
+          open_fault KF-20 \
+            "Fault: The days of the care calendar take no keyboard, and are too small for a finger" \
+            "No day of the care calendar takes the focus, and a day is about 9 by 17 pixels on a screen 360 pixels wide (WCAG 2.1.1 and 2.5.8). Steps and the way round: docs/known-faults.md, KF-20."
+
+          open_fault KF-21 \
+            "Fault: Some charts have no table of all their values" \
+            "A time line lists its rows in words but not each mark, and a chart of each day has a table of each week (ADR 0080). Steps: docs/known-faults.md, KF-21."
+
+      - name: Close issue 79
+        run: |
+          if [ "$(gh issue view 79 --json state --jq .state)" = OPEN ]; then
+            gh issue close 79 --reason completed
+          fi
