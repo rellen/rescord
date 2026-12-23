@@ -52,6 +52,8 @@ defmodule RescordWeb.PageControllerTest do
     html = page(conn, ~p"/")
 
     assert href(html, site() |> link("Sign in")) == "/sign-in"
+    # The words of the page are a link too: "Sign in to go on."
+    assert href(html, main() |> link("Sign in")) == "/sign-in"
     refute has?(html, site() |> button("Menu"))
     refute has?(html, site() |> link("Sign out"))
   end

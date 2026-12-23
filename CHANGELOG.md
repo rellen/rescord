@@ -1402,6 +1402,8 @@ release (ADR 0047).
 
 ### Changed
 
+- On the first page, the words "Sign in" in "Sign in to go on." are now a link to the
+  sign-in form.
 - The colophon names the notifications (Web Push and ntfy), and says that a
   notification holds the organisation and the kind of news, and no word of a
   comment (issue 29).
