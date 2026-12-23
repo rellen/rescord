@@ -266,7 +266,7 @@ defmodule RescordWeb.CalendarPagesTest do
     test "is one link from the first page and from the tasks", context do
       conn = sign_in(build_conn(), context.user)
       short = context.organisation.short_name
-      parts = main() |> navigation("The parts of Wattle Creek")
+      parts = main() |> navigation("Other pages")
 
       assert conn |> visit(~p"/o/#{short}") |> href(parts |> link("See the calendar feeds")) ==
                context.page

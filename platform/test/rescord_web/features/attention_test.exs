@@ -224,7 +224,9 @@ defmodule RescordWeb.Features.AttentionTest do
       "Residents",
       "Housing",
       "Transfers and partners",
-      "The parts of Wattle Creek Small Animal Refuge"
+      "Other pages",
+      "Tasks",
+      "Organisation"
     ])
     |> press("#attention-task-#{task.id} a", "Enter")
     |> assert_has(main() |> heading(level: 1), text: "Tasks", exact: true)

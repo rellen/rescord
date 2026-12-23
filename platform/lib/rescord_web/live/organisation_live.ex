@@ -8,7 +8,8 @@ defmodule RescordWeb.OrganisationLive do
   order, the residents that are expected or late back, the locations over
   their capacity, and the transfers that wait for an answer. A person sees
   what they can read and can act on, and each row leads to the page where
-  they act. Below that, the page leads to each part of the organisation.
+  they act. Below that, the page leads to the pages that the site menu does
+  not have, in the groups of the menu (ADR 0148).
 
   A person who is on a shift now, or whose shift starts within the hour,
   reads one line at the top, which leads to the tasks of that shift
@@ -105,15 +106,19 @@ defmodule RescordWeb.OrganisationLive do
         user={@current_user}
       />
 
-      <nav aria-labelledby="parts-heading">
-        <h2 id="parts-heading">The parts of {@organisation.name}</h2>
-        <ul data-layout="cards">
-          <li :for={{path, section, words} <- parts(@organisation.short_name, @ruby?)}>
-            <.link navigate={path}>
-              <.icon name={Icons.section(section)} /> {words}
-            </.link>
-          </li>
-        </ul>
+      <nav aria-labelledby="pages-heading">
+        <h2 id="pages-heading">Other pages</h2>
+        <p>The pages that the menu does not have.</p>
+        <%= for {name, pages} <- other_pages(@organisation.short_name) do %>
+          <h3>{name}</h3>
+          <ul data-layout="cards">
+            <li :for={{path, section, words} <- pages}>
+              <.link navigate={path}>
+                <.icon name={Icons.section(section)} /> {words}
+              </.link>
+            </li>
+          </ul>
+        <% end %>
       </nav>
     </Layouts.app>
     """
@@ -122,32 +127,24 @@ defmodule RescordWeb.OrganisationLive do
   defp role_words(:root), do: "You are a root user. You can do anything here."
   defp role_words(%{name: name}), do: "Your role in this organisation: #{name}."
 
-  # The parts of an organisation, each with the shape that it has in the
-  # menu too (`RescordWeb.Icons.section/1`). Ruby comes first, for a person
-  # who can ask it.
-  defp parts(org, ruby?) do
-    ask = if ruby?, do: [{~p"/o/#{org}/ruby", :ruby, "Ask Ruby"}], else: []
-
-    ask ++
-      [
-        {~p"/o/#{org}/tasks", :tasks, "See the tasks of today"},
-        {~p"/o/#{org}/routines", :routines, "See the routines"},
-        {~p"/o/#{org}/roster", :roster, "See the roster"},
-        {~p"/o/#{org}/calendar", :calendar, "See the calendar feeds"},
-        {~p"/o/#{org}/residents", :residents, "See the residents"},
-        {~p"/o/#{org}/groups", :groups, "See the groups"},
-        {~p"/o/#{org}/housing", :housing, "See the housing"},
-        {~p"/o/#{org}/inventory", :inventory, "See the inventory"},
-        {~p"/o/#{org}/expenses", :expenses, "See the expenses"},
-        {~p"/o/#{org}/tools", :tools, "Use the tools"},
-        {~p"/o/#{org}/reports", :reports, "Make a report"},
-        {~p"/o/#{org}/lists", :lists, "See the lists of values"},
-        {~p"/o/#{org}/members", :members, "See the members"},
-        {~p"/o/#{org}/roles", :roles, "See the roles"},
-        {~p"/o/#{org}/transfers", :transfers, "See the transfers"},
-        {~p"/o/#{org}/partners", :partners, "See the partner refuges"},
-        {~p"/o/#{org}/settings", :settings, "See the settings"},
-        {~p"/o/#{org}/export", :export, "Export the data"}
-      ]
+  # The pages of an organisation that the site menu does not have, in groups
+  # with the names of the menu. Each has the shape of its own page
+  # (`RescordWeb.Icons.section/1`).
+  defp other_pages(org) do
+    [
+      {"Tasks",
+       [
+         {~p"/o/#{org}/routines", :routines, "See the routines"},
+         {~p"/o/#{org}/roster", :roster, "See the roster"},
+         {~p"/o/#{org}/calendar", :calendar, "See the calendar feeds"}
+       ]},
+      {"Organisation",
+       [
+         {~p"/o/#{org}/roles", :roles, "See the roles"},
+         {~p"/o/#{org}/transfers", :transfers, "See the transfers"},
+         {~p"/o/#{org}/partners", :partners, "See the partner refuges"},
+         {~p"/o/#{org}/export", :export, "Export the data"}
+       ]}
+    ]
   end
 end

@@ -42,7 +42,7 @@ defmodule RescordWeb.Features.ResidentsTest do
     |> sign_in_with_link(address)
     |> click(main() |> link("Wattle Creek"))
     |> assert_connected()
-    |> click_link("See the residents")
+    |> click(banner() |> navigation("Site") |> link("Residents"))
     |> assert_path(base <> "/residents")
     |> assert_connected()
     |> click_link("New resident")

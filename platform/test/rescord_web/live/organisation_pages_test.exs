@@ -330,26 +330,26 @@ defmodule RescordWeb.OrganisationPagesTest do
          context do
       short = context.organisation.short_name
       session = open(context.conn, context.root, ~p"/o/#{short}")
-      parts = navigation("The parts of Wattle Creek")
+      parts = navigation("Other pages")
 
       # A link is live when it has the attribute of a live link of LiveView.
       live? = fn link -> LazyHTML.attribute(link, "data-phx-link") == ["redirect"] end
 
-      for links <- [
-            all(session, navigation("Site") |> link(~r/./)),
-            all(session, parts |> link(~r/./))
+      for {links, least} <- [
+            {all(session, navigation("Site") |> link(~r/./)), 12},
+            {all(session, parts |> link(~r/./)), 7}
           ] do
         # Sign out is the one link of the menu that is no page, and the
         # mark of the site leads to the first page, outside the menu.
         others = Enum.reject(links, live?)
 
-        assert length(links) > 10
+        assert length(links) >= least
         assert Enum.map(others, &visible_text/1) -- ["Rescord", "Sign out"] == []
       end
 
       session
-      |> click(parts |> link("See the tasks of today"))
-      |> assert_path(~p"/o/#{short}/tasks")
+      |> click(parts |> link("See the routines"))
+      |> assert_path(~p"/o/#{short}/routines")
     end
   end
 

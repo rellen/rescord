@@ -27,6 +27,11 @@ page.
   the site.
 - **A phone shows each group under its name** (Animals, Supplies,
   Organisation), in two columns, with no button "More".
+- **The first page of an organisation links only to what the menu does not
+  have**, under "Other pages": Routines, Roster and Calendar feeds under
+  Tasks, and Roles, Transfers, Partner refuges and Export under
+  Organisation. It was a card for each part, and most were in the menu.
+  The maintainer asked for it on the same day.
 - The markup is one for both: nested lists, each named by its group. A wide
   screen hides the names from the eye alone.
 

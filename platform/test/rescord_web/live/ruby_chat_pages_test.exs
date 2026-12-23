@@ -482,11 +482,6 @@ defmodule RescordWeb.RubyChatPagesTest do
       # One link in the navigation of the site: none in the menu besides.
       assert count(home, banner() |> link("Ruby")) == 1
 
-      # Ruby comes first of the parts of the organisation.
-      parts = main() |> navigation("The parts of Wattle Creek")
-      assert home |> names(parts |> link(nil)) |> List.first() == "Ask Ruby"
-      assert href(home, parts |> link("Ask Ruby")) == ruby
-
       about = ruby <> "?" <> URI.encode_query(about: "resident:" <> context.biscuit.id)
       resident = open(context.conn, ~p"/o/#{org}/residents/#{context.biscuit.id}")
       assert href(resident, main() |> link("Ask Ruby")) == about

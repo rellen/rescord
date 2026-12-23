@@ -86,12 +86,12 @@ defmodule RescordWeb.ResidentPagesTest do
       |> assert_has(main() |> heading(level: 1), text: "Shared lists")
     end
 
-    test "lead to each other from the page of the organisation", context do
+    test "lead to each other from the site menu", context do
       session = open(context.conn, context.base)
-      parts = navigation("The parts of Wattle Creek")
+      menu = navigation("Site")
 
-      assert href(session, parts |> link("See the residents")) == context.base <> "/residents"
-      assert href(session, parts |> link("See the lists of values")) == context.base <> "/lists"
+      assert href(session, menu |> link("Residents")) == context.base <> "/residents"
+      assert href(session, menu |> link("Lists")) == context.base <> "/lists"
     end
   end
 

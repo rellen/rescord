@@ -116,13 +116,6 @@ defmodule RescordWeb.ToolPagesTest do
       assert href(session, main() |> link("Dose calculator")) == context.dose
     end
 
-    test "have a link on the first page of the organisation", context do
-      session = open(context, context.home)
-
-      assert href(session, navigation("The parts of Wattle Creek") |> link("Use the tools")) ==
-               context.tools
-    end
-
     test "are for a member of the organisation only", context do
       build_conn() |> sign_in(user!()) |> visit(context.tools) |> assert_path("/")
       build_conn() |> sign_in(user!()) |> visit(context.dose) |> assert_path("/")

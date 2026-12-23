@@ -110,7 +110,7 @@ defmodule RescordWeb.ExportPagesTest do
     session =
       build_conn() |> sign_in(context.member) |> visit(~p"/o/#{context.organisation.short_name}")
 
-    parts = main() |> navigation("The parts of Wattle Creek")
+    parts = main() |> navigation("Other pages")
     assert href(session, parts |> link("Export the data")) == context.path
   end
 end

@@ -377,17 +377,25 @@ defmodule RescordWeb.AttentionPagesTest do
     assert rows(open(context, context.member), care) == ["Medicate Biscuit"]
   end
 
-  test "still leads to each part of the organisation", context do
+  test "with the site menu, still leads to each part of the organisation", context do
     short = context.organisation.short_name
     session = open(context, context.member)
-    parts = main() |> navigation("The parts of Wattle Creek")
+    parts = main() |> navigation("Other pages")
 
-    hrefs = session |> all(parts |> link(~r/./)) |> Enum.flat_map(&LazyHTML.attribute(&1, "href"))
-
-    for part <- ~w(tasks routines residents groups housing inventory lists members roles
-                   transfers partners settings export) do
-      assert "/o/#{short}/#{part}" in hrefs
+    hrefs = fn region ->
+      session |> all(region |> link(~r/./)) |> Enum.flat_map(&LazyHTML.attribute(&1, "href"))
     end
+
+    other = hrefs.(parts)
+    menu = hrefs.(navigation("Site"))
+
+    for part <- ~w(tasks routines roster calendar residents groups housing inventory expenses
+                   tools reports lists members roles transfers partners settings export) do
+      assert "/o/#{short}/#{part}" in (menu ++ other)
+    end
+
+    # The first page holds no link that the menu has (ADR 0148).
+    assert Enum.filter(other, &(&1 in menu)) == []
   end
 
   test "has words for each part and for each fault of the stock" do

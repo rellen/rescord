@@ -1406,6 +1406,9 @@ release (ADR 0047).
   the name of the site, and Tools, Reports, Lists, Members and Settings are
   under a button "More". A phone shows the parts under the names Animals,
   Supplies and Organisation, in two columns (ADR 0148).
+- The first page of an organisation no longer repeats the menu. Under
+  "Other pages" it links to the routines, the roster, the calendar feeds,
+  the roles, the transfers, the partner refuges and the export (ADR 0148).
 - On the first page, the words "Sign in" in "Sign in to go on." are now a link to the
   sign-in form.
 - The colophon names the notifications (Web Push and ntfy), and says that a
