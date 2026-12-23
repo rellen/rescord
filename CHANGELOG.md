@@ -1887,6 +1887,9 @@ release (ADR 0047).
 
 ### Security
 
+- Plug is updated to 1.21.0 for CVE-2026-155471 (GHSA-98gh-x2cw-f3v8, low),
+  where another user of the same computer could read a file while it was
+  uploaded, in the temporary directory of Plug.
 - The dependencies are updated for the three advisories that `mix hex.audit`
   found on 21 December 2026. Each is fixed in the new version: Oban Web
   2.13.4 for CVE-2026-146897 (GHSA-hfx3-3q4m-rqmw), a stored HTML injection
