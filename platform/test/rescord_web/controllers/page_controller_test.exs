@@ -65,6 +65,7 @@ defmodule RescordWeb.PageControllerTest do
       html = page(conn, ~p"/")
 
       assert href(html, about() |> link("Colophon")) == "/colophon"
+      assert href(html, about() |> link("Accessibility")) == "/accessibility"
       assert title(html) == "Home · Rescord"
     end
 
@@ -77,17 +78,21 @@ defmodule RescordWeb.PageControllerTest do
       assert conn |> signed_in() |> page(~p"/") |> text(contentinfo()) =~ version
     end
 
-    test "each person can read the colophon, with the statement about accessibility", %{
-      conn: conn
-    } do
+    test "each person can read the statement about accessibility", %{conn: conn} do
+      html = page(conn, ~p"/accessibility")
+
+      assert text(html, main() |> heading(level: 1)) == "Accessibility"
+      assert title(html) == "Accessibility · Rescord"
+      assert text(html, main() |> region("What does not work yet")) =~ "care calendar"
+      refute html =~ ~r/\sclass=/
+    end
+
+    test "each person can read the colophon", %{conn: conn} do
       html = page(conn, ~p"/colophon")
 
       assert text(html, main() |> heading(level: 1)) == "Colophon"
       assert title(html) == "Colophon · Rescord"
-      assert text(html, main() |> region("Accessibility")) =~ "WCAG"
-
-      assert text(html, built() |> definition("The notifications")) =~
-               "no word of a comment"
+      assert text(html, main() |> region("Your data")) =~ "off until"
 
       refute html =~ ~r/\sclass=/
       # A visitor does not see the version of libvips (issue 37).
@@ -102,6 +107,6 @@ defmodule RescordWeb.PageControllerTest do
     end
   end
 
-  defp built, do: main() |> region("What Rescord is built with")
-  defp photos, do: built() |> definition("The photos")
+  defp built, do: main() |> region("Built with")
+  defp photos, do: built() |> definition("Photos")
 end

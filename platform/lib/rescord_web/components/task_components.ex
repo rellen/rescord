@@ -8,7 +8,7 @@ defmodule RescordWeb.TaskComponents do
   use RescordWeb, :html
 
   alias Rescord.{Accounts, Tasks}
-  alias RescordWeb.TaskWords
+  alias RescordWeb.{RoutineComponents, TaskWords}
 
   @doc "The form of a new task, in a part of the page that is closed at first."
   attr :refused_form?, :any, required: true
@@ -20,7 +20,20 @@ defmodule RescordWeb.TaskComponents do
   attr :locations, :any, required: true
   attr :members, :any, required: true
 
+  attr :can_repeat?, :boolean,
+    default: false,
+    doc: "the person can start a routine, so the form asks how the task repeats (ADR 0150)"
+
   def new_task(assigns) do
+    pattern = assigns.can_repeat? && chosen_pattern(assigns.form)
+
+    assigns =
+      assign(assigns,
+        pattern: pattern || "",
+        repeats?: is_binary(pattern),
+        weekdays: ticked_days(assigns.form)
+      )
+
     ~H"""
     <details id="new-task">
       <summary data-shortcut="n" aria-keyshortcuts="n"><.icon name="plus" /> New task</summary>
@@ -34,8 +47,35 @@ defmodule RescordWeb.TaskComponents do
           prompt="Not recorded"
           options={@kinds}
         />
-        <.input field={@form[:date]} type="date" label="Day" required />
+        <.input
+          field={@form[:date]}
+          type="date"
+          label={if @repeats?, do: "First day", else: "Day"}
+          required
+        />
         <.input field={@form[:time]} type="time" label="Time" required />
+        <.input
+          :if={@can_repeat?}
+          field={@form[:pattern]}
+          type="select"
+          label="Repeats"
+          prompt="Does not repeat"
+          options={TaskWords.pattern_options()}
+          hint={
+            if @repeats?,
+              do: "A task that repeats is a routine. Change, pause or end it under Routines."
+          }
+        />
+        <%= if @repeats? do %>
+          <RoutineComponents.pattern_fields
+            form={@form}
+            name="task"
+            pattern={@pattern}
+            weekdays={@weekdays}
+          />
+          <RoutineComponents.more_times form={@form} />
+          <.input field={@form[:ends_on]} type="date" label="Last day, if there is one" />
+        <% end %>
         <.input
           field={@form[:resident_id]}
           type="select"
@@ -61,7 +101,12 @@ defmodule RescordWeb.TaskComponents do
           field={@form[:urgent]}
           type="checkbox"
           label="Urgent"
-          hint="An urgent task comes before the other tasks of its day, on this page and on the first page."
+          hint={
+            if @repeats?,
+              do: "Each task of the routine is urgent: it comes before the other tasks of its day.",
+              else:
+                "An urgent task comes before the other tasks of its day, on this page and on the first page."
+          }
         />
         <.input
           field={@form[:remind_before]}
@@ -69,14 +114,48 @@ defmodule RescordWeb.TaskComponents do
           label="Remind"
           prompt="No reminder"
           options={TaskWords.remind_options()}
-          hint="Each member whom the task is for gets a notification at that time. A task for anybody reminds nobody."
+          hint={
+            if @repeats?,
+              do:
+                "Each task of the routine reminds the members whom it is for at that time. A task for anybody reminds nobody.",
+              else:
+                "Each member whom the task is for gets a notification at that time. A task for anybody reminds nobody."
+          }
         />
         <.members_field form={@form} name="task" members={@members} />
         <.input field={@form[:note]} type="text" label="Note" maxlength="1000" />
-        <footer><.button type="submit">Plan the task</.button></footer>
+        <footer>
+          <.button type="submit">
+            {if @repeats?, do: "Start the routine", else: "Plan the task"}
+          </.button>
+        </footer>
       </.form>
     </details>
     """
+  end
+
+  # The pattern that the form names, or nil for a task that does not repeat.
+  # A value that is no pattern is no pattern: the action refuses it.
+  defp chosen_pattern(form) do
+    value = form[:pattern].value
+
+    if Enum.any?(TaskWords.pattern_options(), fn {_words, pattern} -> pattern == value end),
+      do: value
+  end
+
+  # The ticked days of the week. Before the person has touched the boxes,
+  # the day of the week of the day of the form is ticked.
+  defp ticked_days(form) do
+    case form[:weekdays].value do
+      nil ->
+        case Date.from_iso8601(to_string(form[:date].value)) do
+          {:ok, date} -> [to_string(Date.day_of_week(date))]
+          _no_date -> []
+        end
+
+      days ->
+        List.wrap(days)
+    end
   end
 
   @doc """
@@ -174,8 +253,11 @@ defmodule RescordWeb.TaskComponents do
         />
         <:empty :let={found}>
           <p :if={found.filtered?}>No task matches the search and the filters.</p>
-          <p :if={not found.filtered?}>
+          <p :if={not found.filtered? and not repeat_offered?(@role)}>
             There is no task on this day. Plan one with New task, or make tasks that repeat with a routine.
+          </p>
+          <p :if={not found.filtered? and repeat_offered?(@role)}>
+            There is no task on this day. Plan one with New task. To make it repeat, choose how under Repeats.
           </p>
         </:empty>
         <:col :let={task} field="title" label="Task" search>
@@ -312,6 +394,10 @@ defmodule RescordWeb.TaskComponents do
     """
   end
 
+  # "New task" shows to the person, with its field Repeats.
+  defp repeat_offered?(role),
+    do: Tasks.role_can?(role, :plan) and Tasks.role_can_routine?(role, :start)
+
   # The choices of the filter "Who": the person who reads, the tasks that
   # name no member, and each member.
   @doc "The choices of the filter Who, for the collection and for a saved view."
@@ -373,6 +459,10 @@ defmodule RescordWeb.TaskComponents do
       <small id={"#{@name}-members-hint"}>
         Tick one or more members, or none so that anybody can. The task is done when one of them does it.
       </small>
+      <%!-- With no box ticked, the browser would send nothing, and a page
+           that merges the fields (issue 48) would tick the old boxes
+           again. --%>
+      <input type="hidden" name={"#{@name}[assignee_ids][]"} value="" />
       <label :for={{email, id} <- @members}>
         <input type="checkbox" name={"#{@name}[assignee_ids][]"} value={id} checked={id in @chosen} />
         {email}

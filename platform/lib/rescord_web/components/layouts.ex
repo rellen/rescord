@@ -77,7 +77,12 @@ defmodule RescordWeb.Layouts do
 
     <header>
       <nav aria-label={gettext("Site")}>
-        <a href={~p"/"}><.icon name="mark" /> <span>Rescord</span></a>
+        <%!-- The mark leads home: to the first page of the organisation of
+        the page, or of the server for a page with none (ADR 0151). --%>
+        <.link :if={@organisation} navigate={~p"/o/#{@organisation.short_name}"}>
+          <.icon name="mark" /> <span>Rescord</span>
+        </.link>
+        <a :if={!@organisation} href={~p"/"}><.icon name="mark" /> <span>Rescord</span></a>
         <.link
           :if={@ruby && @organisation}
           navigate={~p"/o/#{@organisation.short_name}/ruby"}
@@ -104,7 +109,12 @@ defmodule RescordWeb.Layouts do
           >
             <.icon name={Icons.section(:home)} /> {@organisation.name}
           </.link>
-          <.parts :if={@organisation} organisation={@organisation} section={@section} />
+          <.parts
+            :if={@organisation}
+            organisation={@organisation}
+            section={@section}
+            root?={@current_user.root?}
+          />
           <ul>
             <li :if={@current_user.root?}>
               <.link navigate={~p"/root"} aria-current={current(@section, :root)}>
@@ -146,6 +156,7 @@ defmodule RescordWeb.Layouts do
   # its name, and no button.
   attr :organisation, :map, required: true
   attr :section, :atom, required: true
+  attr :root?, :boolean, required: true
 
   defp parts(assigns) do
     assigns = assign(assigns, :base, ~p"/o/#{assigns.organisation.short_name}")
@@ -238,6 +249,13 @@ defmodule RescordWeb.Layouts do
               {gettext("Settings")}
             </.part>
           </li>
+          <%!-- The way to another organisation for a member of several. A
+          root user has the link Root for that. --%>
+          <li :if={!@root?}>
+            <.link href={~p"/"}>
+              <.icon name={Icons.section(:home)} /> {gettext("Your organisations")}
+            </.link>
+          </li>
         </ul>
       </li>
     </ul>
@@ -323,7 +341,7 @@ defmodule RescordWeb.Layouts do
       <nav aria-label={gettext("About Rescord")}>
         <ul>
           <li><a href={~p"/colophon"}>{gettext("Colophon")}</a></li>
-          <li><a href={~p"/colophon#accessibility"}>{gettext("Accessibility")}</a></li>
+          <li><a href={~p"/accessibility"}>{gettext("Accessibility")}</a></li>
           <li :if={@shortcuts}>
             <button
               type="button"

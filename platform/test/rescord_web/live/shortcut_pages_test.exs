@@ -71,10 +71,10 @@ defmodule RescordWeb.ShortcutPagesTest do
     assert Accounts.user_by_email!(context.member.email, authorize?: false).keyboard_shortcuts?
   end
 
-  test "the colophon lists the shortcuts" do
+  test "the page of accessibility lists the shortcuts" do
     build_conn()
-    |> visit(~p"/colophon")
-    |> assert_has("h3#keyboard-shortcuts", text: "Keyboard shortcuts")
+    |> visit(~p"/accessibility")
+    |> assert_has("h2#keyboard-shortcuts", text: "Keyboard shortcuts")
     |> assert_has("main table kbd", text: "?")
   end
 end

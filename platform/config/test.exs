@@ -49,7 +49,13 @@ config :rescord, Rescord.Repo,
   port: String.to_integer(System.get_env("PGPORT", "5432")),
   database: "rescord_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: System.schedulers_online() * 2
+  pool_size: System.schedulers_online() * 2,
+  # The processes of one test, such as a page and the query of its list,
+  # share one connection of the sandbox and wait for it in a queue. The
+  # defaults drop a request after about 100 ms, which a busy runner of CI
+  # passes: the page then reads nothing, and the test fails now and then.
+  queue_target: 5_000,
+  queue_interval: 10_000
 
 # The tests run a server on port 4002, for the browser tests. Two runs of
 # `mix test` at one time cannot both have that port, so part k of

@@ -120,6 +120,21 @@ defmodule RescordWeb.TaskWords do
       else: {"Running", "ok"}
   end
 
+  @doc """
+  What a page says of a routine that "New task" started (ADR 0150): where
+  its first task is, from `Rescord.Tasks.first_time_of/3` as dates of the
+  organisation.
+  """
+  def routine_started(title, {:made, date}),
+    do: "The routine #{title} is started. Its first task is on #{day(date)}."
+
+  def routine_started(title, {:later, date, days_ahead}),
+    do:
+      "The routine #{title} is started. Its first task is on #{day(date)}, and shows on this page #{days(days_ahead)} before."
+
+  def routine_started(title, :none),
+    do: "The routine #{title} is started. It has no task to make."
+
   @doc "The days of the week with their numbers: Monday is 1."
   def weekdays, do: @weekdays
 

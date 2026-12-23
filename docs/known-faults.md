@@ -232,6 +232,31 @@ refuge. Give the next free number. An entry has this form:
   corners (ADR 0070). The words and the links are all there.
 - Way round: none needed.
 
+## KF-20: The days of the care calendar take no keyboard, and are too small for a finger
+
+- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Install: any.
+- Steps: on the sample refuge, 1. Open Reports, then "Insights into the
+  care". 2. Try to reach a day of the calendar with the Tab key. 3. On a
+  phone, press one day.
+- What happens: no day takes the focus, and a day is about 9 by 17 pixels
+  on a screen 360 pixels wide. Each day should be reachable with the
+  keyboard, and at least 24 by 24 pixels or have another control that does
+  the same (WCAG 2.1.1 and 2.5.8).
+- Way round: open the day on the page of the tasks.
+
+## KF-21: Some charts have no table of all their values
+
+- Since: the next release. Fixed in: not yet. Issue: none yet.
+- Install: any.
+- Steps: on the sample refuge, 1. Open an insight with a time line, such as
+  the medication courses, or "Residents in care". 2. Compare the chart with
+  the words and the tables of the page.
+- What happens: a time line lists its rows in words, but not each mark, and
+  a chart of each day has a table of each week. Each value of a chart
+  should be on the page in words (ADR 0080).
+- Way round: none.
+
 ## What nobody has checked
 
 These are no faults that somebody saw, but parts that nobody has tried.

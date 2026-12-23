@@ -154,8 +154,8 @@ We do not write those by hand.
     text spacing of WCAG 1.4.12 and the focus of the keyboard. The package
     `a11y_audit` carries axe-core, for the tests only.
   - `Layouts.app` writes the skip link, the site header, `main` and the
-    site footer, which links to the colophon at `/colophon` and to its
-    accessibility statement. `Layouts.plain` is the same with no menu,
+    site footer, which links to the colophon at `/colophon` and to the
+    accessibility statement at `/accessibility` (ADR 0149). `Layouts.plain` is the same with no menu,
     and an error page uses it.
   - Each page has a title of its own, with " · Rescord" after it.
   - The name of a control starts with the words that show on it.

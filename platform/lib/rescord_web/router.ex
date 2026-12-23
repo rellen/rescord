@@ -57,6 +57,7 @@ defmodule RescordWeb.Router do
 
     # How Rescord is built, and how well each person can use it (ADR 0090).
     get "/colophon", PageController, :colophon
+    get "/accessibility", PageController, :accessibility
 
     # The privacy notices, at a random id of each organisation, and of the
     # server (ADR 0105).

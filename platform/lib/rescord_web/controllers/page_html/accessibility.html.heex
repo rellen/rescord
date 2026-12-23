@@ -1,0 +1,62 @@
+<Layouts.app flash={@flash} current_user={@current_user}>
+  <.header>
+    Accessibility
+    <:subtitle>
+      Rescord aims to meet <a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> at level AA.
+    </:subtitle>
+  </.header>
+
+  <section aria-labelledby="gaps-heading">
+    <h2 id="gaps-heading">What does not work yet</h2>
+    <ul>
+      <li>
+        The days of the care calendar take a pointer and not the keyboard, and are too
+        small for a finger. The Tasks page has the tasks of each day.
+      </li>
+      <li>A point of a chart answers a pointer and not the keyboard.</li>
+      <li>Some charts have no table of all their values.</li>
+      <li>No person has tested Rescord with a screen reader.</li>
+      <li>Nobody has checked Safari or Firefox, or each mail program.</li>
+      <li>A report does not state that it conforms to PDF/UA.</li>
+      <li>The page of background jobs for a root user (Oban Web) is not checked.</li>
+    </ul>
+    <p>
+      If a part of Rescord is hard for you to use, tell an administrator of your
+      organisation, or <a href="https://github.com/rellen/rescord/issues">write an issue</a>.
+      Say which page, and what you use to read it.
+    </p>
+  </section>
+
+  <section aria-labelledby="does-heading">
+    <h2 id="does-heading">What Rescord does</h2>
+    <ul>
+      <li>Landmarks, headings and a link that skips to the content.</li>
+      <li>Buttons, fields and links work from the keyboard and show the focus.</li>
+      <li>
+        Text has AA contrast in the light and the dark scheme. A state is a shape and a
+        word, not a colour alone.
+      </li>
+      <li>Buttons and fields are at least 44 pixels high.</li>
+      <li>Pages fit a screen 320 pixels wide.</li>
+      <li>Nothing moves when your device asks for less motion.</li>
+      <li>Reports are tagged PDF.</li>
+    </ul>
+    <p>
+      Automated tests check most pages in Chromium with <a href="https://github.com/dequelabs/axe-core">axe-core</a>, at the width of a
+      phone and of a wide screen, in the light and the dark scheme. Automated tests find
+      only some problems.
+    </p>
+  </section>
+
+  <section aria-labelledby="keyboard-shortcuts">
+    <h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
+    <p>
+      Press <kbd>?</kbd> on a page to see them. When you are signed in, you can turn
+      the letter shortcuts off on the page of your notifications.
+    </p>
+    <details id="shortcut-list">
+      <summary>All shortcuts</summary>
+      <RescordWeb.Shortcuts.list />
+    </details>
+  </section>
+</Layouts.app>

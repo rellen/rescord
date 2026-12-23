@@ -1,7 +1,7 @@
 defmodule RescordWeb.Shortcuts do
   @moduledoc """
   The keyboard shortcuts of Rescord (issue 40, ADR 0129): one list, which
-  the dialog that `?` opens and the colophon both show.
+  the dialog that `?` opens and the page of accessibility both show.
 
   The markup states each shortcut: a control has `data-shortcut` with its
   keys, and a shortcut of one key has `aria-keyshortcuts` too, so a screen
@@ -32,7 +32,7 @@ defmodule RescordWeb.Shortcuts do
       keys: ["n"],
       does: "Opens the form of a new record and goes to its first field",
       where:
-        "Tasks, residents, groups, measurements, journal, expenses, inventory, housing, routines",
+        "Tasks, residents, groups, measurements, journal, expenses, inventory, housing, routines, plans, shifts",
       letter?: true
     },
     %{
@@ -71,8 +71,18 @@ defmodule RescordWeb.Shortcuts do
       where: "Each page of an organisation",
       letter?: true
     },
-    %{keys: ["["], does: "Goes to the day before", where: "Tasks", letter?: true},
-    %{keys: ["]"], does: "Goes to the day after", where: "Tasks", letter?: true},
+    %{
+      keys: ["["],
+      does: "Goes to the day before, or on the roster to the week before",
+      where: "Tasks, roster",
+      letter?: true
+    },
+    %{
+      keys: ["]"],
+      does: "Goes to the day after, or on the roster to the week after",
+      where: "Tasks, roster",
+      letter?: true
+    },
     %{
       keys: ["Ctrl+Enter"],
       does: "Sends the form of the text area that has the focus (Cmd+Enter on a Mac)",

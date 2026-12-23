@@ -407,7 +407,7 @@ defmodule RescordWeb.NotificationsLive do
             <small>
               The same on each device where you sign in. A screen reader or a voice control can use the
               same letters: turn them off then. Escape and Ctrl+Enter stay. Press ? for the list,
-              or read it in the <a href={~p"/colophon#keyboard-shortcuts"}>colophon</a>.
+              or read it on the <a href={~p"/accessibility#keyboard-shortcuts"}>accessibility page</a>.
             </small>
           </p>
         </form>
