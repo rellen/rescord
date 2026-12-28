@@ -1908,6 +1908,13 @@ release (ADR 0047).
 
 ### Security
 
+- The dependencies are updated for the seven advisories that `mix hex.audit`
+  found on 28 December 2026. Ash 3.43.1 fixes six: CVE-2026-133554 (high),
+  where a caller with no actor could read what a `forbid_if` or
+  `authorize_unless` policy forbids, and CVE-2026-155842, CVE-2026-147603,
+  CVE-2026-147785, CVE-2026-140865 and CVE-2026-154312, where values that a
+  field policy hides, or private attributes, could be disclosed. AshJsonApi
+  1.9.0 fixes CVE-2026-154051, in routes that Rescord does not serve.
 - Plug is updated to 1.21.0 for CVE-2026-155471 (GHSA-98gh-x2cw-f3v8, low),
   where another user of the same computer could read a file while it was
   uploaded, in the temporary directory of Plug.

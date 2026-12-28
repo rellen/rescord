@@ -174,8 +174,11 @@ defmodule Rescord.Accounts.User do
       authorize_if expr(id == ^actor(:id))
     end
 
-    # Any other user reads only their own record, and changes nothing.
+    # Any other user reads only their own record, and changes nothing. A
+    # request with no actor is refused outright: a filter on the actor alone
+    # does not do that.
     policy action_type(:read) do
+      forbid_unless actor_present()
       authorize_if expr(id == ^actor(:id))
     end
 

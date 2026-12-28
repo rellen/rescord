@@ -82,6 +82,7 @@ defmodule Rescord.Notifications.PushSubscription do
   # the domain run their actions with no actor.
   policies do
     policy action([:read, :remove]) do
+      forbid_unless actor_present()
       authorize_if expr(user_id == ^actor(:id))
     end
 
