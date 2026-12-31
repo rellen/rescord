@@ -150,7 +150,7 @@ defmodule Rescord.MixProject do
       {:shoddy, github: "rellen/shoddy", ref: "5c88e0c7b73206d278d02952f5c18ea2aa617685"},
       {:shoddy_phoenix,
        github: "rellen/shoddy_phoenix", ref: "e46759ef2a18a947c41c6f9da863d53db200d47a"},
-      {:swoosh, "~> 1.16"},
+      {:swoosh, "~> 1.32 and >= 1.32.1"},
       # SMTP for the adapter of Swoosh: each operator names a mail server (ADR 0044).
       {:gen_smtp, "~> 1.2"},
       # The HTML part of an email: MJML with EEx, through the Rust NIF of mrml

@@ -1913,6 +1913,11 @@ release (ADR 0047).
 
 ### Security
 
+- Swoosh is updated to 1.32.1 for GHSA-h2cw-f72r-p5w9 (moderate), where a
+  value with a line break in a custom address header could add headers to a
+  message. Rescord sets no custom address header, so no email of Rescord
+  could be changed this way. `mix.exs` now asks for this version. No step is
+  needed at the upgrade, and no migration comes with it.
 - Erlang/OTP is updated to 29.2.1 in the image, the tarball, the Nix
   package and the toolchain, for the security fixes of OTP 29.2. Among them
   are CVE-2026-129343 (critical), where a sub-authority of a certificate

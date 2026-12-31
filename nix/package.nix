@@ -100,7 +100,7 @@ let
   mixFodDeps = beamPackages.fetchMixDeps {
     pname = "rescord-deps";
     inherit version src;
-    hash = "sha256-CfLfuM7Llw7Jh7ZkKiMNnkX05JFAYo/+pPTDohgElK0=";
+    hash = "sha256-IpQnzMFaKqtTjR1h5oYJgrQinHBXIc3zewaz22pJdDI=";
   };
 in
 beamPackages.mixRelease {
