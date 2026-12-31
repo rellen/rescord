@@ -1791,6 +1791,11 @@ release (ADR 0047).
 
 ### Fixed
 
+- A page that stayed open while the server was upgraded now loads itself
+  again. Before, it drew the new pages with the stylesheet and scripts of
+  the old version, so the site menu could be out of place until the person
+  loaded the page again. A page where a person wrote in a field waits for
+  their next move to another page (ADR 0152).
 - The links of the footer no longer have a line under each of them.
 - The words in an empty field, such as the search of a list, now have
   enough contrast in the light and in the dark scheme (WCAG 1.4.3).

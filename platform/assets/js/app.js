@@ -60,6 +60,8 @@ import {
 } from "./forms"
 // A question before a person leaves words that they did not send (issue 48).
 import {listen as askBeforeLeaving} from "./leave"
+// A page that stayed open across an upgrade loads again (ADR 0152).
+import {listen as listenForUpgrades} from "./outdated"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -99,6 +101,7 @@ listenToForms()
 watchForms()
 keepWords()
 askBeforeLeaving(liveSocket)
+listenForUpgrades()
 // A send that had no answer when the connection dropped (issue 48).
 liveSocket.getSocket().onError(sendsInterrupted)
 liveSocket.getSocket().onClose(sendsInterrupted)
