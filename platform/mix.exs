@@ -95,7 +95,7 @@ defmodule Rescord.MixProject do
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash_phoenix, "~> 2.0"},
       {:ash_postgres, "~> 2.0"},
-      {:ash, "~> 3.42.1"},
+      {:ash, "~> 3.43"},
       {:ash_boundary, "~> 0.2.0"},
       {:cinder, "~> 0.18.2"},
       {:ash_authentication, "~> 4.15.4"},
@@ -111,7 +111,9 @@ defmodule Rescord.MixProject do
       # The secrets of a settings resource (ADR 0068). The vault is
       # `Rescord.Vault`, and not the package `cloak`.
       {:ash_cloak, "~> 0.5"},
-      {:mdex, "~> 0.15"},
+      {:mdex, "~> 0.16"},
+      # The parser of mdex, a native library.
+      {:mdex_native, "~> 0.5"},
       # The amounts of the expenses (ADR 0082): a decimal with its currency, and
       # its type in PostgreSQL. `ex_money` writes an amount with Localize.
       {:ash_money, "~> 0.2.8"},
@@ -159,7 +161,7 @@ defmodule Rescord.MixProject do
       {:req_s3, "~> 0.2.5"},
       # The photos of a resident: their metadata, rotation and thumbnails,
       # through libvips (ADR 0055).
-      {:image, "~> 0.74"},
+      {:image, "~> 1.3"},
       # The reports as PDF: Typst, with its compiler as a native library
       # (ADR 0076).
       {:ash_typst, "~> 0.6.1"},

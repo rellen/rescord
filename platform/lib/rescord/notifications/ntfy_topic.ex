@@ -69,6 +69,7 @@ defmodule Rescord.Notifications.NtfyTopic do
 
   policies do
     policy action([:read, :renew, :stop]) do
+      forbid_unless actor_present()
       authorize_if expr(user_id == ^actor(:id))
     end
 
