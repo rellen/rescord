@@ -31,3 +31,12 @@ after, and the branch `nixpkgs-unstable` still had 29.1.2.
 - The hash of the source is that of a checkout with git. The archive of
   GitHub has another hash, because the repository of Erlang leaves some
   files out of its archives.
+
+## Since 31 December 2026
+
+`nixpkgs-unstable` has Erlang/OTP 29.2.1, so `flake.lock` and `devenv.lock`
+moved to it, and the override left `flake.nix`: the package, devenv and CI
+run one Erlang again. The image and the tarball take 29.2.1 from
+`platform/Dockerfile`. When a security release of Erlang is ahead of
+`nixpkgs` again, this decision stands, and the override comes back with the
+new version and hash.

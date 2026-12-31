@@ -1908,6 +1908,21 @@ release (ADR 0047).
 
 ### Security
 
+- Erlang/OTP is updated to 29.2.1 in the image, the tarball, the Nix
+  package and the toolchain, for the security fixes of OTP 29.2. Among them
+  are CVE-2026-129343 (critical), where a sub-authority of a certificate
+  authority could issue a certificate for a name that it was constrained
+  out of; CVE-2026-123639 (high), where a certificate chain out of order
+  made TLS use much CPU; and CVE-2026-133565 (high), in the parsing of
+  packets. The image is built on Debian trixie of 18 December 2026. The
+  Nix package and devenv take OTP from a newer `nixpkgs`, which also moves
+  libvips to 8.19.0.
+- Mint is updated to 1.12.2 for CVE-2026-155482 (GHSA-342q-p7p7-qqcm,
+  medium), where a server that Rescord calls could make it use much CPU
+  with a very long `content-length`. Also moved: Ash 3.43.2, AshPostgres
+  2.16.1, Localize 1.18.0, MDEx 0.16.1 with mdex_native 0.5.1, ReqLLM 1.34.0
+  and a few more. No step is needed at the upgrade, and no migration comes
+  with these versions.
 - The dependencies are updated for the seven advisories that `mix hex.audit`
   found on 28 December 2026. Ash 3.43.1 fixes six: CVE-2026-133554 (high),
   where a caller with no actor could read what a `forbid_if` or
