@@ -244,10 +244,12 @@ defmodule RescordWeb.RosterLive do
           >
             <.icon name="chevron-left" /> The week before
           </.link>
+          <%!-- The link is on each week, this one too, so that the other
+               buttons keep their places from week to week. --%>
           <.link
-            :if={@monday != @this_week}
             patch={week_path(assigns, @this_week)}
             data-variant="secondary"
+            aria-current={@monday == @this_week && "date"}
           >
             <.icon name="calendar" /> This week
           </.link>

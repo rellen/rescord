@@ -106,6 +106,14 @@ defmodule RescordWeb.RosterPagesTest do
     start!(context)
     later = Date.add(context.week, 7)
 
+    # "This week" is there on each week, and marked only on this one.
+    context.conn
+    |> visit(context.path)
+    |> assert_has("a[aria-current='date']", text: "This week")
+    |> click(main() |> link("The week after"))
+    |> assert_has(main() |> link("This week"))
+    |> refute_has("a[aria-current='date']")
+
     context.conn
     |> visit(week_path(context))
     |> click(main() |> link("The week after"))

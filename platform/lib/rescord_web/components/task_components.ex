@@ -218,9 +218,9 @@ defmodule RescordWeb.TaskComponents do
     ~H"""
     <section id="day-tasks" aria-labelledby="day-heading">
       <h2 id="day-heading">Tasks of the day</h2>
-      <p :if={@day == @today}>
-        The overdue tasks of earlier days come first, each with its day.
-      </p>
+      <%!-- The words are on each day, so that the list does not move up and
+           down from day to day. --%>
+      <p>Today also lists the overdue tasks of earlier days, first, each with its day.</p>
       {render_slot(@view)}
       <Cinder.collection
         id="tasks"

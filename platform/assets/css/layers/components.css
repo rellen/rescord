@@ -2158,6 +2158,22 @@ nav[aria-label="Time range"] > a:focus-visible {
   }
 }
 
+/* "Today" in the header of the tasks, and "This week" in that of the roster,
+   while the page shows it: marked as the chosen part of a time range is. */
+main > header a[aria-current="date"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  background: var(--selected);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+main > header a[aria-current="date"]:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: 2px;
+}
+
 /* The cards take as many columns as fit: one on a phone. */
 div:has(> article > h2 + p > strong + span) {
   display: grid;

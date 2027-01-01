@@ -454,10 +454,12 @@ defmodule RescordWeb.TasksLive do
           >
             <.icon name="chevron-left" /> The day before
           </.link>
+          <%!-- The link is on each day, today too, so that the other buttons
+               keep their places from day to day. --%>
           <.link
-            :if={@day != @today}
             patch={day_path(assigns, @today)}
             data-variant="secondary"
+            aria-current={@day == @today && "date"}
           >
             <.icon name="calendar" /> Today
           </.link>

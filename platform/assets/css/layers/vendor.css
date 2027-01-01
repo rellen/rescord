@@ -576,6 +576,15 @@ input[data-key="selection_checkbox_class"]:focus-visible {
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--surface) 60%, transparent);
+  /* Most reads are quick, and an overlay for a moment is a flash: it shows
+     only when a read takes longer than this delay. */
+  animation: appear-late 0s linear 0.3s backwards;
+}
+
+@keyframes appear-late {
+  from {
+    opacity: 0;
+  }
 }
 
 [data-key="loading_container_class"] {

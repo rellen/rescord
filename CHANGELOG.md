@@ -1791,6 +1791,11 @@ release (ADR 0047).
 
 ### Fixed
 
+- A move from today to another day on the tasks page no longer makes the
+  page jump. The "Today" button is there on each day, marked on today, so
+  the other buttons keep their places, and the words above the list stay.
+  The roster does the same with "This week". A list that reads again
+  quickly also no longer flashes a loading layer.
 - A page that stayed open while the server was upgraded now loads itself
   again. Before, it drew the new pages with the stylesheet and scripts of
   the old version, so the site menu could be out of place until the person

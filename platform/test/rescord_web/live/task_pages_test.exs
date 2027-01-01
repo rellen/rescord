@@ -108,11 +108,9 @@ defmodule RescordWeb.TaskPagesTest do
       done = plan!(context, %{title: "Old and done", due_at: DateTime.add(from, -4, :hour)})
       {:ok, _} = Tasks.complete_task(done, %{}, context.options)
 
-      earlier = "The overdue tasks of earlier days come first"
-
       context.conn
       |> visit(context.path)
-      |> assert_has(main(), text: earlier)
+      |> assert_has("a[aria-current='date']", text: "Today")
       # The task of an earlier day shows its day with its time.
       |> assert_has(task_row("Nail trim"), text: ResidentWords.date(Date.add(context.today, -1)))
       |> assert_has(task_row("Nail trim"), text: "Overdue")
@@ -120,8 +118,10 @@ defmodule RescordWeb.TaskPagesTest do
 
       context.conn
       |> visit(context.path <> "?day=#{Date.add(context.today, 1)}")
-      |> refute_has(main(), text: earlier)
       |> refute_has(tasks(), text: "Nail trim")
+      # "Today" is there on each day, and marked only on today.
+      |> assert_has(link("Today"))
+      |> refute_has("a[aria-current='date']")
     end
   end
 
