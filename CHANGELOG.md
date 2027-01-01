@@ -1417,7 +1417,9 @@ release (ADR 0047).
   they stand in one row, with no heading, and a few filters fill it. On
   a phone only the search shows, and the button "Filters" opens the rest,
   two to a line. On a tablet a search and three filters, as for the
-  residents, also fit in one row (ADR 0153).
+  residents, also fit in one row, and on a small desktop the filters of
+  the expenses do. The button that clears the filters takes no line of its
+  own, and says "Clear filters", as it keeps the search (ADR 0153).
 - The mark "Rescord" at the top of a page of an organisation now goes to
   the first page of that organisation, not to the list of the
   organisations (ADR 0151). A member who is not a root user has the link

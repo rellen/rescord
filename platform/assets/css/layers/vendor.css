@@ -44,7 +44,6 @@
  * that the browser cannot read, such as half a date. The button that clears
  * the field shows then, although the server knows of no value.
  */
-[data-key="filter_container_class"][data-cinder-partial] [data-key="filter_clear_all_class"],
 [data-cinder-filter][data-cinder-partial] [data-key="filter_clear_button_class"] {
   visibility: visible;
 }
@@ -127,22 +126,33 @@
 /*
  * The parts of `RescordWeb.CollectionComponents.filter_block/1` (ADR 0153).
  * On a phone the search stands beside the button "Filters", which opens the
- * other filters below them. Each other part takes a whole line.
+ * other filters below them. Each other part takes a whole line. With no
+ * search, "Clear filters" stands beside the button.
  */
 [data-key="filter_inputs_class"] {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.75rem;
   align-items: end;
 }
 
-[data-key="filter_inputs_class"] > :is(div:not([data-key="filter_input_wrapper_class"]), :only-child) {
+[data-key="filter_inputs_class"] > :is(button + div, :only-child) {
   grid-column: 1 / -1;
 }
 
-/* A list with no search has the button alone on its line. */
+/* A list with no search has the button alone on its line, or beside "Clear
+   filters". */
 [data-key="filter_inputs_class"] > button[aria-expanded]:first-child {
   grid-column: 1 / -1;
+}
+
+[data-key="filter_inputs_class"] > button[aria-expanded]:first-child:has(~ [data-key="filter_clear_all_class"]) {
+  grid-column: 1;
+}
+
+[data-key="filter_inputs_class"] > [data-key="filter_clear_all_class"] {
+  grid-area: 1 / 2;
 }
 
 [data-key="filter_inputs_class"] > button[aria-expanded="true"] {
@@ -178,21 +188,24 @@
     display: contents;
   }
 
-  [data-key="filter_inputs_class"] > [data-key="filter_input_wrapper_class"]:has([data-key="search_input_class"]) {
+  /* "Clear filters" ends with the search, and not with the whole row. */
+  [data-key="filter_inputs_class"] > div:has([data-key="search_input_class"]) {
+    position: relative;
     grid-column: span 2;
   }
 
-  /* "Clear all" is the last cell, level with the controls. */
-  [data-key="filter_inputs_class"] > div[data-key="filter_header_class"] {
-    grid-column: auto;
+  /* With no search, it is the last cell, level with the controls. */
+  [data-key="filter_inputs_class"] > [data-key="filter_clear_all_class"] {
+    grid-area: auto;
     align-self: end;
   }
 }
 
 /* On a tablet a search and three filters still stand in one row: each is a
-   little less wide, and a choice such as "Any species" stays on its line. */
+   little less wide, and a choice such as "Any species" stays on its line.
+   Two dates in columns of that width would lose the end of the year. */
 @media (40rem <= width < 64rem) {
-  [data-key="filter_inputs_class"] {
+  [data-key="filter_inputs_class"]:not(:has([data-key="filter_range_container_class"])) {
     --least-filter: 7.75rem;
   }
 
@@ -201,21 +214,29 @@
   }
 }
 
-/* The button that clears each filter takes no place while no filter is on.
-   The count is not here: the button "Filters" says it. */
-[data-key="filter_header_class"] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: var(--tap);
-}
+/*
+ * Two dates are wider than two columns on a small desktop, and narrower on
+ * a large one. Here they take the width that they need, and the search and
+ * the choices share the rest, so they all stay in one row.
+ */
+@media (width >= 64rem) {
+  [data-key="filter_inputs_class"]:has([data-key="filter_range_container_class"]) {
+    display: flex;
+    flex-wrap: wrap;
+  }
 
-[data-key="filter_container_class"]:not([data-cinder-partial]) [data-key="filter_header_class"]:has(> [data-key="filter_clear_all_class"].invisible) {
-  display: none;
-}
+  [data-key="filter_inputs_class"]:has([data-key="filter_range_container_class"]) > div:has([data-key="search_input_class"]) {
+    flex: 4 1 10rem;
+  }
 
-[data-key="filter_header_class"] > [data-key="filter_title_class"] {
-  display: none;
+  [data-key="filter_inputs_class"]:has([data-key="filter_range_container_class"]) > button + div > [data-key="filter_input_wrapper_class"] {
+    flex: 1 1 8.5rem;
+    min-inline-size: 0;
+  }
+
+  [data-key="filter_inputs_class"] > button + div > [data-key="filter_input_wrapper_class"]:has([data-key="filter_range_container_class"]) {
+    flex: 0 0 19rem;
+  }
 }
 
 :is([data-key="filter_clear_button_class"], [data-key="filter_clear_all_class"]) {
@@ -223,6 +244,20 @@
   color: var(--link);
   background: none;
   border: none;
+}
+
+/*
+ * "Clear filters" beside a search takes no place, so the list below does not
+ * move when a filter goes on. It stands on the line of the label: at the end
+ * of the search on a wide screen, and above the button "Filters" on a phone.
+ * It reaches upwards from the field, as the sign that clears one filter does.
+ */
+[data-key="filter_input_wrapper_class"] + [data-key="filter_clear_all_class"] {
+  position: absolute;
+  inset-block-start: -1rem;
+  inset-inline-end: 0;
+  align-items: flex-end;
+  padding-block: 0 0.4375rem;
 }
 
 /*
@@ -241,6 +276,14 @@
   align-items: flex-end;
   justify-content: flex-end;
   padding-block: 0 0.25rem;
+}
+
+/* The sign of the search is in its field: "Clear filters" has the line above. */
+[data-key="filter_input_wrapper_class"]:has([data-key="search_input_class"]) [data-key="filter_clear_button_class"] {
+  inset-block: auto 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 /* A filter with a list of choices: a button, and a list below it. */
@@ -414,6 +457,11 @@
   padding-inline-start: 2.25rem;
 }
 
+/* The words of a search end before the sign that clears them. */
+[data-key="search_input_class"]:not(:placeholder-shown) {
+  padding-inline-end: var(--tap);
+}
+
 [data-key="search_input_class"] + div {
   position: absolute;
   inset-block: 0;
@@ -446,9 +494,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: 0.25rem;
 }
 
+/* A phone of 360px has room for two dates side by side. */
 [data-key="filter_range_input_group_class"] {
   flex: 1 1 8.5rem;
   min-inline-size: 0;

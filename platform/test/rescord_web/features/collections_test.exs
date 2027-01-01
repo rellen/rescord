@@ -155,12 +155,12 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> rows(1)
     # The part stays open after the patch, and the button counts the filter.
     |> assert_has(~s|#{toggle}[aria-expanded="true"]|, text: "(1)")
-    |> assert_has(main() |> button("Clear all"))
+    |> assert_has(main() |> button("Clear filters"))
     # A closed part still says that a filter is on, and can clear it.
     |> click(toggle)
     |> refute_has(@button)
     |> assert_has(~s|#{toggle}[aria-expanded="false"]|, text: "(1)")
-    |> click(main() |> button("Clear all"))
+    |> click(main() |> button("Clear filters"))
     |> rows(25)
   end
 
@@ -183,6 +183,66 @@ defmodule RescordWeb.Features.CollectionsTest do
         assert tops |> Enum.uniq() |> length() == 1
       end
     )
+  end
+
+  # How high the block of the search and the filters is.
+  @height ~S|Math.round(document.querySelector('[data-key="filter_container_class"]').getBoundingClientRect().height)|
+
+  for {device, width} <- [{"desktop", 1280}, {"tablet", 768}, {"phone", 360}] do
+    @tag browser_context_opts: [viewport: %{width: width, height: 800}]
+    test "a filter that is on makes the block no taller on a #{device}",
+         %{conn: session, page: page, address: address} do
+      session = session |> sign_in_with_link(address) |> visit(page) |> assert_connected()
+      me = self()
+      evaluate(session, @height, &send(me, {:height, &1}))
+      assert_received {:height, height}
+
+      session
+      |> visit("#{page}?sex=female&search=Resident")
+      |> assert_connected()
+      |> assert_has(main() |> button("Clear filters"))
+      |> evaluate(@height, fn now -> assert now == height end)
+      # It clears the filters, and keeps the search.
+      |> click(main() |> button("Clear filters"))
+      |> rows(25)
+      |> assert_has(main() |> button("Clear search"))
+    end
+  end
+
+  # The tops of the parts that the selector names, each one once.
+  defp tops(selector) do
+    """
+    [...new Set([...document.querySelectorAll('#{selector}')]
+      .map(part => Math.round(part.getBoundingClientRect().top)))]
+    """
+  end
+
+  @tag browser_context_opts: [viewport: %{width: 1024, height: 768}]
+  test "a small desktop shows the filters of the expenses in one row",
+       %{conn: session, page: page, address: address} do
+    session
+    |> sign_in_with_link(address)
+    |> visit(String.replace_suffix(page, "residents", "expenses"))
+    |> assert_connected()
+    |> assert_has(main() |> button("State: Any state"))
+    |> evaluate(
+      tops(~s|#expenses-filters [data-key="filter_input_wrapper_class"]|),
+      fn tops -> assert length(tops) == 1 end
+    )
+  end
+
+  @tag browser_context_opts: [viewport: %{width: 360, height: 780}, has_touch: true]
+  test "a phone shows the two dates of a filter on one line",
+       %{conn: session, page: page, address: address} do
+    session
+    |> sign_in_with_link(address)
+    |> visit(String.replace_suffix(page, "residents", "expenses"))
+    |> assert_connected()
+    |> click_button("Filters")
+    |> assert_has("#expenses-filters input[type=date]", count: 2)
+    |> evaluate(tops("#expenses-filters input[type=date]"), fn tops ->
+      assert length(tops) == 1
+    end)
   end
 
   test "the table, the pages and the drawings say what they are",

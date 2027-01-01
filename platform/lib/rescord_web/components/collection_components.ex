@@ -13,7 +13,8 @@ defmodule RescordWeb.CollectionComponents do
   On a wide screen the search and the filters stand in one row. On a phone
   only the search shows, and the button "Filters" opens the rest. The
   button says how many filters are on, so that a closed part hides
-  nothing. "Clear all" shows while a filter is on.
+  nothing. "Clear filters" shows while a filter is on, on the line of the
+  label of the search, so it makes the block no taller. It keeps the search.
 
   The parts keep the `data-key` of Cinder, so `vendor.css` and
   `cinder_tables.ts` read them as those that Cinder draws itself.
@@ -29,11 +30,14 @@ defmodule RescordWeb.CollectionComponents do
   def filter_block(assigns) do
     ~H"""
     <div data-key="filter_inputs_class" role="group" aria-label={@controls.filters_label}>
-      <Cinder.Controls.render_search
-        search={@controls.search}
-        theme={@controls.theme}
-        target={@controls.target}
-      />
+      <div :if={@controls.search}>
+        <Cinder.Controls.render_search
+          search={@controls.search}
+          theme={@controls.theme}
+          target={@controls.target}
+        />
+        <.clear_filters :if={@controls.active_filter_count > 0} target={@controls.target} />
+      </div>
       <%!-- LiveView keeps what `toggle_attribute` set when it patches, so
            the part stays open while a person chooses. --%>
       <button
@@ -55,17 +59,30 @@ defmodule RescordWeb.CollectionComponents do
           raw_filter_params={@controls.raw_filter_params}
         />
       </div>
-      <%!-- "Clear all". The group has the name "Filters", so
-           the header says it no second time. --%>
-      <Cinder.Controls.render_header
-        :if={@controls.filters != []}
-        table_id={@controls.table_id}
-        filters_label=""
-        active_filter_count={@controls.active_filter_count}
+      <.clear_filters
+        :if={!@controls.search and @controls.active_filter_count > 0}
         target={@controls.target}
-        theme={@controls.theme}
       />
     </div>
+    """
+  end
+
+  attr :target, :any, required: true
+
+  # The button "Clear all" of Cinder keeps the search, so ours says what it
+  # clears. `data-cinder-clear` has the hook of Cinder empty a field that
+  # holds half a date.
+  defp clear_filters(assigns) do
+    ~H"""
+    <button
+      type="button"
+      data-key="filter_clear_all_class"
+      data-cinder-clear
+      phx-click="clear_all_filters"
+      phx-target={@target}
+    >
+      Clear filters
+    </button>
     """
   end
 end
