@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Show that each rule finds its sample
         run: nix shell --inputs-from . nixpkgs#gitleaks -c scripts/check-secrets.sh --self-test
@@ -126,7 +126,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Check the workflows and the actions
         run: nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck -c actionlint
