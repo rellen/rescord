@@ -294,7 +294,7 @@ defmodule RescordWeb.InventoryPagesTest do
         |> open(context.path)
         |> unwrap(fn view ->
           view
-          |> element("#items-filter-form")
+          |> element("#items-filters")
           |> render_change(%{"filters" => %{"state" => "short"}})
 
           assert assert_patch(view) =~ "state=short"
@@ -460,7 +460,7 @@ defmodule RescordWeb.InventoryPagesTest do
     # The filter of the history is a control of Cinder.
     defp filter_history(session, filters) do
       unwrap(session, fn view ->
-        view |> element("#history-filter-form") |> render_change(%{"filters" => filters})
+        view |> element("#history-filters") |> render_change(%{"filters" => filters})
         render_async(view)
       end)
     end

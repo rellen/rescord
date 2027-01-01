@@ -500,6 +500,7 @@ defmodule RescordWeb.InventoryComponents do
         tenant={@organisation}
         page_size={[default: 25, options: [25, 50, 100]]}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:empty :let={found}>
           <p :if={found.filtered?}>No movement matches the filters.</p>
           <p :if={not found.filtered?}>Nothing happened to the stock of this item yet.</p>
@@ -796,6 +797,7 @@ defmodule RescordWeb.InventoryComponents do
         url_state={@url_state}
         page_size={[default: 25, options: [25, 50, 100]]}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:filter
           field="state"
           type="select"

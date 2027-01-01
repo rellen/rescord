@@ -531,6 +531,9 @@ defmodule RescordWeb.Features.PhoneTest do
     """
     (() => {
       document.querySelectorAll("details").forEach((details) => { details.open = true; });
+      // The filters of a collection that a button opens (ADR 0153).
+      document.querySelectorAll("[data-key='filter_inputs_class'] > button[aria-expanded]")
+        .forEach((button) => button.setAttribute("aria-expanded", "true"));
 
       const problems = [];
       const root = document.documentElement;

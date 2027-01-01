@@ -711,6 +711,7 @@ defmodule RescordWeb.JournalLive do
             fn: &search/3
           ]}
         >
+          <:controls :let={controls}><.filter_block controls={controls} /></:controls>
           <:col field="note" search />
           <:filter
             field="only"

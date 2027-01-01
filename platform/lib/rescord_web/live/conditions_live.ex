@@ -194,6 +194,7 @@ defmodule RescordWeb.ConditionsLive do
           actor={@current_user}
           tenant={@organisation}
         >
+          <:controls :let={controls}><.filter_block controls={controls} /></:controls>
           <:empty :let={found}>
             <p :if={found.filtered?}>No condition matches the search and the filters.</p>
             <p :if={not found.filtered?}>

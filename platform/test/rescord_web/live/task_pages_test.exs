@@ -207,7 +207,7 @@ defmodule RescordWeb.TaskPagesTest do
         |> visit(context.path)
         |> unwrap(fn view ->
           view
-          |> element("#tasks-filter-form")
+          |> element("#tasks-filters")
           |> render_change(%{"filters" => %{"state" => "done"}})
 
           assert_patch(view)
@@ -435,7 +435,7 @@ defmodule RescordWeb.TaskPagesTest do
       |> pick(hay)
       |> unwrap(fn view ->
         view
-        |> element("#tasks-filter-form")
+        |> element("#tasks-filters")
         |> render_change(%{"filters" => %{"state" => "due"}})
 
         assert_patch(view)

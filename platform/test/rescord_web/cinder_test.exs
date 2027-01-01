@@ -307,6 +307,27 @@ defmodule RescordWeb.CinderTest do
     end
   end
 
+  describe "the filters of a collection" do
+    # The search and the filters are our own markup (ADR 0153). A collection
+    # with no `:controls` slot shows the taller block of Cinder again.
+    test "are the parts of filter_block/1 in each collection of the pages" do
+      found =
+        for path <- Path.wildcard("lib/rescord_web/**/*.ex"),
+            not String.ends_with?(path, "collection_components.ex"),
+            source = File.read!(path),
+            collections = length(Regex.scan(~r/<Cinder\.collection$/m, source)),
+            collections > 0 do
+          blocks = length(Regex.scan(~r/<\.filter_block controls=\{controls\} \/>/, source))
+          {path, collections, blocks}
+        end
+
+      assert found != []
+
+      assert Enum.reject(found, fn {_path, collections, blocks} -> collections == blocks end) ==
+               []
+    end
+  end
+
   describe "vendor.css" do
     test "has a rule for each class of Cinder that carries behaviour, and for each icon" do
       css = vendor_css()

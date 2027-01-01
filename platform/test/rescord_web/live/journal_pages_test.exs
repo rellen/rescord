@@ -323,7 +323,7 @@ defmodule RescordWeb.JournalPagesTest do
       # the page had before (ADR 0092).
       |> unwrap(fn view ->
         view
-        |> element("#journal-filter-form")
+        |> element("#journal-filters")
         |> render_change(%{"filters" => %{"only" => "medical"}})
 
         assert assert_patch(view) =~ "only=medical"

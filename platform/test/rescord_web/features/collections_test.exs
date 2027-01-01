@@ -127,6 +127,33 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> evaluate(@focus, fn focus -> assert "#" <> focus == @button end)
   end
 
+  @tag browser_context_opts: [viewport: %{width: 360, height: 780}, has_touch: true]
+  test "a phone shows the search, and a button that opens the other filters",
+       %{conn: session, page: page, address: address} do
+    toggle = ~s|button[aria-controls="residents-more-filters"]|
+
+    session
+    |> sign_in_with_link(address)
+    |> visit(page)
+    |> assert_connected()
+    |> assert_has(~s|#{toggle}[aria-expanded="false"]|, text: "Filters")
+    |> refute_has(@button)
+    |> click(toggle)
+    |> assert_has(~s|#{toggle}[aria-expanded="true"]|)
+    |> click(@button)
+    |> click("#{@list} label", "Female")
+    |> rows(1)
+    # The part stays open after the patch, and the button counts the filter.
+    |> assert_has(~s|#{toggle}[aria-expanded="true"]|, text: "(1)")
+    |> assert_has(main() |> button("Clear all"))
+    # A closed part still says that a filter is on, and can clear it.
+    |> click(toggle)
+    |> refute_has(@button)
+    |> assert_has(~s|#{toggle}[aria-expanded="false"]|, text: "(1)")
+    |> click(main() |> button("Clear all"))
+    |> rows(25)
+  end
+
   test "the table, the pages and the drawings say what they are",
        %{conn: session, page: page, address: address} do
     session =

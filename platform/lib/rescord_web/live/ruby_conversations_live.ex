@@ -132,6 +132,7 @@ defmodule RescordWeb.RubyConversationsLive do
           show_sort={false}
           search={[label: "Find a conversation", placeholder: "A word of its name"]}
         >
+          <:controls :let={controls}><.filter_block controls={controls} /></:controls>
           <:col field="title" search />
           <:empty :let={found}>
             <p :if={found.filtered?}>No conversation has that in its name.</p>

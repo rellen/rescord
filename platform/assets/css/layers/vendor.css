@@ -103,12 +103,12 @@
 }
 
 [data-key="controls_class"] {
-  margin-block-end: 1rem;
+  margin-block-end: 0.75rem;
 }
 
 /* The filters are a card. The form inside takes its whole width. */
 [data-key="filter_container_class"] {
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.75rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -124,41 +124,78 @@
   margin-block-start: 0;
 }
 
-[data-key="filter_header_class"] {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-block-end: 0.5rem;
-}
-
-[data-key="filter_title_class"] {
-  font-weight: 600;
-}
-
-[data-key="filter_count_class"] {
-  margin-inline-start: 0.5rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-
+/*
+ * The parts of `RescordWeb.CollectionComponents.filter_block/1` (ADR 0153).
+ * On a phone the search stands beside the button "Filters", which opens the
+ * other filters below them. Each other part takes a whole line.
+ */
 [data-key="filter_inputs_class"] {
   display: grid;
-  /* A column is never wider than the card of the filters. */
-  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
-  gap: 0.75rem 1rem;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
 }
 
-[data-cinder-filter] {
+[data-key="filter_inputs_class"] > :is(div:not([data-key="filter_input_wrapper_class"]), :only-child) {
+  grid-column: 1 / -1;
+}
+
+[data-key="filter_inputs_class"] > button[aria-expanded="true"] {
+  background: var(--selected);
+}
+
+[data-key="filter_inputs_class"] > button[aria-expanded] + div {
+  display: grid;
+  gap: 0.75rem;
+}
+
+[data-key="filter_inputs_class"] > button[aria-expanded="false"] + div {
+  display: none;
+}
+
+/* A wide screen has room for one row of them all, so no button opens them. */
+@media (width >= 40rem) {
+  [data-key="filter_inputs_class"] {
+    /* A column is never wider than the card of the filters. */
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+    align-items: start;
+  }
+
+  [data-key="filter_inputs_class"] > button[aria-expanded] {
+    display: none;
+  }
+
+  /* Its filters are cells of the row, whether the button was pressed or not. */
+  [data-key="filter_inputs_class"] > button[aria-expanded] + div {
+    display: contents;
+  }
+
+  [data-key="filter_inputs_class"] > [data-key="filter_input_wrapper_class"]:has([data-key="search_input_class"]) {
+    grid-column: span 2;
+  }
+
+  /* "Clear all" is the last cell, level with the controls. */
+  [data-key="filter_inputs_class"] > div[data-key="filter_header_class"] {
+    grid-column: auto;
+    align-self: end;
+  }
+}
+
+/* The button that clears each filter takes no place while no filter is on.
+   The count is not here: the button "Filters" says it. */
+[data-key="filter_header_class"] {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
+  min-block-size: var(--tap);
 }
 
-[data-cinder-filter] > :first-child {
-  flex: 1;
-  min-inline-size: 0;
+[data-key="filter_container_class"]:not([data-cinder-partial]) [data-key="filter_header_class"]:has(> [data-key="filter_clear_all_class"].invisible) {
+  display: none;
+}
+
+[data-key="filter_header_class"] > [data-key="filter_title_class"] {
+  display: none;
 }
 
 :is([data-key="filter_clear_button_class"], [data-key="filter_clear_all_class"]) {
@@ -166,6 +203,24 @@
   color: var(--link);
   background: none;
   border: none;
+}
+
+/*
+ * The button that clears one filter stands at the end of the line of the
+ * label, so it takes no width from its field. It reaches from the top of
+ * the field upwards, and its sign is level with the words of the label.
+ */
+[data-key="filter_input_wrapper_class"] {
+  position: relative;
+}
+
+[data-key="filter_input_wrapper_class"] [data-key="filter_clear_button_class"] {
+  position: absolute;
+  inset-block-start: -1rem;
+  inset-inline-end: 0;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-block: 0 0.25rem;
 }
 
 /* A filter with a list of choices: a button, and a list below it. */
@@ -180,7 +235,8 @@
   justify-content: space-between;
   gap: 0.5rem;
   inline-size: 100%;
-  padding: 0.5rem 0.75rem;
+  /* A long choice takes two lines in the height of a field. */
+  padding: 0.125rem 0.75rem;
   font-weight: 400;
   text-align: start;
   background: var(--bg);
@@ -386,6 +442,11 @@
 @media (min-width: 40rem) {
   [data-key="filter_input_wrapper_class"]:has([data-key="filter_range_container_class"]) {
     grid-column: span 2;
+  }
+
+  /* Two columns hold the two dates side by side. */
+  [data-key="filter_range_input_group_class"] {
+    flex-basis: 7rem;
   }
 }
 

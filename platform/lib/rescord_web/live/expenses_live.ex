@@ -173,6 +173,7 @@ defmodule RescordWeb.ExpensesLive do
         url_state={@url_state}
         search={[label: "Search", placeholder: "What it was for, or who was paid", fn: &search/3]}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:empty :let={found}>
           <p :if={found.filtered?}>No expense matches the search and the filters.</p>
           <p :if={not found.filtered?}>

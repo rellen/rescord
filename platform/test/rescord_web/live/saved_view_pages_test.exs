@@ -133,7 +133,7 @@ defmodule RescordWeb.SavedViewPagesTest do
       |> open(context.residents)
       |> unwrap(fn view ->
         view
-        |> element("#residents-filter-form")
+        |> element("#residents-filters")
         |> render_change(%{"filters" => %{"sex" => ""}})
 
         # Cinder writes the sort of the query, a name of the collection, so
@@ -223,7 +223,7 @@ defmodule RescordWeb.SavedViewPagesTest do
       |> open(context.tasks)
       |> unwrap(fn view ->
         view
-        |> element("#tasks-filter-form")
+        |> element("#tasks-filters")
         |> render_change(%{"filters" => %{"who" => "", "priority" => ""}})
 
         # Cinder writes the sort of the query, which a view of the tasks

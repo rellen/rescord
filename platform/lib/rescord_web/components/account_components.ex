@@ -33,6 +33,7 @@ defmodule RescordWeb.AccountComponents do
       url_state={@url_state}
       search={[label: "Search", placeholder: "An email address", fn: &search_members/3]}
     >
+      <:controls :let={controls}><.filter_block controls={controls} /></:controls>
       <:empty :let={found}>
         <p :if={found.filtered?}>No member matches the search and the filter.</p>
         <p :if={not found.filtered?}>{@organisation.name} has no member yet.</p>
@@ -237,6 +238,7 @@ defmodule RescordWeb.AccountComponents do
         actor={@current_user}
         url_state={@url_state}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:empty :let={found}>
           <p :if={found.filtered?}>No organisation matches the filter.</p>
           <p :if={not found.filtered?}>

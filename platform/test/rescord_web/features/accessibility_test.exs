@@ -159,6 +159,8 @@ defmodule RescordWeb.Features.AccessibilityTest do
       session
       |> visit("#{home}/residents")
       |> assert_connected()
+      # On a phone the button "Filters" opens them (ADR 0153).
+      |> click_button("Filters")
       |> click("#residents-filter-sex-button")
       |> assert_has("#residents-filter-sex-button[aria-expanded=true]")
       |> problems("the open filter")
@@ -196,6 +198,9 @@ defmodule RescordWeb.Features.AccessibilityTest do
       |> assert_connected()
       |> click("input[aria-label='Choose Clover']")
       |> assert_has(main() |> region("Chosen residents"), text: "1 resident chosen")
+      # The bar sticks to the foot of the screen. At the foot of the page it
+      # stands below the list, so it lies over no row and no box.
+      |> evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
       |> problems("a resident chosen")
 
     # My view, saved and open, with the line of the view (ADR 0137).

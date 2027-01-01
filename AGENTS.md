@@ -435,6 +435,11 @@ in `CHANGELOG.md` names the KF number.
     `on_mount {RescordWeb.SavedViews, :list}` before `use Cinder.UrlSync`,
     so the hook runs first, and names the list and its parameters in
     `Rescord.Accounts.SavedView`.
+  - Give each collection `<:controls :let={controls}><.filter_block
+    controls={controls} /></:controls>` (ADR 0153): the search and the
+    filters in one row, and on a phone the search and the button
+    "Filters". `RescordWeb.CinderTest` fails for a collection without it.
+    The form of the filters then has the id `<id>-filters`.
   - Give a collection an `<:empty :let={found}>` slot with two sentences:
     one for `found.filtered?`, and one for a collection with nothing yet.
   - What a row shows is a load of the query, or a thing that the page reads

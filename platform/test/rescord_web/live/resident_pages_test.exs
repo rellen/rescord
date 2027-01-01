@@ -570,7 +570,7 @@ defmodule RescordWeb.ResidentPagesTest do
       |> open(context.base <> "/residents?tab=kept")
       |> unwrap(fn view ->
         view
-        |> element("#residents-filter-form")
+        |> element("#residents-filters")
         |> render_change(%{"filters" => %{"sex" => "female"}})
 
         path = Phoenix.LiveViewTest.assert_patch(view)

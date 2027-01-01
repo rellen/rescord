@@ -180,6 +180,7 @@ defmodule RescordWeb.FaultComponents do
         actor={@current_user}
         url_state={@url_state}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:empty :let={found}>
           <p :if={found.filtered?}>No fault matches the filter.</p>
           <p :if={not found.filtered?}>The store has no fault.</p>

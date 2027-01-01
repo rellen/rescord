@@ -314,6 +314,7 @@ defmodule RescordWeb.ResidentsLive do
           on_query_change={:collection_read}
           click={fn _resident -> nil end}
         >
+          <:controls :let={controls}><.filter_block controls={controls} /></:controls>
           <:filter
             field="species_id"
             type="select"

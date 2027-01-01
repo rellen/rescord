@@ -1,0 +1,30 @@
+# ADR 0153: The filters of a collection take one row
+
+Status: accepted (the maintainer, 1 January 2027: the filter block looked
+chunky on the tasks page).
+
+## Context
+
+The block that Cinder draws has a heading, one column for each filter at
+14rem or more, and a button that clears a filter beside each field. On the
+tasks page it was taller than the list that it filtered, and on a phone it
+took most of a screen before the first row.
+
+## Decision
+
+- Each collection draws its search and filters with `filter_block/1` of
+  `RescordWeb.CollectionComponents`, in the slot `:controls` of Cinder.
+- The heading "Filters" does not show. The group has it as its name, for a
+  screen reader.
+- On a wide screen the fields stand in one row, and "Clear all" shows only
+  while a filter is on.
+- On a phone only the search shows, beside a button "Filters" that opens
+  the rest (`aria-expanded`, with `JS.toggle_attribute`). The button says
+  how many filters are on.
+- The button that clears one filter stands on the line of its label.
+
+## Consequences
+
+- A new collection takes the slot; `RescordWeb.CinderTest` fails without it.
+- The form of the filters has the id `<id>-filters`, not the id that Cinder
+  gives the form that it draws.

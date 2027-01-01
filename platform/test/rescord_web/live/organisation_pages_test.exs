@@ -649,7 +649,7 @@ defmodule RescordWeb.OrganisationPagesTest do
       |> open(context.member, context.members)
       |> unwrap(fn view ->
         view
-        |> element("#members-filter-form")
+        |> element("#members-filters")
         |> render_change(%{"filters" => %{"role_id" => role.id}})
 
         assert Phoenix.LiveViewTest.assert_patch(view) =~ "role_id=" <> role.id

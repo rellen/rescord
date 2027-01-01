@@ -162,6 +162,8 @@ defmodule RescordWeb do
       # HTML escaping functionality
       import Phoenix.HTML
       # Core UI components
+      # The search and the filters of each collection
+      import RescordWeb.CollectionComponents, only: [filter_block: 1]
       import RescordWeb.CoreComponents
       import RescordWeb.Icons, only: [icon: 1]
       # Control flow in templates, for three or more branches

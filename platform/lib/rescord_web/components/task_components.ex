@@ -235,6 +235,7 @@ defmodule RescordWeb.TaskComponents do
         on_query_change={:collection_read}
         click={fn _task -> nil end}
       >
+        <:controls :let={controls}><.filter_block controls={controls} /></:controls>
         <:filter
           field="who"
           type="select"
