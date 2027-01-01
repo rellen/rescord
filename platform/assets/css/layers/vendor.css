@@ -157,7 +157,7 @@
 @media (width >= 40rem) {
   [data-key="filter_inputs_class"] {
     /* A column is never wider than the card of the filters. */
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--least-filter, 9rem), 100%), 1fr));
     align-items: start;
   }
 
@@ -178,6 +178,18 @@
   [data-key="filter_inputs_class"] > div[data-key="filter_header_class"] {
     grid-column: auto;
     align-self: end;
+  }
+}
+
+/* On a tablet a search and three filters still stand in one row: each is a
+   little less wide, and a choice such as "Any species" stays on its line. */
+@media (40rem <= width < 64rem) {
+  [data-key="filter_inputs_class"] {
+    --least-filter: 7.75rem;
+  }
+
+  [data-key="filter_inputs_class"] [data-key="filter_select_input_class"] {
+    padding-inline: 0.5rem;
   }
 }
 

@@ -154,6 +154,27 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> rows(25)
   end
 
+  # The smallest common tablet.
+  @tag browser_context_opts: [viewport: %{width: 744, height: 1133}, has_touch: true]
+  test "a tablet shows the search and the three filters in one row",
+       %{conn: session, page: page, address: address} do
+    session
+    |> sign_in_with_link(address)
+    |> visit(page)
+    |> assert_connected()
+    |> assert_has(main() |> button("Species: Any species"))
+    |> evaluate(
+      """
+      [...document.querySelectorAll('#residents-filters [data-key="filter_input_wrapper_class"]')]
+        .map(field => Math.round(field.getBoundingClientRect().top))
+      """,
+      fn tops ->
+        assert length(tops) == 4
+        assert tops |> Enum.uniq() |> length() == 1
+      end
+    )
+  end
+
   test "the table, the pages and the drawings say what they are",
        %{conn: session, page: page, address: address} do
     session =

@@ -1415,7 +1415,9 @@ release (ADR 0047).
   these versions.
 - The search and the filters of a list take less room. On a wide screen
   they stand in one row, with no heading. On a phone only the search
-  shows, and the button "Filters" opens the rest (ADR 0153).
+  shows, and the button "Filters" opens the rest. On a tablet a
+  search and three filters, as for the residents, also fit in one row
+  (ADR 0153).
 - The mark "Rescord" at the top of a page of an organisation now goes to
   the first page of that organisation, not to the list of the
   organisations (ADR 0151). A member who is not a root user has the link

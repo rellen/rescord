@@ -18,6 +18,9 @@ took most of a screen before the first row.
   screen reader.
 - On a wide screen the fields stand in one row, and "Clear all" shows only
   while a filter is on.
+- On a tablet (40rem to 64rem) a field can be 7.75rem wide, not 9rem, so
+  that a search and three filters, as on the page of the residents, still
+  stand in one row at 744px.
 - On a phone only the search shows, beside a button "Filters" that opens
   the rest (`aria-expanded`, with `JS.toggle_attribute`). The button says
   how many filters are on.
