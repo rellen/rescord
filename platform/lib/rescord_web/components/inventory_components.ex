@@ -781,6 +781,7 @@ defmodule RescordWeb.InventoryComponents do
       <h2 id="items-heading">The items</h2>
       <Cinder.collection
         id="items"
+        search={[label: "Search", placeholder: "Item name"]}
         query={
           Inventory.query_to_items(%{},
             query: [

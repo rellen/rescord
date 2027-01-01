@@ -18,12 +18,16 @@ took most of a screen before the first row.
   screen reader.
 - On a wide screen the fields stand in one row, and "Clear all" shows only
   while a filter is on.
+- With few filters the fields grow to fill the row, so that a long choice
+  stays on one line.
 - On a tablet (40rem to 64rem) a field can be 7.75rem wide, not 9rem, so
   that a search and three filters, as on the page of the residents, still
   stand in one row at 744px.
 - On a phone only the search shows, beside a button "Filters" that opens
   the rest (`aria-expanded`, with `JS.toggle_attribute`). The button says
   how many filters are on.
+- On a phone two short filters share a line, where each has 9rem. A range
+  of dates has a line of its own.
 - The button that clears one filter stands on the line of its label.
 
 ## Consequences

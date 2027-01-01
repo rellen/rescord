@@ -140,12 +140,19 @@
   grid-column: 1 / -1;
 }
 
+/* A list with no search has the button alone on its line. */
+[data-key="filter_inputs_class"] > button[aria-expanded]:first-child {
+  grid-column: 1 / -1;
+}
+
 [data-key="filter_inputs_class"] > button[aria-expanded="true"] {
   background: var(--selected);
 }
 
+/* Two short filters share a line, where each is wide enough to read. */
 [data-key="filter_inputs_class"] > button[aria-expanded] + div {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -156,8 +163,9 @@
 /* A wide screen has room for one row of them all, so no button opens them. */
 @media (width >= 40rem) {
   [data-key="filter_inputs_class"] {
-    /* A column is never wider than the card of the filters. */
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--least-filter, 9rem), 100%), 1fr));
+    /* A column is never wider than the card of the filters. With few
+       filters the fields grow to fill the row. */
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--least-filter, 9rem), 100%), 1fr));
     align-items: start;
   }
 
@@ -248,7 +256,7 @@
   gap: 0.5rem;
   inline-size: 100%;
   /* A long choice takes two lines in the height of a field. */
-  padding: 0.125rem 0.75rem;
+  padding: 0.0625rem 0.75rem;
   font-weight: 400;
   text-align: start;
   background: var(--bg);
@@ -450,7 +458,12 @@
   color: var(--muted);
 }
 
-/* Two dates need the width of two fields, where the page has it. */
+/* Two dates need a whole line on a phone, and the width of two fields where
+   the page has it. */
+[data-key="filter_input_wrapper_class"]:has([data-key="filter_range_container_class"]) {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 40rem) {
   [data-key="filter_input_wrapper_class"]:has([data-key="filter_range_container_class"]) {
     grid-column: span 2;

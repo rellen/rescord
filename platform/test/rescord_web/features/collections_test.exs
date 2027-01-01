@@ -140,6 +140,16 @@ defmodule RescordWeb.Features.CollectionsTest do
     |> refute_has(@button)
     |> click(toggle)
     |> assert_has(~s|#{toggle}[aria-expanded="true"]|)
+    # Two short filters share a line.
+    |> evaluate(
+      """
+      (() => {
+        const top = (id) => document.getElementById(id).getBoundingClientRect().top;
+        return top("residents-filter-sex-button") === top("residents-filter-status-button");
+      })()
+      """,
+      fn same_line -> assert same_line end
+    )
     |> click(@button)
     |> click("#{@list} label", "Female")
     |> rows(1)

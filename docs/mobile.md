@@ -135,8 +135,9 @@ Each point below is fixed unless it says otherwise.
 - The viewport meta is `width=device-width, initial-scale=1`. Nothing
   stops a person from making the page larger.
 - The filters of a table of Cinder are behind the button "Filters" on a
-  phone (ADR 0153): only the search shows. Once open they are one column,
-  and the choices of a filter are 44px high.
+  phone (ADR 0153): only the search shows. Once open, two short filters
+  share a line where each has 9rem, and a range of dates has a line of its
+  own. The choices of a filter are 44px high.
 - The timeline, the journal entries and the housing cards fit a phone.
 - The date, the time and the file controls use what the phone has for
   them.
