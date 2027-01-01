@@ -1409,6 +1409,10 @@ release (ADR 0047).
 
 ### Changed
 
+- The dependencies are updated to newer versions that fix no advisory:
+  Localize 1.19.0, MDEx 0.16.2 with mdex_native 0.5.2, and abnf_parsec
+  2.2.0. No step is needed at the upgrade, and no migration comes with
+  these versions.
 - The search and the filters of a list take less room. On a wide screen
   they stand in one row, with no heading. On a phone only the search
   shows, and the button "Filters" opens the rest (ADR 0153).
