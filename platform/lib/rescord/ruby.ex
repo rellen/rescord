@@ -218,6 +218,27 @@ defmodule Rescord.Ruby do
   end
 
   @doc """
+  How many conversations of the organisation go at the next run of
+  `Rescord.Ruby.Workers.Tidy` when a conversation stays `days` days, and
+  not with the settings now (ADR 0154). It is a count, and no word of a
+  conversation. A person with no power `settings` gets 0.
+  """
+  @spec conversations_reached(integer, keyword) :: non_neg_integer
+  def conversations_reached(days, opts) do
+    tenant = Keyword.fetch!(opts, :tenant)
+    now = DateTime.utc_now()
+    kept = DateTime.add(now, -settings(tenant).retention_days, :day)
+    before = DateTime.add(now, -days, :day)
+
+    if can_set?(opts),
+      do:
+        Conversation
+        |> Ash.Query.filter(last_message_at < ^before and last_message_at >= ^kept)
+        |> Ash.count!(tenant: tenant, authorize?: false),
+      else: 0
+  end
+
+  @doc """
   The providers that this server offers, as a person with the power
   `settings` sees them. Each can take a request: it is complete, and has a
   place. Any other person gets an empty list.

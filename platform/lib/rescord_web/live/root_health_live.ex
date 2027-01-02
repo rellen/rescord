@@ -133,7 +133,7 @@ defmodule RescordWeb.RootHealthLive do
             <input type="checkbox" name="alerts[watch]" value="true" checked={@watching?} />
             Send me an alert when a check fails
           </label>
-          <button type="submit">Save the alerts</button>
+          <footer><.button type="submit">Save the alerts</.button></footer>
         </form>
       </section>
 

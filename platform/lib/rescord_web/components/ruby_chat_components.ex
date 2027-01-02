@@ -107,11 +107,8 @@ defmodule RescordWeb.RubyChatComponents do
           <footer><button type="submit">Save the name</button></footer>
         </.form>
       </details>
-      <.confirm id="ruby-remove" summary="Remove this conversation">
-        <p>
-          Rescord deletes this conversation for real, with its messages. Nobody can bring it
-          back.
-        </p>
+      <.confirm id="ruby-remove" summary="Remove this conversation" final>
+        <p>Rescord deletes this conversation for real, with its messages.</p>
         <.button type="button" variant="danger" phx-click="remove">
           Remove this conversation
         </.button>

@@ -15,7 +15,7 @@ defmodule RescordWeb.GroupPagesTest do
   import Rescord.AccountsFixtures
   import Rescord.ResidentsFixtures
 
-  alias Rescord.Residents
+  alias Rescord.{Locations, Residents}
 
   setup context do
     root = root!()
@@ -205,10 +205,37 @@ defmodule RescordWeb.GroupPagesTest do
     test "closes the group", context do
       context.conn
       |> visit(context.path)
-      |> click(button("Close the group"))
+      |> refute_has(main() |> details("Close this group"), text: "The group lives in")
+      |> click(button("Close the group Fern and Sage"))
       |> assert_path(context.base <> "/groups")
       |> assert_has(status(), text: "The group is closed.")
       |> assert_has(main(), text: "No group yet.")
+    end
+
+    test "says whose home ends before it closes the group", context do
+      admin = [actor: context.root, tenant: context.organisation]
+      shed = Locations.add_location!(%{name: "Main shed"}, admin)
+      {:ok, _home} = Locations.settle({:group, context.group.id}, shed.id, admin)
+      step = main() |> details("Close this group")
+
+      context.conn
+      |> visit(context.path)
+      |> assert_has(step,
+        text:
+          "The group lives in Main shed, and that ends too. Fern and Sage have no other location."
+      )
+
+      # A resident with a place of its own keeps it.
+      {:ok, _home} = Locations.settle({:resident, context.fern.id}, shed.id, admin)
+
+      context.conn
+      |> visit(context.path)
+      |> assert_has(step, text: "Sage has no other location. Give it one on the housing page.")
+      |> click(button("Close the group Fern and Sage"))
+      |> assert_has(status(), text: "The group is closed.")
+
+      assert {:ok, []} = Locations.home(context.sage.id, admin)
+      assert {:ok, [_own]} = Locations.home(context.fern.id, admin)
     end
   end
 

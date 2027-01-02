@@ -247,24 +247,46 @@ defmodule RescordWeb.GroupComponents do
     """
   end
 
-  @doc "The closing of a group."
+  attr :group, :map, required: true
+  attr :home, :any, required: true, doc: "the placement of the group, or `nil`"
 
+  attr :loses_home, :list,
+    required: true,
+    doc: "the names of the residents that have no location when the group closes"
+
+  @doc "The closing of a group, and what ends with it."
   def close_group(assigns) do
     ~H"""
     <.confirm id="close-group" summary="Close this group" icon="no-symbol">
-      <p>Close a group that is no more. Its history stays.</p>
-      <.button variant="danger" phx-click="close">Close the group</.button>
+      <p>
+        Close a group that is no more. Its history stays, and no page opens it again. A task or a
+        routine for the group stays, and names no group any more.
+      </p>
+      <p :if={@home} id="close-group-home">
+        The group lives in {@home.location.name}, and that ends too.
+        <span :if={@loses_home != []}>
+          {RescordWeb.Locale.list(@loses_home)} {if match?([_one], @loses_home),
+            do: "has no other location. Give it",
+            else: "have no other location. Give each"} one on the housing page.
+        </span>
+      </p>
+      <.button variant="danger" phx-click="close">
+        Close the group {Residents.group_name(@group)}
+      </.button>
     </.confirm>
     """
   end
 
-  @doc "The part of the page that closes a group."
+  attr :group, :map, required: true
+  attr :home, :any, required: true
+  attr :loses_home, :list, required: true
 
+  @doc "The part of the page that closes a group."
   def close_group_section(assigns) do
     ~H"""
     <section aria-labelledby="close-heading">
       <h2 id="close-heading">Close</h2>
-      <.close_group />
+      <.close_group group={@group} home={@home} loses_home={@loses_home} />
     </section>
     """
   end

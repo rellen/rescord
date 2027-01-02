@@ -219,7 +219,7 @@ defmodule RescordWeb.FaultComponents do
           <span data-label="Last">{FaultWords.time(fault.last_at)}</span>
         </:col>
       </Cinder.collection>
-      <.confirm id="faults-forget-all" summary="Delete each fault">
+      <.confirm id="faults-forget-all" summary="Delete each fault" final>
         <p>The store keeps no fault, and no sample. A fault that comes again is new.</p>
         <.button type="button" variant="danger" phx-click="forget_all">Delete each fault</.button>
       </.confirm>

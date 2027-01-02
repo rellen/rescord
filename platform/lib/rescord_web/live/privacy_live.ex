@@ -74,7 +74,7 @@ defmodule RescordWeb.PrivacyLive do
         as: :settings
       )
 
-    assign(socket, settings: settings, settings_form: form)
+    assign(socket, settings: settings, settings_form: form, reached: nil)
   end
 
   # The people whose data a request can be about: each member, and each
@@ -169,20 +169,18 @@ defmodule RescordWeb.PrivacyLive do
       )
       |> Map.new(fn {key, value} -> {key, if(value == "", do: nil, else: value)} end)
 
-    case Privacy.save_settings(fields, options(socket)) do
-      {:ok, _settings} ->
-        {:noreply,
-         socket
-         |> assign(problems: [])
-         |> assign_settings()
-         |> put_flash(:info, "The settings of privacy are saved.")}
+    reached = reached(fields, socket)
 
-      {:error, error} ->
-        {:noreply,
-         assign(socket,
-           problems: Accounts.error_messages(error),
-           settings_form: to_form(params, as: :settings)
-         )}
+    if reached && params["sure"] != reached.mark do
+      # Nothing is saved: the page shows what goes, and asks.
+      {:noreply,
+       assign(socket,
+         problems: [],
+         reached: reached,
+         settings_form: to_form(params, as: :settings)
+       )}
+    else
+      save_settings(fields, params, socket)
     end
   end
 
@@ -201,6 +199,62 @@ defmodule RescordWeb.PrivacyLive do
 
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp save_settings(fields, params, socket) do
+    case Privacy.save_settings(fields, options(socket)) do
+      {:ok, _settings} ->
+        {:noreply,
+         socket
+         |> assign(problems: [])
+         |> assign_settings()
+         |> put_flash(:info, "The settings of privacy are saved.")}
+
+      {:error, error} ->
+        {:noreply,
+         assign(socket,
+           problems: Accounts.error_messages(error),
+           reached: nil,
+           settings_form: to_form(params, as: :settings)
+         )}
+    end
+  end
+
+  # Who and what the next daily run takes with the typed settings and not
+  # with the settings now, with a mark of both, or nil for nobody and
+  # nothing. Settings that the action refuses take nothing: the action says
+  # what is wrong with them.
+  defp reached(fields, socket) do
+    old = Privacy.settings(socket.assigns.organisation)
+
+    with true <- socket.assigns.can_change_settings?,
+         {:ok, months} <- whole(fields, "pseudonymise_after_months", 1..600),
+         {:ok, years} when years != nil <- whole(fields, "closed_request_years", 1..30),
+         new = %{pseudonymise_after_months: months, closed_request_years: years},
+         true <- Privacy.may_reach?(months, old.pseudonymise_after_months, options(socket)),
+         %{people: people, requests: requests} = reached <-
+           Privacy.reached_by(new, old, socket.assigns.organisation),
+         true <- people != [] or requests > 0 do
+      mark = :erlang.phash2({months, years, Enum.map(people, & &1.id), requests})
+      Map.merge(reached, %{months: months, mark: to_string(mark)})
+    else
+      _nothing -> nil
+    end
+  end
+
+  defp whole(fields, key, range) do
+    case fields[key] do
+      nil ->
+        {:ok, nil}
+
+      text when is_binary(text) ->
+        with {number, ""} <- Integer.parse(String.trim(text)),
+             true <- number in range,
+             do: {:ok, number}
+
+      _other ->
+        :error
+    end
+  end
 
   @impl true
   def render(assigns) do
@@ -289,6 +343,7 @@ defmodule RescordWeb.PrivacyLive do
       <.settings
         :if={@can_manage?}
         form={@settings_form}
+        reached={@reached}
         can_change?={@can_change_settings?}
         settings={@settings}
       />

@@ -13,7 +13,9 @@ defmodule RescordWeb.ConsistencyTest do
       a row of a table or a list.
 
   The rules are about the markup that the server writes, so the test reads
-  it, as the administrator, after the collections of Cinder have loaded.
+  it after the collections of Cinder have loaded: the pages of the
+  organisation as its administrator, and the pages under `/root` as a root
+  user.
   It needs no browser. `RescordWeb.PagesFixtures` makes the refuge and
   names its pages: a new page there is held here too. The test creates an
   organisation, so it does not run beside others (see
@@ -33,12 +35,12 @@ defmodule RescordWeb.ConsistencyTest do
   end
 
   test "each page keeps the rules of one way for each pattern", context do
-    conn = sign_in(build_conn(), context.administrator)
-
     problems =
-      Enum.flat_map(context.pages, fn path ->
-        path |> html(conn) |> LazyHTML.from_document() |> problems(path, context.home)
-      end)
+      for {conn, pages} <- visits(context),
+          path <- pages,
+          problem <-
+            path |> html(conn) |> LazyHTML.from_document() |> problems(path, context.home),
+          do: problem
 
     assert problems == [], Enum.join(problems, "\n")
   end
@@ -50,14 +52,23 @@ defmodule RescordWeb.ConsistencyTest do
   # with `data-draft="none"` says why in a comment; a filter of a collection
   # is of Cinder.
   test "each form keeps what a person typed", context do
-    conn = sign_in(build_conn(), context.administrator)
-
     problems =
-      context.pages
-      |> Enum.filter(&live?(&1, conn))
-      |> Enum.flat_map(&draft_problems(&1, conn))
+      for {conn, pages} <- visits(context),
+          path <- pages,
+          live?(path, conn),
+          problem <- draft_problems(path, conn),
+          do: problem
 
     assert problems == [], Enum.join(problems, "\n")
+  end
+
+  # The pages of an organisation as its administrator, and the pages of the
+  # server as a root user.
+  defp visits(context) do
+    [
+      {sign_in(build_conn(), context.administrator), context.pages},
+      {sign_in(build_conn(), context.root), RescordWeb.PagesFixtures.root_pages!(context.root)}
+    ]
   end
 
   defp live?(path, conn), do: conn |> get(path) |> html_response(200) =~ "data-phx-main"
@@ -223,7 +234,10 @@ defmodule RescordWeb.ConsistencyTest do
   end
 
   # A page of an organisation two steps or more below its first page, such
-  # as `residents/<id>`: the menu has the first step.
+  # as `residents/<id>`: the menu has the first step. And each page under
+  # `/root`, which the menu has as one page.
+  defp below_the_menu?("/root/" <> _rest, _home), do: true
+
   defp below_the_menu?(path, home) do
     case String.split(URI.parse(path).path, home <> "/", parts: 2) do
       ["", rest] -> rest |> String.split("/", trim: true) |> length() >= 2

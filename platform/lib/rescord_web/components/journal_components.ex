@@ -510,7 +510,10 @@ defmodule RescordWeb.JournalComponents do
             label={"Take off #{attachment.name}"}
             icon="x-mark"
           >
-            <p>The file leaves the entry.</p>
+            <p>
+              The file leaves the entry, and no page brings it back. The file itself stays
+              in the store of this server.
+            </p>
             <.button
               variant="danger"
               phx-click="remove_attachment"

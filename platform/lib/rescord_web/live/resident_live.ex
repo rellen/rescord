@@ -689,6 +689,7 @@ defmodule RescordWeb.ResidentLive do
       <Comments.render state={@comments} record={@resident.name || "this resident"} />
       <.removal
         :if={can?(@role, :resident, :remove)}
+        resident={@resident}
         problems={@problems}
         problems_at={@problems_at}
       />

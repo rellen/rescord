@@ -28,7 +28,7 @@ defmodule RescordWeb.RubySettingsLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    socket = assign(socket, page_title: "Ruby", problems: [])
+    socket = assign(socket, page_title: "Ruby", problems: [], reached: nil)
 
     case Ruby.settings_for(options(socket)) do
       {:ok, settings} ->
@@ -122,7 +122,8 @@ defmodule RescordWeb.RubySettingsLive do
 
     result =
       with {:ok, allowance} <- allowance(params["allowance"]),
-           {:ok, share} <- share(params["member_allowance"]) do
+           {:ok, share} <- share(params["member_allowance"]),
+           :ok <- agreed(params, socket) do
         %{
           enabled: params["enabled"] == "true",
           allowance: allowance,
@@ -164,6 +165,21 @@ defmodule RescordWeb.RubySettingsLive do
   defp choose(values, offer),
     do: Map.merge(values, %{provider_id: offer.id, agreed_to: offer.place_key})
 
+  # Fewer days delete each conversation that is older. The page says how
+  # many go, and the button of that step sends the days and the number that
+  # it showed (ADR 0154). Days that are no whole number go to the action,
+  # which says what is wrong with them.
+  defp agreed(params, socket) do
+    with days when is_binary(days) <- params["retention_days"],
+         {days, ""} when days in 1..3650 <- Integer.parse(String.trim(days)),
+         count when count > 0 <- Ruby.conversations_reached(days, options(socket)),
+         false <- params["sure"] == "#{days}-#{count}" do
+      {:ask, days, count}
+    else
+      _nothing_goes -> :ok
+    end
+  end
+
   # An empty field takes the amount that the server starts with.
   defp allowance(text) do
     case non_blank(text) do
@@ -199,6 +215,16 @@ defmodule RescordWeb.RubySettingsLive do
      |> push_navigate(to: path(socket))}
   end
 
+  # Nothing is saved: the page shows how many conversations go, and asks.
+  defp saved(socket, {:ask, days, count}, params) do
+    {:noreply,
+     assign(socket,
+       problems: [],
+       reached: %{days: days, count: count},
+       form: typed_form(params, as: :ruby)
+     )}
+  end
+
   # A refusal may come from a provider that the root user changed while
   # the page was open: the page reads the providers again, so that it
   # shows the place as it is now.
@@ -208,7 +234,7 @@ defmodule RescordWeb.RubySettingsLive do
     {:noreply,
      socket
      |> read_offers()
-     |> assign(problems: problems, form: typed_form(params, as: :ruby))}
+     |> assign(problems: problems, reached: nil, form: typed_form(params, as: :ruby))}
   end
 
   defp path(socket), do: ~p"/o/#{socket.assigns.organisation.short_name}/settings/ruby"
@@ -264,6 +290,7 @@ defmodule RescordWeb.RubySettingsLive do
           offers={@offers}
           form={@form}
           problems={@problems}
+          reached={@reached}
           at_share={@at_share}
           share?={@settings.member_allowance != nil}
         />

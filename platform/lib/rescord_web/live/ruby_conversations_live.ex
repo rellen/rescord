@@ -161,10 +161,10 @@ defmodule RescordWeb.RubyConversationsLive do
         </Cinder.collection>
       </section>
 
-      <.confirm id="remove-all" summary="Remove all of your conversations">
+      <.confirm id="remove-all" summary="Remove all of your conversations" final>
         <p>
           Rescord deletes each of your conversations with Ruby for real, with their messages.
-          Nobody can bring them back. What Ruby used of the allowance of {@organisation.name} stays, as counts with no words.
+          What Ruby used of the allowance of {@organisation.name} stays, as counts with no words.
         </p>
         <.button type="button" variant="danger" phx-click="remove-all">
           Remove all of your conversations

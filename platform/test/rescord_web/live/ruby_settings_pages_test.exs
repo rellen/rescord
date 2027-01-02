@@ -266,6 +266,49 @@ defmodule RescordWeb.RubySettingsPagesTest do
       assert value_of(session, :allowance) == "20"
     end
 
+    # ADR 0154: fewer days delete the older conversations of each member.
+    test "fewer days say how many conversations go, and ask first", context do
+      ruby_on!(context.root, context.admin)
+      conversation = Ruby.start_conversation!(%{}, context.admin)
+
+      {:ok, _conversation} =
+        conversation
+        |> Ash.Changeset.for_update(
+          :touch,
+          %{last_message_at: DateTime.add(DateTime.utc_now(), -40, :day)},
+          tenant: context.organisation,
+          authorize?: false
+        )
+        |> Ash.update()
+
+      step = does() |> details("These settings delete conversations")
+      days = fn -> Ruby.settings(context.organisation).retention_days end
+
+      session =
+        context.conn
+        |> open(context.path)
+        |> save(retention_days: "60")
+        |> refute_has(step)
+
+      assert days.() == 60
+
+      session =
+        session
+        |> save(retention_days: "30")
+        |> assert_has(step, text: "This cannot be undone.")
+        |> assert_has(step, text: "deletes 1 conversation of the members of Wattle Creek")
+
+      assert days.() == 60
+
+      session
+      |> click(step |> button("Save, and delete 1 conversation"))
+      |> loaded()
+      |> assert_has(status(), text: "The settings of Ruby are saved.")
+      |> refute_has(step)
+
+      assert days.() == 30
+    end
+
     test "the share of one member is empty at first, saved, and counts who used it (ADR 0117)",
          context do
       session = open(context.conn, context.path)

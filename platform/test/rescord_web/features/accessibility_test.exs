@@ -123,7 +123,7 @@ defmodule RescordWeb.Features.AccessibilityTest do
 
       found =
         Enum.flat_map(
-          ~w(/root /root/ruby /root/usage /root/health /root/faults) ++
+          ~w(/root /root/ruby /root/usage /root/privacy /root/health /root/faults /root/push) ++
             ["/root/faults/#{fault.id}"],
           &problems(visit(session, &1), &1)
         )

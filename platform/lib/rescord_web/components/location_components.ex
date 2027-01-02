@@ -278,7 +278,10 @@ defmodule RescordWeb.LocationComponents do
   def close_location(assigns) do
     ~H"""
     <.confirm id="close-location" summary="Close this location" icon="no-symbol">
-      <p>Close a location that the organisation uses no more. Its history stays.</p>
+      <p>
+        Close a location that the organisation uses no more. Its history stays, and no page
+        opens it again.
+      </p>
       <.button variant="danger" phx-click="close">Close the location</.button>
     </.confirm>
     """

@@ -45,6 +45,20 @@ defmodule Rescord.AccountsFixtures do
   end
 
   @doc """
+  Writes that the removed member `member` left `days` ago, as no action can:
+  a removal is as of its own instant.
+  """
+  def left_ago!(organisation, member, days) do
+    %{num_rows: 1} =
+      Rescord.Repo.query!(
+        ~s|UPDATE "org_#{organisation.id}".members SET archived_at = now() - make_interval(days => $2) WHERE id = $1|,
+        [Ecto.UUID.dump!(member.id), days]
+      )
+
+    :ok
+  end
+
+  @doc """
   Runs the jobs that wait, as Oban does after the commit: the email of each
   invitation is one (ADR 0067). In a test Oban runs no job by itself. Returns
   the counts of `Oban.drain_queue/1`. `with_scheduled: true` also runs a job

@@ -58,6 +58,8 @@ defmodule RescordWeb.CatalogueHTML do
     {"Core components", "States"},
     {"Core components", "What an action refused"},
     {"Core components", "A step before an action that removes"},
+    # ADR 0154.
+    {"Core components", "A step before an action that destroys data"},
     # ADR 0137.
     {"Core components", "A bar of chosen rows"},
     {"Core components", "Notices"},

@@ -487,7 +487,10 @@ defmodule RescordWeb.ExpenseComponents do
             label={"Take off #{receipt.name}"}
             icon="x-mark"
           >
-            <p>The file leaves the expense.</p>
+            <p>
+              The file leaves the expense, and no page brings it back. The file itself stays
+              in the store of this server.
+            </p>
             <.button
               type="button"
               variant="danger"

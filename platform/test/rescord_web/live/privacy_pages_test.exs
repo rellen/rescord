@@ -43,6 +43,7 @@ defmodule RescordWeb.PrivacyPagesTest do
 
   defp part(name), do: main() |> region(name)
   defp ask, do: "Ask Wattle Creek to erase my data"
+  defp typed_address, do: "Type the email address of the person whose data you erase"
   defp today(context), do: Date.to_iso8601(Accounts.today(context.organisation))
 
   # Fills the fields of a part of the page by their labels, and sends it.
@@ -96,13 +97,22 @@ defmodule RescordWeb.PrivacyPagesTest do
     |> assert_has(erase |> heading(level: 3), text: "What goes")
     |> assert_has(erase, text: "No money record needs their email.")
     # The box must be ticked.
-    |> within(erase, &click_button(&1, "Erase the data"))
+    |> within(erase, &click_button(&1, "Erase the data of #{email}"))
     |> assert_has(main() |> alert(), text: "Tick the box")
+    # And the address is the one of the person.
+    |> within(erase, fn form ->
+      form
+      |> check("I understand that an erasure cannot be undone")
+      |> fill_in(typed_address(), with: to_string(context.administrator.email))
+      |> click_button("Erase the data of #{email}")
+    end)
+    |> assert_has(main() |> alert(), text: "is not the one of this person")
     |> within(erase, fn form ->
       form
       |> choose("Delete their comments")
       |> check("I understand that an erasure cannot be undone")
-      |> click_button("Erase the data")
+      |> fill_in(typed_address(), with: " #{String.upcase(email)} ")
+      |> click_button("Erase the data of #{email}")
     end)
     |> loaded()
     |> assert_has(main(), text: "Former member 1")
@@ -155,11 +165,11 @@ defmodule RescordWeb.PrivacyPagesTest do
     context.conn
     |> open(context.administrator, path)
     |> assert_has(main(), text: "Only a root user erases")
-    |> refute_has(main() |> button("Erase the data"))
+    |> refute_has(main() |> button(~r"^Erase the data"))
 
     context.conn
     |> open(context.root, path)
-    |> assert_has(part("Erase") |> button("Erase the data"))
+    |> assert_has(part("Erase") |> button(~r"^Erase the data"))
   end
 
   test "an administrator saves the settings of privacy", context do
@@ -179,6 +189,60 @@ defmodule RescordWeb.PrivacyPagesTest do
     |> assert_has(status(), text: "The settings of privacy are saved.")
 
     assert Privacy.settings(context.organisation).money_years == 5
+  end
+
+  # ADR 0154: one field pseudonymised each person who had left, with no word.
+  test "settings that erase people say who, and ask first", context do
+    {gone_row, gone} = member!(context.organisation, :member, context.root)
+    :ok = Accounts.remove_member(gone_row, actor: context.root, tenant: context.organisation)
+    left_ago!(context.organisation, gone_row, 100)
+
+    months = "Months after which a former member is pseudonymised with no request (empty: never)"
+    step = part("Settings of privacy") |> details("These settings erase data")
+    saved = fn -> Privacy.settings(context.organisation).pseudonymise_after_months end
+
+    # Nobody left so long ago: nothing to ask.
+    session =
+      context.conn
+      |> open(context.administrator, context.path)
+      |> send_in("Settings of privacy", [{months, "12"}], "Save the settings")
+      |> assert_has(status(), text: "The settings of privacy are saved.")
+      |> refute_has(step)
+
+    assert saved.() == 12
+
+    session =
+      session
+      |> send_in("Settings of privacy", [{months, "2"}], "Save the settings")
+      |> assert_has(step, text: "This cannot be undone.")
+      |> assert_has(step,
+        text: "replaces the name of 1 former member who left more than 2 months ago"
+      )
+      |> assert_has(step, text: to_string(gone.email))
+
+    assert saved.() == 12
+
+    # More people by then: the page asks again.
+    {more_row, _more} = member!(context.organisation, :member, context.root)
+    :ok = Accounts.remove_member(more_row, actor: context.root, tenant: context.organisation)
+    left_ago!(context.organisation, more_row, 90)
+
+    session =
+      session
+      |> click(step |> button("Save, and pseudonymise 1 former member"))
+      |> loaded()
+      |> assert_has(step, text: "replaces the name of 2 former members")
+
+    assert saved.() == 12
+
+    session
+    |> click(step |> button("Save, and pseudonymise 2 former members"))
+    |> loaded()
+    |> assert_has(status(), text: "The settings of privacy are saved.")
+    |> refute_has(step)
+
+    assert saved.() == 2
+    assert %{pseudonymised: 2} = Privacy.daily(context.organisation)
   end
 
   test "the members page links each member to a request to erase, for an administrator",

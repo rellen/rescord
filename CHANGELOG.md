@@ -1409,6 +1409,28 @@ release (ADR 0047).
 
 ### Changed
 
+- An action that destroys data now looks different from one that only
+  removes: its step has a red border and a warning sign, and says "This
+  cannot be undone." These are the erasure of a member's data and of an
+  account, the removal of conversations with Ruby, of each fault, of the
+  counts of use and of a provider of Ruby, and new keys for Web Push. The
+  other removals now say what stays, and that no page brings the thing
+  back (ADR 0154).
+- The erasure of a member's data and of an account now asks for the email
+  address of the person, and the button names them. On the page "Privacy
+  of the server", a root user finds the account first, and sees each
+  organisation where the person is a member or was one, with their role.
+- Settings that delete data ask first. When the months after which a
+  former member is pseudonymised, the years of a closed request or the days
+  of a conversation with Ruby would take more at the next daily or hourly
+  run, the page says who or how many, and saves only after a second button.
+- While a former member could change the members or work on privacy, only a
+  root user can set the months after which former members are pseudonymised,
+  or make them fewer. An organisation that set its months before keeps
+  them.
+- Closing a group now ends its stay in its location. The page first names
+  the residents that lived there with the group and have no other
+  location, so that somebody gives them one (ADR 0154).
 - The dependencies are updated to newer versions that fix no advisory:
   Localize 1.19.0, MDEx 0.16.2 with mdex_native 0.5.2, and abnf_parsec
   2.2.0. No step is needed at the upgrade, and no migration comes with
@@ -1802,6 +1824,14 @@ release (ADR 0047).
 
 ### Fixed
 
+- A closed group kept its location in the records, and the residents that
+  lived there with it lost theirs with no word about it. A group that
+  closed before this version is not changed: check that each of its
+  residents has a location.
+- The step that withdraws a departure said that the resident is in care "as
+  if it never left". It now says what does not come back: the location,
+  the routines and the tasks. The form of a departure says that it
+  ends them.
 - A move from today to another day on the tasks page no longer makes the
   page jump. The "Today" button is there on each day, marked on today, so
   the other buttons keep their places, and the words above the list stay.

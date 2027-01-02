@@ -168,6 +168,16 @@ details[open] > summary {
   margin-block-end: 0.25rem;
 }
 
+/* The step before an action that destroys data (ADR 0154). Its words say
+   that it cannot be undone, so the colour is not alone. */
+details[data-variant="final"] {
+  border-color: var(--alert);
+}
+
+details[data-variant="final"] > summary {
+  color: var(--alert);
+}
+
 /* ------------------------------------------------------------ data lists */
 
 /* A title and its value are side by side on a phone too. The titles take

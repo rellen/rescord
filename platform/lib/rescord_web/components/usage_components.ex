@@ -348,7 +348,7 @@ defmodule RescordWeb.UsageComponents do
           Make a new id
         </.button>
       </.confirm>
-      <.confirm id="usage-forget-step" summary="Delete the counts">
+      <.confirm id="usage-forget-step" summary="Delete the counts" final>
         <p>Each count that this server stored goes. Nothing is sent.</p>
         <.button id="usage-forget" variant="danger" phx-click="forget_counts">
           Delete the counts

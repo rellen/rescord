@@ -45,6 +45,28 @@ defmodule RescordWeb.PrivacyWords do
         do: {words, to_string(way)}
       )
 
+  @doc """
+  The button that saves settings that take people or requests with them
+  (`Rescord.Privacy.reached_by/3`), with how many.
+
+      iex> RescordWeb.PrivacyWords.save_and(2, 0)
+      "Save, and pseudonymise 2 former members"
+      iex> RescordWeb.PrivacyWords.save_and(1, 3)
+      "Save, pseudonymise 1 former member and delete 3 closed requests"
+  """
+  @spec save_and(non_neg_integer, non_neg_integer) :: String.t()
+  def save_and(people, 0), do: "Save, and " <> pseudonymise(people)
+  def save_and(0, requests), do: "Save, and " <> delete(requests)
+
+  def save_and(people, requests),
+    do: "Save, " <> pseudonymise(people) <> " and " <> delete(requests)
+
+  defp pseudonymise(people),
+    do: "pseudonymise " <> Locale.count(people, "former member", "former members")
+
+  defp delete(requests),
+    do: "delete " <> Locale.count(requests, "closed request", "closed requests")
+
   @doc "The state of a request, in words, with the kind of its badge."
   @spec state(atom) :: {String.t(), String.t()}
   def state(:received), do: {"Waits", "info"}

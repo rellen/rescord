@@ -25,13 +25,15 @@ defmodule RescordWeb.GroupLive do
       {:ok, residents} = Residents.residents([load: [:name]] ++ options)
       {:ok, kinds} = Lists.offered_values(:group_kind, options)
       inside = MapSet.new(group.members, & &1.resident_id)
+      home = home(group.id, options)
 
       {:ok,
        assign(socket,
          page_title: Residents.group_name(group),
          problems: [],
          group: group,
-         home: home(group.id, options),
+         home: home,
+         loses_home: if(home, do: with_the_group(group, options), else: []),
          others:
            residents
            |> Enum.reject(&MapSet.member?(inside, &1.id))
@@ -61,6 +63,17 @@ defmodule RescordWeb.GroupLive do
   defp home(group_id, options) do
     {:ok, placement} = Locations.group_home(group_id, options)
     placement
+  end
+
+  # The names of the members that live where they live because of the group,
+  # and so have no location when it closes. A member with a placement of its
+  # own, or that lives with another group too, keeps a location.
+  defp with_the_group(group, options) do
+    for member <- group.members,
+        homes = Locations.home(member.resident_id, options),
+        match?({:ok, [_ | _]}, homes),
+        Enum.all?(elem(homes, 1), &(&1.with != :own and &1.with.id == group.id)),
+        do: member.resident.name || "a resident with no name"
   end
 
   # The kinds that the form offers, and the kind of the group when it is retired.
@@ -204,7 +217,12 @@ defmodule RescordWeb.GroupLive do
         join_form={@join_form}
       />
 
-      <.close_group_section :if={can?(@role, :group, :close)} />
+      <.close_group_section
+        :if={can?(@role, :group, :close)}
+        group={@group}
+        home={@home}
+        loses_home={@loses_home}
+      />
     </Layouts.app>
     """
   end

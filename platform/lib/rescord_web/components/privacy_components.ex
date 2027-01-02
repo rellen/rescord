@@ -10,6 +10,9 @@ defmodule RescordWeb.PrivacyComponents do
   alias Rescord.Accounts
   alias RescordWeb.{PrivacyWords, ResidentWords}
 
+  # The step before the settings names so many people, and counts the rest.
+  @most_named 20
+
   attr :id, :string, required: true
   attr :requests, :list, required: true
   attr :people, :map, required: true, doc: "the labels of `Rescord.Accounts.labels/1`"
@@ -130,6 +133,10 @@ defmodule RescordWeb.PrivacyComponents do
   attr :can_change?, :boolean, required: true
   attr :settings, :map, required: true
 
+  attr :reached, :any,
+    default: nil,
+    doc: "what the typed settings take, when they wait for a yes (`Rescord.Privacy.reached_by/3`)"
+
   @doc "The settings of privacy: how long what stays, and the blanks of the notice."
   def settings(assigns) do
     ~H"""
@@ -163,6 +170,7 @@ defmodule RescordWeb.PrivacyComponents do
           field={@form[:pseudonymise_after_months]}
           type="number"
           label="Months after which a former member is pseudonymised with no request (empty: never)"
+          hint="Each day Rescord replaces the name of each person who left longer ago, and that cannot be undone. Before it saves, the page shows who goes at once."
           min="1"
           max="600"
         />
@@ -199,8 +207,59 @@ defmodule RescordWeb.PrivacyComponents do
           maxlength="5000"
         />
         <footer><.button type="submit">Save the settings</.button></footer>
+        <.reached :if={@reached} reached={@reached} />
       </.form>
     </section>
+    """
+  end
+
+  attr :reached, :map, required: true
+
+  # What goes when the settings are saved. The button sends the same form
+  # with the mark of what the page showed: when more goes by then, the page
+  # asks again.
+  defp reached(assigns) do
+    assigns =
+      assign(assigns,
+        people: length(assigns.reached.people),
+        emails: assigns.reached.people |> Enum.take(@most_named) |> Enum.map(&to_string(&1.email))
+      )
+
+    ~H"""
+    <.confirm
+      id="settings-reach"
+      summary="These settings erase data"
+      final
+      open
+      phx-mounted={JS.focus(to: "#settings-reach > summary")}
+    >
+      <p :if={@people > 0}>
+        Within a day, Rescord replaces the name of {RescordWeb.Locale.count(
+          @people,
+          "former member",
+          "former members"
+        )} who left more than {months(@reached.months)} ago with "Former member" and a number, and ends each account that is in
+        no other organisation:
+      </p>
+      <ul :if={@people > 0}>
+        <li :for={email <- @emails}>{email}</li>
+        <li :if={@people > length(@emails)}>
+          and {RescordWeb.Locale.number(@people - length(@emails))} more
+        </li>
+      </ul>
+      <p :if={@reached.requests > 0}>
+        Within a day, Rescord deletes {RescordWeb.Locale.count(
+          @reached.requests,
+          "closed request",
+          "closed requests"
+        )}, the proof of what was done for the people who asked.
+      </p>
+      <footer>
+        <.button type="submit" variant="danger" name="settings[sure]" value={@reached.mark}>
+          {PrivacyWords.save_and(@people, @reached.requests)}
+        </.button>
+      </footer>
+    </.confirm>
     """
   end
 
@@ -213,6 +272,7 @@ defmodule RescordWeb.PrivacyComponents do
 
   attr :form, :any, required: true
   attr :organisation, :map, required: true
+  attr :person, :string, required: true, doc: "the label of the person, as the page shows it"
 
   @doc "What an erasure does and does not do, and its form."
   def erasure(assigns) do
@@ -249,10 +309,10 @@ defmodule RescordWeb.PrivacyComponents do
       <.confirm
         id="erase-step"
         summary="Erase the data"
-        label="Erase the data of this person"
-        icon="trash"
+        label={"Erase the data of #{@person}"}
+        final
       >
-        <p>Rescord erases their data now. Nothing can bring it back.</p>
+        <p>Rescord erases the data of {@person} now.</p>
         <.form for={@form} id="erase" phx-change={Drafts.event(:erase_form)} phx-submit="erase">
           <fieldset>
             <legend>Their comments</legend>
@@ -277,7 +337,16 @@ defmodule RescordWeb.PrivacyComponents do
             label="I understand that an erasure cannot be undone"
             required
           />
-          <footer><.button type="submit" variant="danger">Erase the data</.button></footer>
+          <.input
+            field={@form[:email]}
+            type="email"
+            label="Type the email address of the person whose data you erase"
+            autocomplete="off"
+            required
+          />
+          <footer>
+            <.button type="submit" variant="danger">Erase the data of {@person}</.button>
+          </footer>
         </.form>
       </.confirm>
     </section>

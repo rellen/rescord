@@ -5,9 +5,12 @@ defmodule RescordWeb.RootPrivacyLive do
   account on request. The live session lets only a root user in.
 
   A person asks the operator to erase their account, by the contact of the
-  notice of the server. The root user types the address, how the request
-  came and how they checked who asked, and chooses once for every
-  organisation whether the comments of the person stay (issue 31, call 7).
+  notice of the server. The root user finds the account by its address, and
+  the page shows whose it is: each organisation where the person is a member
+  or was one, and their role there (ADR 0154). Only then is there a form to
+  erase it. The root user says how the request came and how they checked who
+  asked, chooses once for every organisation whether the comments of the
+  person stay (issue 31, call 7), and types the address again.
   Each organisation where the person was a member gets a closed request
   that says so. A root user is never erased.
   """
@@ -22,9 +25,11 @@ defmodule RescordWeb.RootPrivacyLive do
     {:ok,
      socket
      |> assign(page_title: "Privacy of the server", problems: [])
-     |> assign(erase_form: erase_form())
+     |> assign(found: nil, find_form: find_form(""), erase_form: erase_form())
      |> assign_settings()}
   end
+
+  defp find_form(email), do: to_form(%{"email" => email}, as: :find)
 
   defp erase_form,
     do:
@@ -71,44 +76,55 @@ defmodule RescordWeb.RootPrivacyLive do
     end
   end
 
+  def handle_event("find", %{"find" => %{"email" => email}}, socket) when is_binary(email) do
+    socket = assign(socket, find_form: find_form(email), erase_form: erase_form())
+
+    case Privacy.account(email, options(socket)) do
+      {:ok, found} -> {:noreply, assign(socket, problems: [], found: found)}
+      {:error, error} -> {:noreply, assign(socket, problems: refusal(error), found: nil)}
+    end
+  end
+
   def handle_event(
         "erase",
-        %{"account" => %{"sure" => "true", "email" => email} = params},
-        socket
-      )
-      when is_binary(email) do
+        %{"account" => %{"sure" => "true"} = params},
+        %{assigns: %{found: %{user: %{email: email}}}} = socket
+      ) do
     choices = %{
       keep_comments: params["comments"] == "keep",
       how_received: way(params["how_received"]),
       identity: params["identity"]
     }
 
-    with {:ok, %{} = user} <- Accounts.user_by_email(String.trim(email), authorize?: false),
-         :ok <- Privacy.erase_account(user, choices, actor: socket.assigns.current_user) do
+    # The account is read again: it may have changed since the page found it.
+    with true <- Privacy.same_address?(params["email"], email) || {:error, :other_address},
+         {:ok, %{user: user}} <- Privacy.account(to_string(email), options(socket)),
+         :ok <- Privacy.erase_account(user, choices, options(socket)) do
       {:noreply,
        socket
-       |> assign(problems: [], erase_form: erase_form())
-       |> put_flash(:info, "The account is erased.")}
+       |> assign(problems: [], found: nil, find_form: find_form(""), erase_form: erase_form())
+       |> put_flash(:info, "The account of #{email} is erased.")}
     else
-      {:ok, nil} ->
-        {:noreply, assign(socket, problems: ["No account has that email address"])}
-
-      {:error, :root} ->
-        {:noreply, assign(socket, problems: ["A root user is never erased: revoke root first"])}
-
-      {:error, :closed} ->
-        {:noreply, assign(socket, problems: ["The account is erased already"])}
-
-      {:error, error} ->
-        {:noreply, assign(socket, problems: Accounts.error_messages(error))}
+      {:error, error} -> {:noreply, assign(socket, problems: refusal(error))}
     end
   end
 
-  def handle_event("erase", _params, socket),
+  def handle_event("erase", _params, %{assigns: %{found: %{}}} = socket),
     do: {:noreply, assign(socket, problems: ["Tick the box to say that you understand"])}
 
   # Ignore an event that this page does not know.
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp options(socket), do: [actor: socket.assigns.current_user]
+
+  defp refusal(:not_found), do: ["No account has that email address"]
+  defp refusal(:root), do: ["A root user is never erased: revoke root first"]
+  defp refusal(:closed), do: ["The account is erased already"]
+
+  defp refusal(:other_address),
+    do: ["The email address is not the one of this account. Nothing is erased"]
+
+  defp refusal(error), do: Accounts.error_messages(error)
 
   defp way(text) do
     Enum.find_value([:email, :letter, :in_person], :email, &(to_string(&1) == text && &1))
@@ -191,25 +207,54 @@ defmodule RescordWeb.RootPrivacyLive do
           first. A member who is the last one able to change the members of an organisation
           stays until another person can.
         </p>
+        <.form
+          for={@find_form}
+          id="find-account"
+          phx-change={Drafts.event(:find_form)}
+          phx-submit="find"
+        >
+          <.input
+            field={@find_form[:email]}
+            type="email"
+            label="The email address of the account"
+            autocomplete="off"
+            required
+          />
+          <footer><.button type="submit">Find the account</.button></footer>
+        </.form>
+      </section>
+
+      <section
+        :if={@found}
+        id="found-account"
+        aria-labelledby="found-heading"
+        tabindex="-1"
+        phx-mounted={JS.focus()}
+      >
+        <h2 id="found-heading">The account of {@found.user.email}</h2>
+        <p :if={@found.places == []}>
+          This person is a member of no organisation, and was of none that still names them.
+        </p>
+        <.list :if={@found.places != []}>
+          <:item :for={place <- @found.places} title={place.organisation.name}>
+            {place.role}{if place.state == :former, do: ", until they left"}
+          </:item>
+        </.list>
         <.confirm
           id="erase-account-step"
           summary="Erase the account"
-          label="Erase the account of this person"
-          icon="trash"
+          label={"Erase the account of #{@found.user.email}"}
+          final
         >
-          <p>Rescord erases the account now. Nothing can bring it back.</p>
+          <p>
+            Rescord erases the account of {@found.user.email} now, in every organisation above.
+          </p>
           <.form
             for={@erase_form}
             id="erase-account-form"
             phx-change={Drafts.event(:erase_form)}
             phx-submit="erase"
           >
-            <.input
-              field={@erase_form[:email]}
-              type="email"
-              label="The email address of the account"
-              required
-            />
             <.input
               field={@erase_form[:how_received]}
               type="select"
@@ -239,7 +284,18 @@ defmodule RescordWeb.RootPrivacyLive do
               label="I understand that an erasure cannot be undone"
               required
             />
-            <footer><.button type="submit" variant="danger">Erase the account</.button></footer>
+            <.input
+              field={@erase_form[:email]}
+              type="email"
+              label="Type the email address of the account that you erase"
+              autocomplete="off"
+              required
+            />
+            <footer>
+              <.button type="submit" variant="danger">
+                Erase the account of {@found.user.email}
+              </.button>
+            </footer>
           </.form>
         </.confirm>
       </section>

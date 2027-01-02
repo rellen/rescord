@@ -14,6 +14,8 @@ defmodule Rescord.Residents.Signals do
       death, a release or a transfer. The listeners run in the transaction
       of the departure. A departure that a member withdraws later sends no
       signal, and restores nothing.
+    * `:group_closed` - a member closed a group that is no more. The
+      listeners run in the transaction of the closing and as of its instant.
 
   `mix ash.signals` prints what emits each signal and what listens to it.
   """
@@ -29,6 +31,11 @@ defmodule Rescord.Residents.Signals do
     signal :resident_departed do
       description "A member recorded that a resident left the organisation"
       argument :resident_id, :uuid, allow_nil?: false
+    end
+
+    signal :group_closed do
+      description "A member closed a group that is no more"
+      argument :group_id, :uuid, allow_nil?: false
     end
   end
 end

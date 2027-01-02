@@ -491,7 +491,7 @@ defmodule RescordWeb.ResidentPagesTest do
 
       context.administrator
       |> as(path)
-      |> click(remove |> details("Remove this resident") |> button("Remove the resident"))
+      |> click(remove |> details("Remove this resident") |> button("Remove Biscuit"))
       |> loaded()
       |> assert_has(status(), text: "The resident is removed.")
       |> refute_has(main() |> row(~r/^Biscuit\b/))

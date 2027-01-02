@@ -88,6 +88,8 @@ defmodule RescordWeb.Features.PhoneTest do
       "/root",
       "/root/ruby",
       "/root/usage",
+      "/root/privacy",
+      "/root/push",
       "/root/health",
       "/root/faults",
       "/root/faults/#{fault.id}",

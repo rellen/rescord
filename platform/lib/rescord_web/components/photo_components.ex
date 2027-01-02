@@ -362,7 +362,11 @@ defmodule RescordWeb.PhotoComponents do
         summary="Remove"
         label={"Remove the photo of #{photo_name(@item)}"}
       >
-        <p>The photo leaves the resident and each album.</p>
+        <p>
+          The photo leaves the resident and each album, and no page brings it back. The file
+          itself stays in the store of this server{if @item.entry_id,
+            do: ", and the journal entry keeps it"}.
+        </p>
         <.button type="button" variant="danger" phx-click="remove_photo" phx-value-ref={@ref}>
           Remove the photo of {photo_name(@item)}
         </.button>

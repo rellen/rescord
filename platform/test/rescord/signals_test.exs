@@ -1,9 +1,9 @@
 defmodule Rescord.SignalsTest do
   @moduledoc """
-  Holds what the other domains do when a resident is removed, and when a
-  resident leaves (ADR 0067): the residents emit `:resident_removed` and
-  `:resident_departed`, and the locations and the tasks listen. The
-  residents do not know them.
+  Holds what the other domains do when a resident is removed, when a
+  resident leaves, and when a group closes (ADR 0067): the residents emit
+  `:resident_removed`, `:resident_departed` and `:group_closed`, and the
+  locations and the tasks listen. The residents do not know them.
 
   Each test creates an organisation, so the tests do not run beside others
   (see `Rescord.Accounts.OrganisationTest`).
@@ -352,6 +352,69 @@ defmodule Rescord.SignalsTest do
       assert subjects(context, task) == []
       assert %{state: :skipped, skip_reason: "The resident left"} = task!(context, task)
       assert {:ok, %Routine{resident_ids: []}} = Tasks.routine(routine.id, context.admin)
+    end
+  end
+
+  # ADR 0154: a resident that lived with the group kept no home, and no word
+  # said so, while the placement of the group stayed.
+  describe "the closing of a group" do
+    setup context do
+      pair =
+        Residents.form_group!(
+          %{resident_ids: [context.fern.id, context.sage.id]},
+          context.admin
+        )
+
+      {:ok, _placement} = Locations.settle({:group, pair.id}, context.shed.id, context.admin)
+      {:ok, pair: pair}
+    end
+
+    defp groups_placed(context, extra \\ []) do
+      Placement
+      |> Ash.read!([tenant: context.organisation, authorize?: false] ++ extra)
+      |> Enum.map(& &1.group_id)
+      |> Enum.reject(&is_nil/1)
+    end
+
+    test "emits the signal, and ends the placement of the group, and no other", context do
+      pair_id = context.pair.id
+      before = DateTime.utc_now()
+      assert groups_placed(context) == [pair_id]
+
+      assert_emits_signal(Signals, :group_closed, %{group_id: ^pair_id}, fn ->
+        assert :ok = Residents.close_group(context.pair, context.admin)
+      end)
+
+      assert groups_placed(context) == []
+      # The placement is history, and each resident keeps its own.
+      assert groups_placed(context, as_of: before) == [pair_id]
+
+      assert Enum.reject(placed(context), &is_nil/1) ==
+               Enum.sort([context.fern.id, context.sage.id])
+    end
+
+    test "needs no grant for the placements", context do
+      {:ok, role} = Accounts.define_role(%{name: "Carer", powers: [:residents]}, context.admin)
+      {member, carer} = member!(context.organisation, :member, context.administrator)
+      {:ok, _member} = Accounts.set_member_role(member, role.id, context.admin)
+
+      assert :ok =
+               Residents.close_group(context.pair, actor: carer, tenant: context.organisation)
+
+      assert groups_placed(context) == []
+    end
+
+    test "closes a group that lives nowhere", context do
+      group = Residents.form_group!(%{resident_ids: [context.fern.id]}, context.admin)
+
+      assert :ok = Residents.close_group(group, context.admin)
+      assert groups_placed(context) == [context.pair.id]
+    end
+
+    test "leaves a task and a routine of the group as they are", context do
+      task = plan!(context, [], %{group_ids: [context.pair.id]})
+      assert :ok = Residents.close_group(context.pair, context.admin)
+      assert %{state: :due} = task!(context, task)
     end
   end
 

@@ -10,7 +10,9 @@ defmodule Rescord.Privacy.Settings do
       of the ACNC). An organisation elsewhere sets its own.
     * `pseudonymise_after_months` - when set, a daily job pseudonymises
       each former member who left longer ago, with no request. Empty at
-      the start: never.
+      the start: never. Only a root user sets it, or makes it fewer, while
+      a former member is one whom only a root user erases
+      (`Rescord.Privacy.Validations.ReachesNoManager`).
     * `closed_request_years` - how long a closed request stays, as the
       proof that the organisation did what was asked. 3 at the start.
     * `contact_name`, `contact_email`, `authority` and `notice_text` - the
@@ -54,10 +56,14 @@ defmodule Rescord.Privacy.Settings do
     create :set do
       description "The first settings of privacy of the organisation"
       accept @fields
+      validate Rescord.Privacy.Validations.ReachesNoManager
     end
 
     update :change do
       accept @fields
+      # The validation reads the former members.
+      require_atomic? false
+      validate Rescord.Privacy.Validations.ReachesNoManager
     end
   end
 

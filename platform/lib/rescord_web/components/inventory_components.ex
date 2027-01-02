@@ -695,7 +695,7 @@ defmodule RescordWeb.InventoryComponents do
     <.confirm id="remove-item" summary="Remove the item">
       <p>
         The item leaves the inventory. Its lots and what happened to its stock stay in the
-        history.
+        history, and no page brings the item back.
       </p>
       <.button variant="danger" phx-click="remove">Remove {@item.name}</.button>
     </.confirm>

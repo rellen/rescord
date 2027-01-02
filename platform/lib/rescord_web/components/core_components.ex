@@ -574,11 +574,22 @@ defmodule RescordWeb.CoreComponents do
   fields. The browser dialog of `data-confirm` is not used: it has none of
   our look, and a page test does not see it.
 
+  `final` is for an action that destroys data, which no person, no page and
+  no history brings back (ADR 0154). Its step has the alert border and the
+  warning icon, and starts with the line "This cannot be undone." It is not
+  for an action that archives: there the history stays, and the words say
+  what stays.
+
   ## Examples
 
       <.confirm id="remove-item" summary="Remove the item">
         <p>The item leaves the inventory. Its history stays.</p>
         <.button variant="danger" phx-click="remove">Remove Meadow hay</.button>
+      </.confirm>
+
+      <.confirm id="forget" summary="Delete the counts" final>
+        <p>Each count that this server stored goes.</p>
+        <.button variant="danger" phx-click="forget">Delete the counts</.button>
       </.confirm>
   """
   attr :id, :string, required: true
@@ -589,13 +600,18 @@ defmodule RescordWeb.CoreComponents do
     doc: "the name of the summary where many are on a page; it starts with `summary`"
 
   attr :icon, :string, default: "trash", doc: "the shape of the action, or nil"
+  attr :final, :boolean, default: false, doc: "the action destroys data: nothing brings it back"
+  attr :open, :boolean, default: false, doc: "whether the page opens the step itself"
   attr :rest, :global
   slot :inner_block, required: true
 
   def confirm(assigns) do
+    assigns = if assigns.final, do: assign(assigns, :icon, "exclamation-triangle"), else: assigns
+
     ~H"""
-    <details id={@id} {@rest}>
+    <details id={@id} data-variant={@final && "final"} open={@open} {@rest}>
       <summary aria-label={@label}><.icon :if={@icon} name={@icon} /> {@summary}</summary>
+      <p :if={@final}><strong>This cannot be undone.</strong></p>
       {render_slot(@inner_block)}
     </details>
     """

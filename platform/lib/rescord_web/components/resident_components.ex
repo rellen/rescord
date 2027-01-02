@@ -126,6 +126,10 @@ defmodule RescordWeb.ResidentComponents do
         />
         <.input field={@departure_form[:departed_on]} type="date" label="Date" required />
         <.input field={@departure_form[:note]} type="text" label="How and why" />
+        <p>
+          The departure takes the resident out of its location, of its routines and of the tasks that are due. A task that was for this resident only is
+          skipped. The record and its history stay.
+        </p>
         <footer><.button type="submit">Record the departure</.button></footer>
       </.form>
     </details>
@@ -220,7 +224,10 @@ defmodule RescordWeb.ResidentComponents do
           summary="Withdraw the departure"
           icon="arrow-uturn-left"
         >
-          <p>The resident is in care again, as if it never left.</p>
+          <p>
+            The resident is in care again. What the departure ended does not come back: give the
+            resident a location again, and its routines and tasks.
+          </p>
           <.button variant="danger" phx-click="withdraw_departure">Withdraw the departure</.button>
         </.confirm>
       </div>
@@ -602,6 +609,7 @@ defmodule RescordWeb.ResidentComponents do
   end
 
   @doc "The removal of a resident that was recorded by mistake."
+  attr :resident, :map, required: true
   attr :problems, :list, default: []
   attr :problems_at, :any, default: nil
 
@@ -615,7 +623,14 @@ defmodule RescordWeb.ResidentComponents do
           Remove a resident only when somebody recorded it by mistake. For a resident that left,
           record the departure.
         </p>
-        <.button variant="danger" phx-click="remove_resident">Remove the resident</.button>
+        <p>
+          It leaves its groups, its families, its location, its routines and its
+          tasks. A task that is due and was for this resident only is skipped. Its history
+          stays, and no page brings the resident back.
+        </p>
+        <.button variant="danger" phx-click="remove_resident">
+          Remove {@resident.name || "the resident with no name"}
+        </.button>
       </.confirm>
     </section>
     """

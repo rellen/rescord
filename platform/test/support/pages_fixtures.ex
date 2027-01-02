@@ -35,6 +35,24 @@ defmodule RescordWeb.PagesFixtures do
   }
 
   @doc """
+  The paths of the pages of the root user `root`, with what each of them
+  shows: a provider of Ruby, a result of a check, the counts of the use of
+  the server, and a fault.
+  """
+  def root_pages!(root) do
+    provider =
+      Rescord.RubyFixtures.provider!(root, %{name: "Anthropic, for the whole server"})
+
+    Rescord.UsageFixtures.usage!(root)
+    Rescord.Health.run_check(Rescord.Health.Checks.Clock)
+    fault = Rescord.FaultsFixtures.fault!("A page with a long name did not open for a member")
+
+    ~w(/root /root/lists /root/ruby /root/ruby/new /root/ruby/new?kind=openai_compatible
+       /root/usage /root/privacy /root/health /root/faults /root/push /root/scan) ++
+      ["/root/ruby/#{provider.id}", "/root/faults/#{fault.id}"]
+  end
+
+  @doc """
   Makes the refuge in the directory `tmp_dir`, with an administrator who
   has the address `address`. Returns `home`, the path of the organisation,
   `root`, `organisation`, `administrator`, and `pages`, the paths of the

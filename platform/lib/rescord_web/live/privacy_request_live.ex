@@ -46,10 +46,11 @@ defmodule RescordWeb.PrivacyRequestLive do
 
     assign(socket,
       request: request,
+      email: member && member.email,
       people: Accounts.labels(options(socket)),
       erasable?: member != nil and Privacy.erasable?(member, options(socket)),
       hold_until: Privacy.hold_until(request.user_id, socket.assigns.organisation),
-      erase_form: to_form(%{"kept" => "", "sure" => "false"}, as: :erase),
+      erase_form: to_form(%{"kept" => "", "sure" => "false", "email" => ""}, as: :erase),
       extend_form:
         to_form(%{"extended_to" => "", "extension_reason" => "", "told_of_extension_on" => ""},
           as: :extend
@@ -61,6 +62,7 @@ defmodule RescordWeb.PrivacyRequestLive do
 
   defp member(request, socket) do
     case Accounts.member_with_former(request.member_id,
+           load: [:email],
            tenant: socket.assigns.organisation,
            authorize?: false
          ) do
@@ -73,7 +75,12 @@ defmodule RescordWeb.PrivacyRequestLive do
   def handle_event("erase", %{"erase" => %{"sure" => "true"} = params}, socket) do
     choices = %{keep_comments: params["comments"] == "keep", kept: params["kept"]}
 
-    case Privacy.erase(socket.assigns.request, choices, options(socket)) do
+    result =
+      if Privacy.same_address?(params["email"], socket.assigns.email),
+        do: Privacy.erase(socket.assigns.request, choices, options(socket)),
+        else: {:error, :other_address}
+
+    case result do
       {:ok, done} ->
         {:noreply,
          socket
@@ -132,6 +139,9 @@ defmodule RescordWeb.PrivacyRequestLive do
   defp erase_problems(:forbidden),
     do: ["Only a root user erases a member who can change the members or work on privacy"]
 
+  defp erase_problems(:other_address),
+    do: ["The email address is not the one of this person. Nothing is erased"]
+
   defp erase_problems(:closed), do: ["The request is closed already"]
   defp erase_problems(:not_found), do: ["The member of the request is gone"]
   defp erase_problems(error), do: Accounts.error_messages(error)
@@ -165,6 +175,7 @@ defmodule RescordWeb.PrivacyRequestLive do
           hold_until={@hold_until}
           form={@erase_form}
           organisation={@organisation}
+          person={person(@people, @request)}
         />
         <p :if={not @erasable?} id="not-erasable">
           Only a root user erases a member whose role can change the members or work on privacy.

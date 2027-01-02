@@ -12,7 +12,10 @@ defmodule Rescord.Residents.Group do
   attribute `description` holds the words of the member, and is empty when
   the calculated words apply.
 
-  An organisation closes a group that is no more. That archives it.
+  An organisation closes a group that is no more. That archives it, and
+  emits `:group_closed` (ADR 0067): the locations end the placement of the
+  group, so a resident that lived there with its group has no place until a
+  member gives it one (ADR 0154).
   """
 
   use Rescord.Resource,
@@ -43,6 +46,8 @@ defmodule Rescord.Residents.Group do
 
     destroy :close do
       description "Closes a group that is no more. The row and its history stay"
+      # The locations listen, and end the placement of the group.
+      emit Rescord.Residents.Signals, :group_closed, fields: [group_id: :id]
     end
   end
 

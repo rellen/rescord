@@ -159,7 +159,7 @@ defmodule RescordWeb.RootPushLive do
           :if={@settings.vapid_public_key}
           id="new-keys"
           summary="Make new keys"
-          icon="arrow-path"
+          final
         >
           <p>
             Each device stops getting notifications, and each person turns them on again on the device. Do this only when the private key may have left the server.

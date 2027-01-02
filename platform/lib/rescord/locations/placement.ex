@@ -65,6 +65,8 @@ defmodule Rescord.Locations.Placement do
       authorize_if signal_in(Rescord.Residents.Signals, :resident_removed)
       # And so is the departure of a resident.
       authorize_if signal_in(Rescord.Residents.Signals, :resident_departed)
+      # And so is the closing of a group.
+      authorize_if signal_in(Rescord.Residents.Signals, :group_closed)
       authorize_if Rescord.Accounts.Checks.Granted
     end
   end
@@ -103,6 +105,12 @@ defmodule Rescord.Locations.Placement do
       on :resident_departed, :finish_of_departed_resident,
         action: :finish,
         get_by: [resident_id: :resident_id]
+
+      # A group that is no more lives nowhere. Without this its residents
+      # lose their home, and a live placement names a group that is gone.
+      on :group_closed, :finish_of_closed_group,
+        action: :finish,
+        get_by: [group_id: :group_id]
     end
   end
 

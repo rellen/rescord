@@ -1038,7 +1038,14 @@ in `CHANGELOG.md` names the KF number.
     that says what happens and a `<.button variant="danger">` that names
     the verb and the thing ("Remove the photo of 3 May"). Never
     `data-confirm`, and no step before an answer (decline) or an action that
-    a button beside it undoes (retire and restore).
+    a button beside it undoes (retire and restore). When no page brings the
+    thing back, the `<p>` says so, and says what stays.
+  - **An action that destroys data**, which nobody brings back, takes
+    `<.confirm final>` (ADR 0154): the border of an alert, and the line
+    "This cannot be undone." An action that archives does not take it. Only
+    the two erasures of a person ask for a typed email address. A setting
+    by which a job deletes says first how many go, and who, and its button
+    saves (`settings-reach` of the privacy page).
   - **A write that succeeds says so** with a flash, also when the page
     opens again: "The placement is recorded.", "The routine Feed the hens
     is paused." A sentence, the thing first, the verb in the past

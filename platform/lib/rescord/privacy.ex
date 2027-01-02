@@ -145,6 +145,89 @@ defmodule Rescord.Privacy do
   end
 
   @doc """
+  What the daily job (`daily/1`) takes at its next run with the settings
+  `new` and not with the settings `old` of the organisation `tenant`: the
+  former members that it pseudonymises, the longest gone first, and how
+  many closed requests it deletes. A page shows this before it saves
+  settings that take more (ADR 0154). It reads with no actor.
+  """
+  @spec reached_by(reach, reach, term) :: %{
+          people: [Ash.Resource.record()],
+          requests: non_neg_integer
+        }
+  def reached_by(new, old, tenant) do
+    now = DateTime.utc_now()
+    kept = MapSet.new(left_before(old.pseudonymise_after_months, tenant, now), & &1.id)
+    before = MapSet.new(closed_before(old.closed_request_years, tenant, now), & &1.id)
+
+    %{
+      people:
+        new.pseudonymise_after_months
+        |> left_before(tenant, now)
+        |> Enum.reject(&MapSet.member?(kept, &1.id))
+        |> Enum.sort_by(& &1.archived_at, DateTime),
+      requests:
+        new.closed_request_years
+        |> closed_before(tenant, now)
+        |> Enum.count(&(not MapSet.member?(before, &1.id)))
+    }
+  end
+
+  @typedoc "The two settings that the daily job deletes by."
+  @type reach :: %{
+          :pseudonymise_after_months => pos_integer | nil,
+          :closed_request_years => pos_integer,
+          optional(atom) => term
+        }
+
+  @doc """
+  The former members of the organisation `tenant` whose role could change
+  the members or work on privacy, and who are not erased. Only a root user
+  erases one of them (`erasable?/2`). It reads with no actor.
+  """
+  @spec former_managers(term) :: [Ash.Resource.record()]
+  def former_managers(tenant) do
+    [tenant: tenant, authorize?: false]
+    |> Accounts.former_members()
+    |> Enum.filter(&manager?(&1, tenant))
+  end
+
+  @doc """
+  Whether the actor of `options` may change the months of the settings from
+  `old` to `new` (ADR 0154). A former member whom only a root user erases
+  (`former_managers/1`) is not erased by a setting of another person: only
+  a root user sets the months, or makes them fewer, while there is one.
+  Somebody who leaves later leaves under months that were there before.
+  """
+  @spec may_reach?(pos_integer | nil, pos_integer | nil, keyword) :: boolean
+  def may_reach?(new, old, options) do
+    not sooner?(new, old) or actor_root?(Keyword.get(options, :actor)) or
+      former_managers(Keyword.fetch!(options, :tenant)) == []
+  end
+
+  defp sooner?(nil, _old), do: false
+  defp sooner?(_new, nil), do: true
+  defp sooner?(new, old), do: new < old
+
+  # The former members whom the daily job pseudonymises after `months`.
+  defp left_before(nil, _tenant, _now), do: []
+
+  defp left_before(months, tenant, now) do
+    instant = DateTime.shift(now, month: -months)
+
+    [tenant: tenant, authorize?: false]
+    |> Accounts.former_members()
+    |> Enum.filter(&DateTime.before?(&1.archived_at, instant))
+  end
+
+  # The closed requests that the daily job deletes after `years`.
+  defp closed_before(years, tenant, now) do
+    Request
+    |> Ash.Query.for_read(:closed_before, %{before: DateTime.shift(now, year: -years)})
+    |> Ash.read!(tenant: tenant, authorize?: false)
+  end
+
+  @doc """
   The settings of privacy of the server (`Rescord.Privacy.InstanceSettings`):
   its row, or the start values when it has none.
   """
@@ -469,6 +552,63 @@ defmodule Rescord.Privacy do
       else: {:ok, []}
   end
 
+  @typedoc """
+  An account that `account/2` found: its user, and each organisation where
+  the person is a member or was one, with the name of their role there.
+  """
+  @type account :: %{
+          user: Accounts.User.t(),
+          places: [
+            %{organisation: Ash.Resource.record(), role: String.t(), state: :member | :former}
+          ]
+        }
+
+  @doc """
+  The account with the email address `email`, for the root user of
+  `options`, so that they see whose account they erase before they do
+  (ADR 0154). An account of a root user is `{:error, :root}`, because
+  `erase_account/3` never erases one. An erased account has no address, so
+  it is not found.
+  """
+  @spec account(String.t(), keyword) :: {:ok, account} | {:error, :forbidden | :not_found | :root}
+  def account(email, options) do
+    with true <- actor_root?(Keyword.get(options, :actor)) || {:error, :forbidden},
+         {:ok, %{root?: false} = user} <-
+           Accounts.user_by_email(String.trim(email), authorize?: false) do
+      {:ok,
+       %{
+         user: user,
+         places:
+           places(Accounts.memberships(user.id), :member) ++
+             places(Accounts.former_memberships(user.id), :former)
+       }}
+    else
+      {:ok, %{root?: true}} -> {:error, :root}
+      {:ok, nil} -> {:error, :not_found}
+      {:error, :forbidden} -> {:error, :forbidden}
+      # What the person typed is no email address.
+      {:error, _invalid} -> {:error, :not_found}
+    end
+  end
+
+  defp places(memberships, state) do
+    for {organisation, member} <- memberships do
+      {:ok, role} = Accounts.role(member.role_id, tenant: organisation, authorize?: false)
+      %{organisation: organisation, role: to_string(role && role.name), state: state}
+    end
+  end
+
+  @doc """
+  Whether `typed` is the email address `email`. A person types the address
+  of the one they erase, and the server checks it here (ADR 0154). Capital
+  letters and the space around it do not count.
+  """
+  @spec same_address?(term, term) :: boolean
+  def same_address?(typed, email) when is_binary(typed) and not is_nil(email),
+    do: String.downcase(String.trim(typed)) == String.downcase(to_string(email))
+
+  def same_address?(_typed, _email), do: false
+
   @doc """
   Erases the account of the user `user`, as the root user of `options`
   (ADR 0105): the person is pseudonymised in each organisation where they
@@ -669,11 +809,8 @@ defmodule Rescord.Privacy do
           reduce: 0,
           do: (count -> count + 1)
 
-    before = DateTime.shift(DateTime.utc_now(), year: -settings.closed_request_years)
-
     forgotten =
-      for request <-
-            Ash.read!(Ash.Query.for_read(Request, :closed_before, %{before: before}), options),
+      for request <- closed_before(settings.closed_request_years, tenant, DateTime.utc_now()),
           Ash.destroy(request, Keyword.put(options, :action, :forget)) == :ok,
           reduce: 0,
           do: (count -> count + 1)
@@ -685,13 +822,8 @@ defmodule Rescord.Privacy do
     }
   end
 
-  defp pseudonymise_after(%{pseudonymise_after_months: nil}, _tenant), do: 0
-
   defp pseudonymise_after(%{pseudonymise_after_months: months}, tenant) do
-    left_before = DateTime.shift(DateTime.utc_now(), month: -months)
-
-    for member <- Accounts.former_members(tenant: tenant, authorize?: false),
-        DateTime.before?(member.archived_at, left_before),
+    for member <- left_before(months, tenant, DateTime.utc_now()),
         pseudonymise_alone(member, tenant) == :ok,
         reduce: 0,
         do: (count -> count + 1)

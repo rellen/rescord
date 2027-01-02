@@ -498,6 +498,10 @@ defmodule RescordWeb.RubyComponents do
   attr :form, Phoenix.HTML.Form, required: true
   attr :problems, :list, required: true
 
+  attr :reached, :any,
+    default: nil,
+    doc: "the days typed and the count of the conversations that go, when they wait for a yes"
+
   attr :at_share, :integer,
     default: 0,
     doc: "the count of the members who used their share this month"
@@ -568,6 +572,37 @@ defmodule RescordWeb.RubyComponents do
           hint="After that, Rescord deletes it. The records that a member made with Ruby stay."
         />
         <footer><.button type="submit" variant="primary">Save the settings</.button></footer>
+        <.confirm
+          :if={@reached}
+          id="retention-reach"
+          summary="These settings delete conversations"
+          final
+          open
+          phx-mounted={JS.focus(to: "#retention-reach > summary")}
+        >
+          <p>
+            Within an hour, Rescord deletes {RescordWeb.Locale.count(
+              @reached.count,
+              "conversation",
+              "conversations"
+            )} of the members of {@organisation.name} with Ruby: each one with no message in the
+            last {RescordWeb.Locale.count(@reached.days, "day", "days")}.
+          </p>
+          <footer>
+            <.button
+              type="submit"
+              variant="danger"
+              name="ruby[sure]"
+              value={"#{@reached.days}-#{@reached.count}"}
+            >
+              Save, and delete {RescordWeb.Locale.count(
+                @reached.count,
+                "conversation",
+                "conversations"
+              )}
+            </.button>
+          </footer>
+        </.confirm>
       </.form>
       <p>
         A member asks Ruby when their role has the power “{RescordWeb.RoleWords.power(:ruby)}”.
@@ -731,7 +766,7 @@ defmodule RescordWeb.RubyComponents do
     ~H"""
     <section aria-labelledby="remove-heading">
       <h2 id="remove-heading">Remove</h2>
-      <.confirm id="provider-remove" summary="Remove this provider">
+      <.confirm id="provider-remove" summary="Remove this provider" final>
         <p>
           Ruby stops for each organisation that uses this provider. Rescord deletes the key.
           Rescord cannot revoke the key: do that at the service.
